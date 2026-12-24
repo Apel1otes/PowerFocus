@@ -459,4 +459,34 @@ class TimelineFiveOverlapAndCourseColumnTest {
         assertEquals(noon, cameraState.value.anchorMillis)
         assertEquals(6.0, cameraState.value.hours, 0.001)
     }
+
+    @Test
+    fun zoomPresetButtonsSwitchBetween6h8h12hAnd24h() {
+        val cameraState = mutableStateOf(TimelineCoordinate.Camera(noon, 24.0))
+        ui.setContent {
+            PowerCalTheme {
+                TimelineScreen(
+                    records = emptyList(),
+                    camera = cameraState.value,
+                    nowMillis = noon,
+                    zone = zone,
+                    pendingCount = 0,
+                    aiLocked = false,
+                    onCameraChange = { cameraState.value = it },
+                    onOpenEvent = {},
+                    onMoveEvent = { _, _ -> },
+                    onCreate = { _, _ -> },
+                    onToday = {},
+                    onOpenDeck = {},
+                    onOpenTools = {}
+                )
+            }
+        }
+        listOf(6.0 to "timeline-zoom-6h", 8.0 to "timeline-zoom-8h", 12.0 to "timeline-zoom-12h", 24.0 to "timeline-zoom-24h")
+            .forEach { (expectedHours, tag) ->
+                ui.onNodeWithTag(tag).assertIsDisplayed().performClick()
+                ui.waitForIdle()
+                assertEquals(expectedHours, cameraState.value.hours, 0.0)
+            }
+    }
 }

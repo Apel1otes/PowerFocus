@@ -80,8 +80,10 @@ class TimelineFontScaleComposeTest {
             "Memo 未完成 3",
             "待处理 2",
             "新建事件",
-            "缩小，显示更长时间",
-            "放大，显示更短时间"
+            "时间缩放 6h",
+            "时间缩放 8h",
+            "时间缩放 12h",
+            "时间缩放 24h"
         )
         val bounds = controls.associateWith { description ->
             val node = compose.onNodeWithContentDescription(description)
@@ -92,8 +94,8 @@ class TimelineFontScaleComposeTest {
         compose.onNodeWithContentDescription("今日 · 复位为全天").performClick()
         compose.onNodeWithContentDescription("Memo 未完成 3").performClick()
         compose.onNodeWithContentDescription("待处理 2").performClick()
-        compose.onNodeWithContentDescription("缩小，显示更长时间").performClick()
-        compose.onNodeWithContentDescription("放大，显示更短时间").performClick()
+        compose.onNodeWithContentDescription("时间缩放 8h").performClick()
+        compose.onNodeWithContentDescription("时间缩放 24h").performClick()
         compose.onNodeWithContentDescription("新建事件").performClick()
         compose.onNodeWithText("活动").assertExists().assertHasClickAction().performClick()
         compose.waitForIdle()
