@@ -1760,6 +1760,11 @@ fun PowerCalApp(
                 onOpenDeck = { scope.launch { openDeckAt(null) } },
                 onOpenTools = { page = Page.TOOLS.name },
                 onImportCourse = { courseImportOpen = true },
+                onJumpNow = {
+                    val now = System.currentTimeMillis()
+                    nowMillis = now
+                    anchorMillis = now
+                },
                 blockedReminders = diagnostics.reminders.count { it.intent?.desired == PowerStore.DesiredSchedule.BLOCKED },
                 modifier = Modifier.weight(1f)
             )

@@ -413,4 +413,50 @@ class TimelineFiveOverlapAndCourseColumnTest {
         ui.onNodeWithTag(insideTag, useUnmergedTree = true).assertExists()
         ui.onNodeWithText("计算机体系结构实验小组讨论", useUnmergedTree = true).assertIsDisplayed()
     }
+
+    @Test
+    fun oneTapJumpToNowToolbarAndFloatingPillRestoreCurrentInstantAndPreserveZoom() {
+        val threeDaysLater = day.plusDays(3).atTime(15, 0).atZone(zone).toInstant().toEpochMilli()
+        val cameraState = mutableStateOf(TimelineCoordinate.Camera(threeDaysLater, 8.0))
+
+        ui.setContent {
+            PowerCalTheme {
+                TimelineScreen(
+                    records = emptyList(),
+                    camera = cameraState.value,
+                    nowMillis = noon,
+                    zone = zone,
+                    pendingCount = 0,
+                    aiLocked = false,
+                    onCameraChange = { cameraState.value = it },
+                    onOpenEvent = {},
+                    onMoveEvent = { _, _ -> },
+                    onCreate = { _, _ -> },
+                    onToday = {},
+                    onOpenDeck = {},
+                    onOpenTools = {}
+                )
+            }
+        }
+        ui.waitForIdle()
+
+        // Scrolled 3 days ahead -> floating "↑ 回到当前" pill appears and jumps straight back to nowMillis
+        ui.onNodeWithTag("timeline-jump-now").assertIsDisplayed()
+        ui.onNodeWithTag("timeline-floating-now").assertIsDisplayed().performClick()
+        ui.waitForIdle()
+        assertEquals(noon, cameraState.value.anchorMillis)
+        assertEquals(8.0, cameraState.value.hours, 0.001)
+        // Once centered on now, floating pill hides cleanly
+        ui.onNodeWithTag("timeline-floating-now").assertDoesNotExist()
+
+        // Scroll 2 days earlier -> toolbar "回到当前" button also restores nowMillis in one tap
+        val twoDaysEarlier = day.minusDays(2).atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+        ui.runOnIdle { cameraState.value = TimelineCoordinate.Camera(twoDaysEarlier, 6.0) }
+        ui.waitForIdle()
+        ui.onNodeWithTag("timeline-floating-now").assertIsDisplayed()
+        ui.onNodeWithTag("timeline-jump-now").performClick()
+        ui.waitForIdle()
+        assertEquals(noon, cameraState.value.anchorMillis)
+        assertEquals(6.0, cameraState.value.hours, 0.001)
+    }
 }

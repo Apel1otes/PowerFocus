@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.powerfulcalendar.core.*
+import dev.powerfocus.theme.Handedness
+import dev.powerfocus.theme.PowerFocusThemeController
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -128,7 +130,8 @@ fun TimelineScreen(
     titlesOutside: Boolean = false, onTitlesOutsideChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier, blockedReminders: Int = 0,
     onOpenOccurrence: (TemporalRecord, String?) -> Unit = { record, _ -> onOpenEvent(record) },
-    onImportCourse: () -> Unit = {}
+    onImportCourse: () -> Unit = {},
+    onJumpNow: (() -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val effects = LocalGlassEffects.current
@@ -165,6 +168,11 @@ fun TimelineScreen(
         if (aiLocked) inspected = record else onOpenOccurrence(owner, occurrenceKey)
     }
     fun changeCamera(updated: TimelineCoordinate.Camera) { inertia?.cancel(); onCameraChange(updated) }
+    fun jumpToNow() {
+        inertia?.cancel()
+        if (onJumpNow != null) onJumpNow()
+        else onCameraChange(latestCamera.copy(anchorMillis = nowMillis))
+    }
 
     Column(modifier.fillMaxSize().background(axisBackground()).skinBackdrop(SkinSlot.TIMELINE_BACKGROUND)) {
         // Single actionable toolbar. Page navigation lives ONLY in the bottom tab bar.
@@ -230,8 +238,31 @@ fun TimelineScreen(
                 Icon(Icons.Default.Add, "放大，显示更短时间")
             }
             Spacer(Modifier.weight(1f))
-            Text(if (aiLocked) "AI 处理中" else "↕ 时间", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+            if (aiLocked) {
+                Text("AI 处理中", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+            } else {
+                val nearNow = abs(camera.anchorMillis - nowMillis) <= (TimelineCoordinate.spanMillis(camera.hours) * 0.08).toLong()
+                FilledTonalButton(
+                    onClick = { jumpToNow() },
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .padding(end = 4.dp)
+                        .testTag("timeline-jump-now"),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (nearNow) MaterialTheme.colorScheme.surfaceContainerHigh
+                        else MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = if (nearNow) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Icon(Icons.Default.MyLocation, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("回到当前", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                }
+            }
         }
         if (blockedReminders > 0) Surface(onClick = onOpenTools, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             shape = GlassShapes.chip, color = MaterialTheme.colorScheme.errorContainer) {
@@ -818,6 +849,41 @@ fun TimelineScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // Floating ergonomic thumb-zone pill whenever the current time line is scrolled away
+                val awayFromNow = abs(camera.anchorMillis - nowMillis) > (TimelineCoordinate.spanMillis(camera.hours) * 0.28).toLong()
+                if (awayFromNow && !aiLocked) {
+                    val isLeftHand = PowerFocusThemeController.handedness == Handedness.LEFT
+                    val directionArrow = if (nowMillis < camera.anchorMillis) "↑" else "↓"
+                    Surface(
+                        onClick = { jumpToNow() },
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(if (isLeftHand) Alignment.BottomStart else Alignment.BottomEnd)
+                            .padding(horizontal = 14.dp, vertical = 14.dp)
+                            .heightIn(min = 44.dp)
+                            .zIndex(5f)
+                            .testTag("timeline-floating-now")
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(Icons.Default.MyLocation, null, Modifier.size(16.dp))
+                            Text(
+                                "$directionArrow 回到当前",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
             }
         }
 
