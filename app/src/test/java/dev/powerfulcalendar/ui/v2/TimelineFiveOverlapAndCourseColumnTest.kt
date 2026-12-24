@@ -252,4 +252,90 @@ class TimelineFiveOverlapAndCourseColumnTest {
         ui.onNodeWithTag(courseTag(course, week2Start)).assertDoesNotExist()
         store.close()
     }
+
+    @Test
+    fun overlappingCoursesSplitSideBySideInCourseColumnAndShortEventDoesNotStretch() {
+        val courseA = TemporalRecord(
+            eventSeq = 901L,
+            revision = 1,
+            kind = TemporalKind.ACTIVITY,
+            title = "大学英语",
+            location = "外语楼 201",
+            startMillis = day.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+            endMillis = day.atTime(11, 40).atZone(zone).toInstant().toEpochMilli(),
+            source = "course:a",
+            zoneId = zone.id
+        )
+        val courseB = TemporalRecord(
+            eventSeq = 902L,
+            revision = 1,
+            kind = TemporalKind.ACTIVITY,
+            title = "算法选修",
+            location = "软件楼 108",
+            startMillis = day.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+            endMillis = day.atTime(11, 40).atZone(zone).toInstant().toEpochMilli(),
+            source = "course:b",
+            zoneId = zone.id
+        )
+        val shortEvent = activity(903L, 14, 0, 14, 5, "5分钟站会")
+        val longEvent = activity(904L, 15, 0, 17, 0, "两小时评审")
+
+        ui.setContent {
+            PowerCalTheme {
+                TimelineScreen(
+                    records = listOf(courseA, courseB, shortEvent, longEvent),
+                    camera = TimelineCoordinate.Camera(noon, 12.0),
+                    nowMillis = noon,
+                    zone = zone,
+                    pendingCount = 0,
+                    aiLocked = false,
+                    onCameraChange = {},
+                    onOpenEvent = {},
+                    onMoveEvent = { _, _ -> },
+                    onCreate = { _, _ -> },
+                    onToday = {},
+                    onOpenDeck = {},
+                    onOpenTools = {}
+                )
+            }
+        }
+
+        // Overlapping courses both exist inside course column and scroll horizontally into separate columns
+        val cATag = courseTag(courseA, courseA.startMillis!!)
+        val cBTag = courseTag(courseB, courseB.startMillis!!)
+        ui.onNodeWithTag(cATag).assertIsDisplayed()
+        ui.onNodeWithTag(cBTag).assertExists()
+        val cABounds = ui.onNodeWithTag(cATag).fetchSemanticsNode().boundsInRoot
+        val courseLanes = ui.onNodeWithTag("timeline-course-lanes")
+        repeat(4) { courseLanes.performTouchInput { swipeLeft() } }
+        ui.waitForIdle()
+        val cBBounds = ui.onNodeWithTag(cBTag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals("Overlapping courses must stay vertically aligned to true time", cABounds.top, cBBounds.top, 1.5f)
+        assertEquals("Overlapping courses must keep identical duration height", cABounds.bottom, cBBounds.bottom, 1.5f)
+
+        // Short 5-minute event keeps its true tiny geometry height (not stretched to match a 2h event)
+        val shortKey = "${shortEvent.eventSeq}:${RecurrenceEngine.keyFor(Instant.ofEpochMilli(shortEvent.startMillis!!).atZone(zone).toLocalDateTime())}"
+        val longKey = "${longEvent.eventSeq}:${RecurrenceEngine.keyFor(Instant.ofEpochMilli(longEvent.startMillis!!).atZone(zone).toLocalDateTime())}"
+        val shortGeo = ui.onNodeWithTag(
+            "timeline-event-geometry-${shortEvent.eventSeq}-${shortKey.hashCode().toUInt().toString(16)}",
+            useUnmergedTree = true
+        ).fetchSemanticsNode().boundsInRoot
+        val longGeo = ui.onNodeWithTag(
+            "timeline-event-geometry-${longEvent.eventSeq}-${longKey.hashCode().toUInt().toString(16)}",
+            useUnmergedTree = true
+        ).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Short 5m event (${shortGeo.height}px) must stay much shorter than 2h event (${longGeo.height}px)",
+            shortGeo.height < longGeo.height * 0.15f
+        )
+        // Title sits outside/above the short event box
+        val shortTitleStable = "${shortEvent.eventSeq}:$shortKey"
+        val shortTitleNode = ui.onNodeWithTag("timeline-title-${shortEvent.eventSeq}-${shortTitleStable.hashCode().toUInt().toString(16)}")
+            .assertExists()
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Short event title must be placed outside (above) the box rather than stretching it",
+            shortTitleNode.bottom <= shortGeo.top + 1f
+        )
+    }
 }

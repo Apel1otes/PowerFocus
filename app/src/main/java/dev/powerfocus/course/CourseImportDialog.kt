@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -48,7 +50,8 @@ import kotlin.coroutines.resume
 fun CourseImportDialog(
     store: PowerStore,
     onDismiss: () -> Unit,
-    onImported: (CourseCommitReport) -> Unit
+    onImported: (CourseCommitReport) -> Unit,
+    initialItems: List<CourseDraftItem> = emptyList()
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -59,7 +62,7 @@ fun CourseImportDialog(
     var busy by remember { mutableStateOf(false) }
     var statusError by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<CourseImportPreview?>(null) }
-    var items by remember { mutableStateOf<List<CourseDraftItem>>(emptyList()) }
+    var items by remember { mutableStateOf(initialItems) }
     var useVisionForImage by remember { mutableStateOf(aiSettings.configured) }
 
     // User-supplied missing inputs (never silently fabricated)
@@ -185,7 +188,15 @@ fun CourseImportDialog(
     }
 
     Dialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = {
+            if (!busy) {
+                when {
+                    editingItem != null -> editingItem = null
+                    editingPeriodsOpen -> editingPeriodsOpen = false
+                    else -> onDismiss()
+                }
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -197,6 +208,134 @@ fun CourseImportDialog(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 3.dp
         ) {
+            val editTarget = editingItem
+            if (editTarget != null) {
+                var name by remember(editTarget.id) { mutableStateOf(editTarget.name) }
+                var day by remember(editTarget.id) { mutableStateOf(editTarget.dayOfWeek) }
+                var startTime by remember(editTarget.id) { mutableStateOf(editTarget.startTime.orEmpty()) }
+                var endTime by remember(editTarget.id) { mutableStateOf(editTarget.endTime.orEmpty()) }
+                var startPeriod by remember(editTarget.id) { mutableStateOf(editTarget.startPeriod?.toString().orEmpty()) }
+                var endPeriod by remember(editTarget.id) { mutableStateOf(editTarget.endPeriod?.toString().orEmpty()) }
+                var classroom by remember(editTarget.id) { mutableStateOf(editTarget.classroom) }
+                var weeksSpec by remember(editTarget.id) { mutableStateOf(editTarget.weeksSpec) }
+                var parity by remember(editTarget.id) { mutableStateOf(editTarget.parity) }
+
+                Column(
+                    Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("编辑课程预览项", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("课程名") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(DayOfWeek.entries) { d ->
+                            FilterChip(selected = day == d, onClick = { day = d }, label = { Text(d.chineseLabel()) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(value = startTime, onValueChange = { startTime = it }, label = { Text("开始 HH:mm") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = endTime, onValueChange = { endTime = it }, label = { Text("结束 HH:mm") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(value = startPeriod, onValueChange = { startPeriod = it }, label = { Text("开始节次") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = endPeriod, onValueChange = { endPeriod = it }, label = { Text("结束节次") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    OutlinedTextField(value = classroom, onValueChange = { classroom = it }, label = { Text("教室") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = weeksSpec, onValueChange = { weeksSpec = it }, label = { Text("教学周（如 1-16 或 1,3,5-9）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        WeekParity.entries.forEach { p ->
+                            FilterChip(selected = parity == p, onClick = { parity = p }, label = { Text(p.label) })
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { editingItem = null }) { Text("返回预览") }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            enabled = name.isNotBlank(),
+                            onClick = {
+                                val updated = editTarget.copy(
+                                    name = name.trim(),
+                                    dayOfWeek = day,
+                                    startTime = startTime.trim().ifBlank { null },
+                                    endTime = endTime.trim().ifBlank { null },
+                                    startPeriod = startPeriod.trim().toIntOrNull(),
+                                    endPeriod = endPeriod.trim().toIntOrNull() ?: startPeriod.trim().toIntOrNull(),
+                                    classroom = classroom.trim(),
+                                    weeksSpec = weeksSpec.trim(),
+                                    parity = parity
+                                )
+                                items = if (items.any { it.id == updated.id }) {
+                                    items.map { if (it.id == updated.id) updated else it }
+                                } else items + updated
+                                editingItem = null
+                            }
+                        ) { Text("保存") }
+                    }
+                }
+            } else if (editingPeriodsOpen) {
+                val allNeeded = (requiredPeriods + periodSlots.map { it.period }).ifEmpty { setOf(1, 2, 3, 4) }.sorted()
+                var draftMap by remember(editingPeriodsOpen, periodSlots) {
+                    mutableStateOf(
+                        allNeeded.associateWith { p ->
+                            val existing = periodSlots.firstOrNull { it.period == p }
+                            (existing?.startTime.orEmpty()) to (existing?.endTime.orEmpty())
+                        }
+                    )
+                }
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("补充节次时间表", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = {
+                            val sample = PeriodTimeSlot.universitySampleTemplate().associateBy { it.period }
+                            draftMap = allNeeded.associateWith { p ->
+                                val s = sample[p]
+                                (s?.startTime.orEmpty()) to (s?.endTime.orEmpty())
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("载入常见高校节次参考（请核对微调）") }
+
+                    LazyColumn(
+                        modifier = Modifier.weight(1f, fill = false).heightIn(max = 320.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(allNeeded) { period ->
+                            val pair = draftMap[period] ?: ("" to "")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("第 $period 节", modifier = Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium)
+                                OutlinedTextField(
+                                    value = pair.first,
+                                    onValueChange = { v -> draftMap = draftMap + (period to (v to pair.second)) },
+                                    label = { Text("开始") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = pair.second,
+                                    onValueChange = { v -> draftMap = draftMap + (period to (pair.first to v)) },
+                                    label = { Text("结束") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { editingPeriodsOpen = false }) { Text("返回预览") }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = {
+                            periodSlots = draftMap.entries.mapNotNull { (p, pair) ->
+                                val s = pair.first.trim()
+                                val e = pair.second.trim()
+                                if (s.isNotBlank() && e.isNotBlank()) PeriodTimeSlot(p, s, e) else null
+                            }.sortedBy { it.period }
+                            editingPeriodsOpen = false
+                        }) { Text("保存节次表") }
+                    }
+                }
+            } else {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("导入课表", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
@@ -452,168 +591,8 @@ fun CourseImportDialog(
                     ) { Text("确认导入（${items.size}）") }
                 }
             }
+            }
         }
-    }
-
-    // Course item editor dialog
-    editingItem?.let { target ->
-        var name by remember(target.id) { mutableStateOf(target.name) }
-        var day by remember(target.id) { mutableStateOf(target.dayOfWeek) }
-        var startTime by remember(target.id) { mutableStateOf(target.startTime.orEmpty()) }
-        var endTime by remember(target.id) { mutableStateOf(target.endTime.orEmpty()) }
-        var startPeriod by remember(target.id) { mutableStateOf(target.startPeriod?.toString().orEmpty()) }
-        var endPeriod by remember(target.id) { mutableStateOf(target.endPeriod?.toString().orEmpty()) }
-        var classroom by remember(target.id) { mutableStateOf(target.classroom) }
-        var weeksSpec by remember(target.id) { mutableStateOf(target.weeksSpec) }
-        var parity by remember(target.id) { mutableStateOf(target.parity) }
-
-        AlertDialog(
-            onDismissRequest = { editingItem = null },
-            title = { Text("编辑课程预览项") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("课程名") }, singleLine = true)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(DayOfWeek.entries) { d ->
-                            FilterChip(selected = day == d, onClick = { day = d }, label = { Text(d.chineseLabel()) })
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = startTime,
-                            onValueChange = { startTime = it },
-                            label = { Text("开始 HH:mm") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = endTime,
-                            onValueChange = { endTime = it },
-                            label = { Text("结束 HH:mm") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = startPeriod,
-                            onValueChange = { startPeriod = it },
-                            label = { Text("开始节次") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = endPeriod,
-                            onValueChange = { endPeriod = it },
-                            label = { Text("结束节次") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    OutlinedTextField(value = classroom, onValueChange = { classroom = it }, label = { Text("教室") }, singleLine = true)
-                    OutlinedTextField(value = weeksSpec, onValueChange = { weeksSpec = it }, label = { Text("教学周（如 1-16 或 1,3,5-9）") }, singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        WeekParity.entries.forEach { p ->
-                            FilterChip(selected = parity == p, onClick = { parity = p }, label = { Text(p.label) })
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = name.isNotBlank(),
-                    onClick = {
-                        val updated = target.copy(
-                            name = name.trim(),
-                            dayOfWeek = day,
-                            startTime = startTime.trim().ifBlank { null },
-                            endTime = endTime.trim().ifBlank { null },
-                            startPeriod = startPeriod.trim().toIntOrNull(),
-                            endPeriod = endPeriod.trim().toIntOrNull() ?: startPeriod.trim().toIntOrNull(),
-                            classroom = classroom.trim(),
-                            weeksSpec = weeksSpec.trim(),
-                            parity = parity
-                        )
-                        items = if (items.any { it.id == updated.id }) {
-                            items.map { if (it.id == updated.id) updated else it }
-                        } else items + updated
-                        editingItem = null
-                    }
-                ) { Text("保存") }
-            },
-            dismissButton = { TextButton(onClick = { editingItem = null }) { Text("取消") } }
-        )
-    }
-
-    // Period timetable editor dialog (explicitly filled/confirmed by user)
-    if (editingPeriodsOpen) {
-        val allNeeded = (requiredPeriods + periodSlots.map { it.period }).ifEmpty { setOf(1, 2, 3, 4) }.sorted()
-        var draftMap by remember(editingPeriodsOpen, periodSlots) {
-            mutableStateOf(
-                allNeeded.associateWith { p ->
-                    val existing = periodSlots.firstOrNull { it.period == p }
-                    (existing?.startTime.orEmpty()) to (existing?.endTime.orEmpty())
-                }
-            )
-        }
-        AlertDialog(
-            onDismissRequest = { editingPeriodsOpen = false },
-            title = { Text("补充节次时间表") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            val sample = PeriodTimeSlot.universitySampleTemplate().associateBy { it.period }
-                            draftMap = allNeeded.associateWith { p ->
-                                val s = sample[p]
-                                (s?.startTime.orEmpty()) to (s?.endTime.orEmpty())
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("载入常见高校节次参考（请核对微调）") }
-
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 260.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(allNeeded) { period ->
-                            val pair = draftMap[period] ?: ("" to "")
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("第 $period 节", modifier = Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium)
-                                OutlinedTextField(
-                                    value = pair.first,
-                                    onValueChange = { v -> draftMap = draftMap + (period to (v to pair.second)) },
-                                    label = { Text("开始") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedTextField(
-                                    value = pair.second,
-                                    onValueChange = { v -> draftMap = draftMap + (period to (pair.first to v)) },
-                                    label = { Text("结束") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    periodSlots = draftMap.entries.mapNotNull { (p, pair) ->
-                        val s = pair.first.trim()
-                        val e = pair.second.trim()
-                        if (s.isNotBlank() && e.isNotBlank()) PeriodTimeSlot(p, s, e) else null
-                    }.sortedBy { it.period }
-                    editingPeriodsOpen = false
-                }) { Text("保存节次表") }
-            },
-            dismissButton = { TextButton(onClick = { editingPeriodsOpen = false }) { Text("取消") } }
-        )
     }
 }
 

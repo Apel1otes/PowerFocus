@@ -1,8 +1,12 @@
 package dev.powerfocus.bookkeeping
 
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import dev.powerfulcalendar.ui.v2.PowerCalTheme
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -11,8 +15,9 @@ import org.robolectric.annotation.Config
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-xhdpi")
 class PaymentNotificationAutoBookkeepingTest {
+    @get:Rule val ui = createComposeRule()
     private lateinit var store: BookkeepingStore
 
     @Before
@@ -179,5 +184,25 @@ class PaymentNotificationAutoBookkeepingTest {
         assertEquals(1250L, entry!!.amountCents)
         assertEquals("图书馆打印室", entry.merchant)
         assertEquals("学习", entry.category)
+    }
+
+    @Test
+    fun bookkeepingSettingsDialogExposesNotificationToggleSourcesAndAutoCommit() {
+        ui.setContent {
+            PowerCalTheme {
+                BookkeepingScreen(
+                    store = store,
+                    onShowUndoNotice = { _, _ -> }
+                )
+            }
+        }
+        ui.waitForIdle()
+        ui.onNodeWithContentDescription("记账设置").assertIsDisplayed().performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText("记账设置 · 从支付通知记账").assertIsDisplayed()
+        ui.onNodeWithText("从支付通知记账").assertIsDisplayed()
+        ui.onNodeWithText("微信支付").assertIsDisplayed()
+        ui.onAllNodesWithText("支付宝").onLast().assertIsDisplayed()
+        ui.onNodeWithText("明确交易自动入账").assertExists()
     }
 }

@@ -1,10 +1,14 @@
 package dev.powerfocus.course
 
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import dev.powerfulcalendar.core.PowerStore
 import dev.powerfulcalendar.core.RecurrenceEngine
+import dev.powerfulcalendar.ui.v2.PowerCalTheme
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,8 +22,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-xhdpi")
 class CourseScheduleImportTest {
+    @get:Rule val ui = createComposeRule()
     private lateinit var store: PowerStore
     private val zone = ZoneId.of("Asia/Shanghai")
 
@@ -243,6 +248,38 @@ class CourseScheduleImportTest {
         assertEquals(0, secondImport.importedCount)
         assertEquals(1, secondImport.skippedDuplicates)
         assertEquals(1, store.all().size)
+    }
+
+    @Test
+    fun courseImportDialogPromptsForMissingPeriodScheduleAndSemesterDateBeforeEnablingCommit() {
+        val periodOnlyCourse = CourseDraftItem(
+            name = "高等代数",
+            dayOfWeek = DayOfWeek.MONDAY,
+            startPeriod = 3,
+            endPeriod = 4,
+            classroom = "教1-202",
+            weeksSpec = "1-16",
+            parity = WeekParity.ODD,
+            zoneId = zone.id
+        )
+        ui.setContent {
+            PowerCalTheme {
+                CourseImportDialog(
+                    store = store,
+                    onDismiss = {},
+                    onImported = {},
+                    initialItems = listOf(periodOnlyCourse)
+                )
+            }
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("导入课表").assertIsDisplayed()
+        ui.onNodeWithText("选择课表文件").assertIsDisplayed()
+        ui.onNodeWithText("本地离线 OCR").assertIsDisplayed()
+        ui.onNodeWithText("高等代数").assertIsDisplayed()
+        ui.onNodeWithText("需要补充：学期第 1 周周一日期（课表仅含教学周，系统不凭空推算）").assertIsDisplayed()
+        ui.onNodeWithText("补充节次").assertIsDisplayed()
+        ui.onNodeWithText("确认导入（1）").assertIsNotEnabled()
     }
 
     private fun buildZip(entries: Map<String, String>): ByteArray {
