@@ -15,16 +15,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.powerfulcalendar.BuildConfig
 import dev.powerfulcalendar.core.PowerStore
 import dev.powerfulcalendar.reminders.ReminderScheduler
+import dev.powerfocus.bookkeeping.PaymentNotificationPrefs
+import dev.powerfocus.bookkeeping.PaymentNotificationSettingsBody
 import dev.powerfocus.canvas.CanvasApiClient
 import dev.powerfocus.canvas.CanvasConfigStore
 import dev.powerfocus.canvas.CanvasSyncEngine
 import dev.powerfocus.canvas.CanvasSyncWorker
+import dev.powerfocus.course.CourseImportDialog
 import dev.powerfocus.reminders.AlarmTtsService
 import dev.powerfocus.reminders.StrongReminderActivity
 import dev.powerfocus.reminders.StrongReminderPrefs
 import dev.powerfocus.theme.SkinGalleryCard
+import dev.powerfocus.update.GitHubReleaseUpdateClient
+import dev.powerfocus.update.ReleaseInfo
+import dev.powerfocus.update.ReleaseUpdateDialog
+import dev.powerfocus.update.UpdateCheckResult
+import dev.powerfocus.update.UpdateConfig
+import dev.powerfocus.update.UpdatePrefs
 import dev.powerfocus.widget.WidgetRefresher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,6 +59,9 @@ fun PowerFocusSettingsSections(
     onOpenAgreement: () -> Unit = {}
 ) {
     SkinGalleryCard(onSkinChanged = onNotice)
+    CourseScheduleImportSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
+    BookkeepingNotificationSettingsCard(onNotice = onNotice)
+    AutoUpdateSettingsCard(onNotice = onNotice)
     CanvasSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
     StrongReminderSettingsCard(onNotice = onNotice)
     ErgonomicsSettingsCard(onNotice = onNotice)
@@ -54,6 +70,221 @@ fun PowerFocusSettingsSections(
         onOpenManual = onOpenManual,
         onOpenAgreement = onOpenAgreement
     )
+}
+
+@Composable
+private fun CourseScheduleImportSettingsCard(
+    store: PowerStore,
+    onRecordsMutated: () -> Unit,
+    onNotice: (String) -> Unit
+) {
+    var dialogOpen by remember { mutableStateOf(false) }
+    var lastSummary by remember { mutableStateOf<String?>(null) }
+
+    PowerFocusCard(
+        title = "导入课表（五种格式）",
+        subtitle = "支持 ICS / DOCX / XLSX / PNG / JPG · 课程独立展示在时间轴最左侧专栏"
+    ) {
+        lastSummary?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Button(
+            onClick = { dialogOpen = true },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("导入课表") }
+    }
+
+    if (dialogOpen) {
+        CourseImportDialog(
+            store = store,
+            onDismiss = { dialogOpen = false },
+            onImported = { report ->
+                dialogOpen = false
+                onRecordsMutated()
+                val msg = buildString {
+                    append("课表导入完成：新增 ${report.importedCount} 门")
+                    if (report.skippedDuplicates > 0) append("，跳过重复 ${report.skippedDuplicates} 门")
+                    if (report.errors.isNotEmpty()) append("（${report.errors.first()}）")
+                }
+                lastSummary = msg
+                onNotice(msg)
+            }
+        )
+    }
+}
+
+@Composable
+private fun BookkeepingNotificationSettingsCard(onNotice: (String) -> Unit) {
+    val context = LocalContext.current
+    val appContext = context.applicationContext
+    var config by remember { mutableStateOf(PaymentNotificationPrefs.load(appContext)) }
+    var granted by remember { mutableStateOf(PaymentNotificationPrefs.isNotificationAccessGranted(appContext)) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, ev ->
+            if (ev == Lifecycle.Event.ON_RESUME) {
+                granted = PaymentNotificationPrefs.isNotificationAccessGranted(appContext)
+                config = PaymentNotificationPrefs.load(appContext)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
+    PowerFocusCard(
+        title = "记账设置 · 从支付通知记账",
+        subtitle = buildString {
+            append(if (config.enabled) "已开启" else "未开启")
+            append(" · ")
+            append(if (granted) "通知权限已授权" else "通知权限未授权")
+            if (config.autoCommitClearTransactions) append(" · 明确交易自动入账")
+        }
+    ) {
+        TextButton(onClick = { expanded = !expanded }) {
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            Text(if (expanded) "收起支付通知记账设置" else "配置支付通知来源与权限")
+        }
+        if (expanded) {
+            PaymentNotificationSettingsBody(
+                config = config,
+                permissionGranted = granted,
+                onConfigChange = { updated ->
+                    config = updated
+                    PaymentNotificationPrefs.save(appContext, updated)
+                },
+                onRequestPermission = {
+                    runCatching {
+                        context.startActivity(PaymentNotificationPrefs.buildNotificationAccessIntent())
+                    }.onFailure {
+                        onNotice("无法打开系统通知访问权限页面")
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutoUpdateSettingsCard(onNotice: (String) -> Unit) {
+    val appContext = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var config by remember { mutableStateOf(UpdatePrefs.load(appContext)) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf(config.lastStatusSummary) }
+    var foundRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+
+    PowerFocusCard(
+        title = "自动更新（GitHub 正式版本）",
+        subtitle = "当前 v${BuildConfig.VERSION_NAME} (versionCode ${BuildConfig.VERSION_CODE}) · 更新源 ${config.repoSpec}"
+    ) {
+        if (statusText.isNotBlank()) {
+            Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = !checking,
+                onClick = {
+                    UpdatePrefs.save(appContext, config)
+                    checking = true
+                    statusText = "正在检查 ${config.repoSpec} 最新正式版本…"
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            GitHubReleaseUpdateClient.checkLatestOfficialRelease(
+                                config = config,
+                                currentVersionCode = BuildConfig.VERSION_CODE
+                            )
+                        }
+                        checking = false
+                        when (result) {
+                            is UpdateCheckResult.UpdateAvailable -> {
+                                val msg = "发现正式新版 v${result.release.versionName} (versionCode ${result.release.versionCode})"
+                                statusText = msg
+                                UpdatePrefs.recordCheckStatus(appContext, msg)
+                                foundRelease = result.release
+                            }
+                            is UpdateCheckResult.UpToDate -> {
+                                val msg = "当前已是最新正式版本（versionCode ${BuildConfig.VERSION_CODE}）"
+                                statusText = msg
+                                UpdatePrefs.recordCheckStatus(appContext, msg)
+                                onNotice(msg)
+                            }
+                            is UpdateCheckResult.OfflineOrFailed -> {
+                                val msg = "检查失败（离线或网络受限）：${result.message}"
+                                statusText = msg
+                                UpdatePrefs.recordCheckStatus(appContext, msg)
+                                onNotice(msg)
+                            }
+                        }
+                    }
+                }
+            ) { Text(if (checking) "检查中…" else "检查更新") }
+            TextButton(onClick = { expanded = !expanded }) {
+                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+                Text(if (expanded) "收起配置" else "配置更新源与自动下载")
+            }
+        }
+        if (expanded) {
+            OutlinedTextField(
+                value = config.repoSpec,
+                onValueChange = { config = config.copy(repoSpec = it) },
+                label = { Text("GitHub 仓库（owner/repo，默认 ${UpdateConfig.DEFAULT_REPO}）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("冷启动时后台检查正式版本", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "仅检查官方正式 Release，不阻塞首页，已是最新版或断网时不打扰。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = config.autoCheckOnLaunch,
+                    onCheckedChange = { checked ->
+                        config = config.copy(autoCheckOnLaunch = checked)
+                        UpdatePrefs.save(appContext, config)
+                    }
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("发现新版自动下载", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "下载后严格校验包名、签名证书与 versionCode，再调起系统升级保留数据。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = config.autoDownload,
+                    onCheckedChange = { checked ->
+                        config = config.copy(autoDownload = checked)
+                        UpdatePrefs.save(appContext, config)
+                    }
+                )
+            }
+            OutlinedButton(onClick = {
+                config = config.copy(repoSpec = UpdateConfig.sanitizeRepoSpec(config.repoSpec))
+                UpdatePrefs.save(appContext, config)
+                onNotice("更新源已保存为 ${config.repoSpec}")
+            }) { Text("保存更新源") }
+        }
+    }
+
+    foundRelease?.let { rel ->
+        ReleaseUpdateDialog(
+            release = rel,
+            currentVersionCode = BuildConfig.VERSION_CODE,
+            autoStartDownload = config.autoDownload,
+            onDismiss = { foundRelease = null },
+            onNotice = onNotice
+        )
+    }
 }
 
 @Composable

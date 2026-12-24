@@ -60,9 +60,11 @@ class BookkeepingStore(
                  account_id TEXT NOT NULL,
                  occurred_ms INTEGER NOT NULL,
                  raw_text TEXT NOT NULL DEFAULT '',
-                 status TEXT NOT NULL DEFAULT 'PENDING'
+                 status TEXT NOT NULL DEFAULT 'PENDING',
+                 dedup_hash TEXT
                )"""
         )
+        db.execSQL("CREATE INDEX idx_payment_drafts_dedup ON payment_drafts(dedup_hash)")
         db.execSQL(
             """CREATE TABLE import_batches(
                  batch_id TEXT PRIMARY KEY,
@@ -97,7 +99,12 @@ class BookkeepingStore(
         })
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            runCatching { db.execSQL("ALTER TABLE payment_drafts ADD COLUMN dedup_hash TEXT") }
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_payment_drafts_dedup ON payment_drafts(dedup_hash)")
+        }
+    }
 
     // --- Accounts -------------------------------------------------------------------------------
 
@@ -368,12 +375,68 @@ class BookkeepingStore(
             put("occurred_ms", draft.occurredAtMillis)
             put("raw_text", draft.rawText)
             put("status", PaymentDraftStatus.PENDING.name)
+            put("dedup_hash", draft.dedupHash)
         })
         return draft
     }
 
+    /**
+     * Checks both payment_drafts (pending/confirmed/ignored) and ledger_entries so repeated
+     * notification pushes or updates within a 3-minute window never create duplicate records.
+     */
+    fun hasPaymentNotificationDuplicate(
+        dedupHash: String,
+        type: EntryType,
+        amountCents: Long,
+        merchant: String,
+        occurredAtMillis: Long,
+        windowMillis: Long = 180_000L
+    ): Boolean {
+        val db = readableDatabase
+        db.rawQuery("SELECT 1 FROM payment_drafts WHERE dedup_hash=? LIMIT 1", arrayOf(dedupHash))
+            .use { if (it.moveToFirst()) return true }
+        db.rawQuery("SELECT 1 FROM ledger_entries WHERE dedup_hash=? LIMIT 1", arrayOf(dedupHash))
+            .use { if (it.moveToFirst()) return true }
+
+        val from = occurredAtMillis - windowMillis
+        val to = occurredAtMillis + windowMillis
+        val normMerchant = merchant.trim().lowercase()
+        db.rawQuery(
+            """SELECT 1 FROM payment_drafts
+               WHERE type=? AND amount_cents=? AND LOWER(TRIM(merchant))=?
+                 AND occurred_ms BETWEEN ? AND ? LIMIT 1""",
+            arrayOf(type.name, amountCents.toString(), normMerchant, from.toString(), to.toString())
+        ).use { if (it.moveToFirst()) return true }
+
+        db.rawQuery(
+            """SELECT 1 FROM ledger_entries
+               WHERE type=? AND amount_cents=? AND LOWER(TRIM(merchant))=?
+                 AND occurred_ms BETWEEN ? AND ? LIMIT 1""",
+            arrayOf(type.name, amountCents.toString(), normMerchant, from.toString(), to.toString())
+        ).use { if (it.moveToFirst()) return true }
+
+        return false
+    }
+
+    fun updatePaymentDraft(draft: PaymentDraft): Boolean {
+        val rows = writableDatabase.update(
+            "payment_drafts",
+            ContentValues().apply {
+                put("type", draft.type.name)
+                put("amount_cents", draft.amountCents)
+                put("merchant", draft.merchant.trim().take(80))
+                put("suggested_category", draft.suggestedCategory.ifBlank { "其他" })
+                put("account_id", draft.accountId)
+                put("occurred_ms", draft.occurredAtMillis)
+            },
+            "id=? AND status=?",
+            arrayOf(draft.id, PaymentDraftStatus.PENDING.name)
+        )
+        return rows > 0
+    }
+
     fun pendingPaymentDrafts(): List<PaymentDraft> = readableDatabase.rawQuery(
-        """SELECT id,source_app,type,amount_cents,merchant,suggested_category,account_id,occurred_ms,raw_text,status
+        """SELECT id,source_app,type,amount_cents,merchant,suggested_category,account_id,occurred_ms,raw_text,status,dedup_hash
            FROM payment_drafts WHERE status=? ORDER BY occurred_ms DESC""",
         arrayOf(PaymentDraftStatus.PENDING.name)
     ).use { c ->
@@ -390,7 +453,8 @@ class BookkeepingStore(
                         accountId = c.getString(6),
                         occurredAtMillis = c.getLong(7),
                         rawText = c.getString(8),
-                        status = PaymentDraftStatus.PENDING
+                        status = PaymentDraftStatus.PENDING,
+                        dedupHash = if (c.isNull(10)) null else c.getString(10)
                     )
                 )
             }
@@ -410,7 +474,8 @@ class BookkeepingStore(
             accountId = accountIdOverride?.takeIf { it.isNotBlank() } ?: draft.accountId,
             merchant = draft.merchant,
             note = "来自 ${draft.sourceApp}",
-            occurredAtMillis = draft.occurredAtMillis
+            occurredAtMillis = draft.occurredAtMillis,
+            dedupHash = draft.dedupHash
         )
         val db = writableDatabase
         db.beginTransaction()
@@ -526,7 +591,7 @@ class BookkeepingStore(
 
     companion object {
         const val DATABASE_NAME = "powerfocus_ledger.db"
-        const val VERSION = 1
+        const val VERSION = 2
         const val DEFAULT_MONTHLY_BUDGET_CENTS = 200_000L // ¥2,000.00 default student/personal monthly budget
 
         @Volatile

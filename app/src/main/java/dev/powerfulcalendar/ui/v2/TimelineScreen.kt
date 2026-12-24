@@ -1,5 +1,6 @@
 package dev.powerfulcalendar.ui.v2
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
@@ -50,6 +51,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+
+internal fun isCourseRecord(record: TemporalRecord): Boolean =
+    record.source == "course" || record.source.startsWith("course:")
+
+private class ViewportGestureState {
+    var active: Boolean = false
+    var suppressClickAfterDrag: Boolean = false
+}
 
 private data class MeasuredTimelineTitle(
     val candidate: TimelineTitleCandidate,
@@ -118,7 +127,8 @@ fun TimelineScreen(
     onOpenMemo: () -> Unit = {}, memoCount: Int = 0,
     titlesOutside: Boolean = false, onTitlesOutsideChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier, blockedReminders: Int = 0,
-    onOpenOccurrence: (TemporalRecord, String?) -> Unit = { record, _ -> onOpenEvent(record) }
+    onOpenOccurrence: (TemporalRecord, String?) -> Unit = { record, _ -> onOpenEvent(record) },
+    onImportCourse: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val effects = LocalGlassEffects.current
@@ -146,7 +156,9 @@ fun TimelineScreen(
             projection.forEach { put(it.record, it.occurrenceKey) }
         }
     }
+    val gestureState = remember { ViewportGestureState() }
     fun open(record: TemporalRecord) {
+        if (gestureState.active || gestureState.suppressClickAfterDrag) return
         inertia?.cancel()
         val owner = owners[record.eventSeq] ?: record
         val occurrenceKey = occurrenceKeys[record]?.takeIf { owner.recurrence.isRepeating }
@@ -196,6 +208,15 @@ fun TimelineScreen(
                             onCreate(kind, TimelineCoordinate.snap(camera.anchorMillis, camera.hours, zone))
                         })
                     }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("导入课表（ICS/Word/Excel/图片）") },
+                        leadingIcon = { Icon(Icons.Default.School, null, Modifier.size(18.dp)) },
+                        onClick = {
+                            createMenu = false
+                            onImportCourse()
+                        }
+                    )
                 }
             }
         }
@@ -254,12 +275,25 @@ fun TimelineScreen(
             val unlocked by rememberUpdatedState(!aiLocked)
             // All true overlapping events get independent lanes. Excess columns scroll sideways;
             // event boxes are never compressed into 8dp stripes or replaced by an overflow band.
+            // Course occurrences live in their own leftmost column aligned with the time ruler.
             // MEMO is date-only and does not occupy a minute-scale lane.
+            val courseProjection = remember(projection) {
+                projection.filter { isCourseRecord(it.record) && it.record.kind == TemporalKind.ACTIVITY }
+            }
+            val courseLayout = remember(courseProjection) {
+                TimelineLayout.layout(courseProjection.map { it.record })
+            }
             val layout = remember(projection) {
                 val projected = projection.map { it.record }
                     .filterNot { it.kind == TemporalKind.MEMO }
+                    .filterNot { isCourseRecord(it) && it.kind == TemporalKind.ACTIVITY }
                 TimelineLayout.layout(projected)
             }
+            val hasCourses = courseProjection.isNotEmpty()
+            val courseColWidth = if (hasCourses) minOf(92.dp, viewportWidth * 0.27f) else 0.dp
+            val axisAreaWidth = (viewportWidth - courseColWidth).coerceAtLeast(120.dp)
+            val axisCenterXDp = courseColWidth + axisAreaWidth / 2
+            val axisCenterXPx = with(density) { axisCenterXDp.toPx() }
             val textMeasurer = rememberTextMeasurer()
             val nowBadgeObstacles = mutableListOf<Rect>()
             var dragKey by remember { mutableStateOf<String?>(null) }
@@ -267,8 +301,21 @@ fun TimelineScreen(
             var dragTravel by remember { mutableFloatStateOf(0f) }
             val cameraChange by rememberUpdatedState(onCameraChange)
 
-            Box(Modifier.fillMaxSize().testTag("timeline-viewport").pointerInput(Unit) {
-                timelineGestures({ latestCamera }, { heightNow }, { inertia?.cancel() }, { cameraChange(it) },
+            Box(Modifier.fillMaxSize().testTag("timeline-viewport")
+                .pointerInput(Unit) {
+                    // Consume pointer-up in Initial pass when a viewport vertical pan or pinch was active
+                    // so dragging starting on an event card never accidentally triggers its onClick.
+                    awaitPointerEventScope {
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            if (gestureState.active && ev.changes.none { it.pressed }) {
+                                ev.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                timelineGestures(gestureState, { latestCamera }, { heightNow }, { inertia?.cancel() }, { cameraChange(it) },
                     { velocity, releasedCamera ->
                     inertia?.cancel()
                     inertia = scope.launch {
@@ -286,16 +333,166 @@ fun TimelineScreen(
                     }
                 })
             }.semantics {
-                contentDescription = "中央时间轴，左侧闹钟，右侧活动和截止"
+                contentDescription = if (hasCourses) {
+                    "中央时间轴，最左侧课表专栏，左侧闹钟与截止，右侧活动"
+                } else {
+                    "中央时间轴，左侧闹钟，右侧活动和截止"
+                }
                 customActions = listOf(
                     CustomAccessibilityAction("向后浏览半屏") { changeCamera(camera.copy(anchorMillis = camera.anchorMillis + halfSpan)); true },
                     CustomAccessibilityAction("向前浏览半屏") { changeCamera(camera.copy(anchorMillis = camera.anchorMillis - halfSpan)); true }
                 )
             }) {
-                TimelineCanvas(camera.anchorMillis, camera.hours, height, width, nowMillis, zone)
+                TimelineCanvas(camera.anchorMillis, camera.hours, height, width, nowMillis, zone, centerXPx = axisCenterXPx)
+
+                // Dedicated leftmost Course Schedule Column aligned with the central time ruler
+                if (hasCourses) {
+                    val courseSpacing = 3.dp
+                    val courseLanes = (courseLayout.items.maxOfOrNull { it.lane + 1 } ?: 1)
+                    val courseLaneWidth = minOf(84.dp, (courseColWidth - 6.dp).coerceAtLeast(52.dp))
+                    val courseContentWidth = maxOf(courseColWidth - 2.dp, (courseLaneWidth + courseSpacing) * courseLanes - courseSpacing)
+                    val courseScroll = rememberScrollState(0)
+                    val courseAccent = MaterialTheme.colorScheme.secondary
+                    Box(
+                        Modifier
+                            .offset(x = 0.dp)
+                            .width(courseColWidth)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f))
+                            .testTag("timeline-course-column")
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(end = 2.dp)
+                                .clipToBounds()
+                                .horizontalScroll(courseScroll)
+                                .testTag("timeline-course-lanes")
+                        ) {
+                            Box(Modifier.width(courseContentWidth).fillMaxHeight()) {
+                                courseLayout.items.forEach { item ->
+                                    val y = TimelineCoordinate.yOf(item.anchorMillis, camera.anchorMillis, height, camera.hours)
+                                    val endY = TimelineCoordinate.yOf(item.record.spanEndMillis() ?: item.anchorMillis, camera.anchorMillis, height, camera.hours)
+                                    if (endY < -80 || y > height + 80) return@forEach
+                                    val span = ActivityGeometry.visible(
+                                        item.anchorMillis,
+                                        item.record.endMillis ?: item.anchorMillis,
+                                        camera.anchorMillis,
+                                        height,
+                                        camera.hours
+                                    ) ?: return@forEach
+                                    val key = slotKeys[item.record] ?: "${item.record.eventSeq}:${item.anchorMillis}"
+                                    val cardHeight = with(density) { span.heightPx.toDp() }
+                                    val hitHeight = maxOf(cardHeight, 1.dp)
+                                    val x = (courseLaneWidth + courseSpacing) * item.lane + 2.dp
+                                    val topDp = with(density) { span.topPx.toDp() }
+                                    val leftPx = with(density) { (x.roundToPx() - courseScroll.value).toFloat() }
+                                    nowBadgeObstacles += Rect(
+                                        left = leftPx,
+                                        top = span.topPx,
+                                        right = leftPx + with(density) { courseLaneWidth.toPx() },
+                                        bottom = span.topPx + span.heightPx
+                                    )
+                                    key("course-$key") {
+                                        Surface(
+                                            onClick = { if (dragKey == null) open(item.record) },
+                                            modifier = Modifier
+                                                .offset(x, topDp)
+                                                .width(courseLaneWidth)
+                                                .height(hitHeight)
+                                                .testTag("timeline-course-${item.record.eventSeq}-${key.hashCode().toUInt().toString(16)}")
+                                                .semantics {
+                                                    contentDescription = "课表，${item.record.title}，${item.record.location}，${TemporalText.summarize(item.record)}"
+                                                },
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.86f),
+                                            border = BorderStroke(1.dp, courseAccent.copy(alpha = 0.72f))
+                                        ) {
+                                            Box(Modifier.fillMaxSize()) {
+                                                Box(
+                                                    Modifier
+                                                        .align(Alignment.CenterStart)
+                                                        .width(3.dp)
+                                                        .fillMaxHeight()
+                                                        .background(courseAccent)
+                                                )
+                                                if (cardHeight >= 22.dp) {
+                                                    Column(
+                                                        Modifier
+                                                            .fillMaxSize()
+                                                            .padding(start = 6.dp, end = 3.dp, top = 2.dp, bottom = 2.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                                                    ) {
+                                                        Text(
+                                                            item.record.title,
+                                                            fontSize = 11.sp,
+                                                            lineHeight = 13.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            maxLines = if (cardHeight >= 52.dp) 2 else 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        if (cardHeight >= 38.dp && item.record.location.isNotBlank()) {
+                                                            Text(
+                                                                item.record.location,
+                                                                fontSize = 9.5.sp,
+                                                                lineHeight = 11.sp,
+                                                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        // For short courses that cannot fit title inside, place label cleanly above the box
+                                        if (cardHeight < 22.dp) {
+                                            Text(
+                                                text = item.record.title,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = courseAccent,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .offset(x = x + 2.dp, y = (topDp - 16.dp).coerceAtLeast(0.dp))
+                                                    .width(courseLaneWidth)
+                                                    .clickable(enabled = !aiLocked) { open(item.record) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // Hairline vertical divider separating Course Column from Timeline Wings
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(bottomEnd = 8.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+                            modifier = Modifier.align(Alignment.TopStart)
+                        ) {
+                            Text(
+                                "课表",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+
                 val gutter = 20.dp
-                val leftSide = (viewportWidth / 2 - gutter - 12.dp).coerceAtLeast(24.dp)
-                val rightSide = (viewportWidth / 2 - gutter - 12.dp).coerceAtLeast(24.dp)
+                val wingMargin = if (hasCourses) 6.dp else 12.dp
+                val leftSide = (axisAreaWidth / 2 - gutter - wingMargin).coerceAtLeast(24.dp)
+                val rightSide = (axisAreaWidth / 2 - gutter - wingMargin).coerceAtLeast(24.dp)
                 // Keep each wing's scroll independent of the vertical time camera.
                 // Left starts nearest the centre (scroll at end); right starts at scroll zero.
                 for (side in AxisSide.entries) {
@@ -309,8 +506,8 @@ fun TimelineScreen(
                         val laneWidth = minOf(84.dp, sideWidth)
                         val contentWidth = maxOf(sideWidth, (laneWidth + spacing) * lanes - spacing)
                         val wingX = if (side == AxisSide.LEFT)
-                            viewportWidth / 2 - gutter - sideWidth
-                            else viewportWidth / 2 + gutter
+                            axisCenterXDp - gutter - sideWidth
+                            else axisCenterXDp + gutter
                         val horizontalState = rememberScrollState(
                             if (side == AxisSide.LEFT) Int.MAX_VALUE else 0
                         )
@@ -470,29 +667,32 @@ fun TimelineScreen(
                                         .height(cardHeight)
                                         .testTag("timeline-event-geometry-${item.record.eventSeq}-" +
                                             key.hashCode().toUInt().toString(16))
+                                        .clip(RoundedCornerShape(5.dp))
                                         .background(
                                             if (dragKey == key) MaterialTheme.colorScheme.surfaceContainerHighest
-                                            else LocalAxisPalette.current.glassFill
+                                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
                                         )
                                         .border(
                                             1.dp,
-                                            kindColor(item.record.kind).copy(alpha = 0.36f),
-                                            RoundedCornerShape(0.dp)
+                                            kindColor(item.record.kind).copy(alpha = 0.72f),
+                                            RoundedCornerShape(5.dp)
                                         )
                                 ) {
-                                    Box(Modifier.align(Alignment.CenterStart).width(2.dp).fillMaxHeight()
+                                    Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight()
                                         .background(kindColor(item.record.kind)))
                                     if (cardHeight >= 28.dp) {
                                         Text(Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
-                                            Modifier.align(Alignment.TopStart).padding(start = 5.dp),
+                                            Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 1.dp),
                                             fontSize = 10.sp, maxLines = 1, softWrap = false,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             overflow = TextOverflow.Clip)
                                     }
                                     if (cardHeight >= 47.dp) {
                                         Text(Instant.ofEpochMilli(item.record.endMillis ?: item.anchorMillis)
                                                 .atZone(zone).format(CLOCK_FORMAT),
-                                            Modifier.align(Alignment.BottomStart).padding(start = 5.dp),
+                                            Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp),
                                             fontSize = 10.sp, maxLines = 1, softWrap = false,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             overflow = TextOverflow.Clip)
                                     }
                                 }
@@ -555,13 +755,13 @@ fun TimelineScreen(
                     }
                 }
                 TimelineCanvas(camera.anchorMillis, camera.hours, height, width, nowMillis, zone,
-                    nowOnly = true, eventObstacles = nowBadgeObstacles)
+                    nowOnly = true, eventObstacles = nowBadgeObstacles, centerXPx = axisCenterXPx)
                 // Double-tap the *current-time ruler*, not anywhere on an event.
                 val resetCameraToDay = {
                     inertia?.cancel()
                     cameraChange(latestCamera.copy(hours = 24.0))
                 }
-                Box(Modifier.align(Alignment.Center).width(25.dp).fillMaxHeight()
+                Box(Modifier.offset(x = axisCenterXDp - 12.5.dp).width(25.dp).fillMaxHeight()
                     .pointerInput(Unit) {
                         detectTapGestures(onDoubleTap = {
                             resetCameraToDay()
@@ -598,22 +798,45 @@ fun TimelineScreen(
 @Composable
 private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone: ZoneId) {
     val color = kindColor(record.kind)
-    // Full title rendered by measured outside-title fold; marker remains clickable.
+    val boxShape = RoundedCornerShape(5.dp)
+    val boxFill = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    val boxBorder = BorderStroke(1.dp, color.copy(alpha = 0.68f))
+    // Full title rendered by measured outside-title fold; each point event keeps its own distinct bordered box
+    // anchored directly to its true instant line (ALARM below top line; DEADLINE above bottom line).
     Column(Modifier.fillMaxSize()) {
         if (record.kind == TemporalKind.DEADLINE) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
-                    SkinImage(SkinSlot.DEADLINE_MARKER,
-                        Modifier.align(Alignment.TopEnd).size(18.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(24.dp),
+                    shape = boxShape,
+                    color = boxFill,
+                    border = boxBorder
+                ) {
+                    if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
+                        Box(Modifier.fillMaxSize()) {
+                            SkinImage(SkinSlot.DEADLINE_MARKER,
+                                Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(15.dp))
+                        }
+                    }
                 }
             }
         }
         HorizontalDivider(color = color, thickness = LocalSkinVisual.current.pointLineDp.dp)
         if (record.kind == TemporalKind.ALARM) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (skinPainter(SkinSlot.ALARM_MARKER) != null) {
-                    SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(18.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(24.dp),
+                shape = boxShape,
+                color = boxFill,
+                border = boxBorder
+            ) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    if (skinPainter(SkinSlot.ALARM_MARKER) != null) {
+                        SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(15.dp))
+                    }
                 }
             }
         }
@@ -621,17 +844,22 @@ private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone
 }
 
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.timelineGestures(
+    gestureState: ViewportGestureState,
     camera: () -> TimelineCoordinate.Camera, height: () -> Float, onStart: () -> Unit,
     onCamera: (TimelineCoordinate.Camera) -> Unit,
     onFling: (Float, TimelineCoordinate.Camera) -> Unit
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        gestureState.active = false
+        gestureState.suppressClickAfterDrag = false
         onStart()
         var cam = camera()
         var previousY = down.position.y
         var count = 1
-        var travel = 0f
+        var travelY = 0f
+        var travelX = 0f
+        var previousX = down.position.x
         var active = false
         var zoomed = false
         var ownedByChild = false
@@ -646,18 +874,26 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.timeline
             val pressed = event.changes.filter { it.pressed }
             if (pressed.isEmpty()) {
                 event.changes.firstOrNull()?.let { tracker.addPosition(it.uptimeMillis, it.position) }
+                if (active || zoomed) {
+                    event.changes.forEach { it.consume() }
+                    gestureState.suppressClickAfterDrag = true
+                }
+                gestureState.active = false
                 break
             }
             // Two-finger zoom is a viewport gesture even if the first finger landed on
-            // a clickable title or event. A single-finger child drag still owns its input.
+            // a clickable title or event. A single-finger child drag (horizontal scroll or
+            // long-press reschedule) still owns its input once consumed.
             if (pressed.size >= 2) ownedByChild = false
             else if (event.changes.any { it.isConsumed }) { ownedByChild = true; continue }
             if (ownedByChild) continue
             val y = pressed.map { it.position.y }.average().toFloat()
+            val x = pressed.map { it.position.x }.average().toFloat()
             if (pressed.size != count) {
-                count = pressed.size; previousY = y
+                count = pressed.size; previousY = y; previousX = x
                 if (count > 1) {
                     zoomed = true
+                    gestureState.active = true
                     val a = pressed[0]; val b = pressed[1]
                     initialDx = a.position.x - b.position.x
                     initialDy = a.position.y - b.position.y
@@ -667,13 +903,26 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.timeline
                 tracker.resetTracking()
                 continue
             }
-            val pan = y - previousY
-            travel += abs(pan)
+            val panY = y - previousY
+            val panX = x - previousX
+            travelY += abs(panY)
+            travelX += abs(panX)
             if (pressed.size >= 2) zoomed = true
-            if (!active && !zoomed && travel < viewConfiguration.touchSlop) {
-                previousY = y; tracker.addPosition(pressed.first().uptimeMillis, pressed.first().position); continue
+            if (!active && !zoomed) {
+                // Yield to horizontal wing scrolling when horizontal intent clearly dominates.
+                if (travelX >= viewConfiguration.touchSlop && travelX > travelY * 1.2f) {
+                    ownedByChild = true
+                    previousY = y; previousX = x
+                    continue
+                }
+                if (travelY < viewConfiguration.touchSlop) {
+                    previousY = y; previousX = x
+                    tracker.addPosition(pressed.first().uptimeMillis, pressed.first().position)
+                    continue
+                }
             }
             active = true
+            gestureState.active = true
             if (pressed.size >= 2) {
                 val a = pressed[0]; val b = pressed[1]
                 val components = AxisPinch.decompose(
@@ -696,6 +945,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.timeline
             }
             pressed.forEach { it.consume() }
             previousY = y
+            previousX = x
             tracker.addPosition(pressed.first().uptimeMillis, pressed.first().position)
         }
         if (active && !zoomed && !ownedByChild) {
@@ -714,7 +964,8 @@ private fun TimelineCanvas(
     nowMillis: Long,
     zone: ZoneId,
     nowOnly: Boolean = false,
-    eventObstacles: List<Rect> = emptyList()
+    eventObstacles: List<Rect> = emptyList(),
+    centerXPx: Float = widthPx / 2f
 ) {
     val palette = LocalAxisPalette.current
     val scheme = MaterialTheme.colorScheme
@@ -722,7 +973,7 @@ private fun TimelineCanvas(
     val density = LocalDensity.current
     val tickStyle = TextStyle(color = scheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     val dayStyle = TextStyle(color = scheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    val centerX = widthPx / 2f
+    val centerX = centerXPx
     val spanMillis = TimelineCoordinate.spanMillis(hours)
     val from = anchor - spanMillis / 2
     val to = anchor + spanMillis / 2

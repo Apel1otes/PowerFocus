@@ -1637,6 +1637,6 @@ object TemporalText {
         "ocr" -> "截图识别"
         "text" -> "文字识别"
         "legacy-v01" -> "旧版迁移"
-        else -> source
+        else -> if (source == "course" || source.startsWith("course:")) "课表导入" else source
     }
 }

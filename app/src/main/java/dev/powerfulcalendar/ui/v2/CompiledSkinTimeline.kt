@@ -44,7 +44,8 @@ data class TimelineSkinContext(
     val onOpenTools: () -> Unit,
     val onOpenMonth: () -> Unit,
     val onOpenMemo: () -> Unit,
-    val onTitlesOutsideChange: (Boolean) -> Unit
+    val onTitlesOutsideChange: (Boolean) -> Unit,
+    val onImportCourse: () -> Unit = {}
 ) {
     /**
      * Pixel-perfect baseline for visual comparison and partial overrides.
@@ -72,7 +73,8 @@ data class TimelineSkinContext(
         titlesOutside = titlesOutside,
         onTitlesOutsideChange = onTitlesOutsideChange,
         modifier = modifier,
-        blockedReminders = blockedReminders
+        blockedReminders = blockedReminders,
+        onImportCourse = onImportCourse
     )
 
     /**
@@ -130,14 +132,15 @@ fun SkinnableTimelineScreen(
     onTitlesOutsideChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     blockedReminders: Int = 0,
-    onOpenOccurrence: (TemporalRecord, String?) -> Unit = { record, _ -> onOpenEvent(record) }
+    onOpenOccurrence: (TemporalRecord, String?) -> Unit = { record, _ -> onOpenEvent(record) },
+    onImportCourse: () -> Unit = {}
 ) {
     val context = TimelineSkinContext(
         records, camera, nowMillis, zone, pendingCount, aiLocked, memoCount,
         titlesOutside, blockedReminders, modifier, onCameraChange,
         { record, key -> onOpenOccurrence(record, key) },
         onMoveEvent, onCreate, onToday, onOpenDeck, onOpenTools, onOpenMonth,
-        onOpenMemo, onTitlesOutsideChange
+        onOpenMemo, onTitlesOutsideChange, onImportCourse
     )
     val renderer = CompiledSkinRuntime.timeline
     if (RuntimeSkinSurfaces.enabled("timeline")) RuntimeSkinSurfaces.timeline(context)

@@ -61,7 +61,8 @@ data class PaymentDraft(
     val accountId: String,
     val occurredAtMillis: Long = System.currentTimeMillis(),
     val rawText: String = "",
-    val status: PaymentDraftStatus = PaymentDraftStatus.PENDING
+    val status: PaymentDraftStatus = PaymentDraftStatus.PENDING,
+    val dedupHash: String? = null
 )
 
 data class ImportBatchRecord(

@@ -120,12 +120,14 @@ import dev.powerfulcalendar.reminders.ReminderScheduler
 import dev.powerfulcalendar.ai.AiChatActionParser
 import dev.powerfulcalendar.ai.AiChatIntentRouting
 import dev.powerfulcalendar.ai.AiConversationWindow
+import dev.powerfulcalendar.BuildConfig
 import dev.powerfocus.ai.AiStreamingClient
 import dev.powerfocus.ai.ImageCompressor
 import dev.powerfocus.ai.LocalContextSnapshot
 import dev.powerfocus.ai.StreamChunk
 import dev.powerfocus.bookkeeping.BookkeepingScreen
 import dev.powerfocus.bookkeeping.BookkeepingStore
+import dev.powerfocus.course.CourseImportDialog
 import dev.powerfocus.ergonomics.PowerFocusSettingsSections
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusScreen
@@ -138,6 +140,11 @@ import dev.powerfocus.onboarding.UserAgreementDialog
 import dev.powerfocus.theme.Handedness
 import dev.powerfocus.theme.PowerFocusThemeController
 import dev.powerfocus.theme.QuickSkinPickerDialog
+import dev.powerfocus.update.GitHubReleaseUpdateClient
+import dev.powerfocus.update.ReleaseInfo
+import dev.powerfocus.update.ReleaseUpdateDialog
+import dev.powerfocus.update.UpdateCheckResult
+import dev.powerfocus.update.UpdatePrefs
 import dev.powerfocus.widget.WidgetRefresher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -217,6 +224,46 @@ fun PowerCalApp(
     }
     var usageManualOpen by rememberSaveable { mutableStateOf(false) }
     var quickSkinPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var courseImportOpen by rememberSaveable { mutableStateOf(false) }
+    var coldStartUpdateRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var coldStartAutoDownload by remember { mutableStateOf(false) }
+
+    // Non-blocking background check against PowerFocus's own official GitHub Releases on cold start.
+    // Silent when up-to-date or offline; never blocks entering the app.
+    LaunchedEffect(Unit) {
+        val updateCfg = UpdatePrefs.load(appContext)
+        if (!updateCfg.autoCheckOnLaunch) return@LaunchedEffect
+        val checkResult = withContext(Dispatchers.IO) {
+            runCatching {
+                GitHubReleaseUpdateClient.checkLatestOfficialRelease(
+                    config = updateCfg,
+                    currentVersionCode = BuildConfig.VERSION_CODE
+                )
+            }.getOrElse {
+                UpdateCheckResult.OfflineOrFailed(it.message ?: "offline", isNetworkError = true)
+            }
+        }
+        when (checkResult) {
+            is UpdateCheckResult.UpdateAvailable -> {
+                UpdatePrefs.recordCheckStatus(
+                    appContext,
+                    "发现正式新版 v${checkResult.release.versionName} (versionCode ${checkResult.release.versionCode})"
+                )
+                coldStartAutoDownload = updateCfg.autoDownload
+                coldStartUpdateRelease = checkResult.release
+            }
+            is UpdateCheckResult.UpToDate -> {
+                UpdatePrefs.recordCheckStatus(
+                    appContext,
+                    "已是最新正式版本（versionCode ${BuildConfig.VERSION_CODE}）"
+                )
+            }
+            is UpdateCheckResult.OfflineOrFailed -> {
+                // Silent on cold start so offline launch is never interrupted
+                UpdatePrefs.recordCheckStatus(appContext, "冷启动检查未完成：${checkResult.message}")
+            }
+        }
+    }
     // Re-read on composition so sessions opened after a timezone change capture the current zone.
     val zone = ZoneId.systemDefault()
     val scope = rememberCoroutineScope()
@@ -1712,6 +1759,7 @@ fun PowerCalApp(
                 },
                 onOpenDeck = { scope.launch { openDeckAt(null) } },
                 onOpenTools = { page = Page.TOOLS.name },
+                onImportCourse = { courseImportOpen = true },
                 blockedReminders = diagnostics.reminders.count { it.intent?.desired == PowerStore.DesiredSchedule.BLOCKED },
                 modifier = Modifier.weight(1f)
             )
@@ -2496,6 +2544,39 @@ fun PowerCalApp(
                 TextButton(onClick = { legacyRestoreText = null }) { Text("取消") }
             }
         )
+    }
+
+    if (courseImportOpen) {
+        CourseImportDialog(
+            store = store,
+            onDismiss = { courseImportOpen = false },
+            onImported = { report ->
+                courseImportOpen = false
+                scope.launch {
+                    reload()
+                    reconcile()
+                }
+                showNotice(
+                    buildString {
+                        append("课表导入完成：新增 ${report.importedCount} 门")
+                        if (report.skippedDuplicates > 0) append("，去重跳过 ${report.skippedDuplicates} 门")
+                        if (report.errors.isNotEmpty()) append("（${report.errors.first()}）")
+                    }
+                )
+            }
+        )
+    }
+
+    coldStartUpdateRelease?.let { release ->
+        if (!agreementGateOpen && !guidedOnboardingOpen) {
+            ReleaseUpdateDialog(
+                release = release,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                autoStartDownload = coldStartAutoDownload,
+                onDismiss = { coldStartUpdateRelease = null },
+                onNotice = { showNotice(it) }
+            )
+        }
     }
 }
 

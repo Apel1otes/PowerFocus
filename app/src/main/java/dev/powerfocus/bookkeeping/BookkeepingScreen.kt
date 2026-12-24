@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -25,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,7 +89,13 @@ fun BookkeepingScreen(
     var addEntryOpen by remember { mutableStateOf(false) }
     var budgetDialogOpen by remember { mutableStateOf(false) }
     var quickDraftDialogOpen by remember { mutableStateOf(false) }
+    var notifSettingsOpen by remember { mutableStateOf(false) }
+    var editingDraft by remember { mutableStateOf<PaymentDraft?>(null) }
     var selectedAttachments by remember { mutableStateOf<List<String>>(emptyList()) }
+    var notifConfig by remember { mutableStateOf(PaymentNotificationPrefs.load(appContext)) }
+    var notifPermissionGranted by remember {
+        mutableStateOf(PaymentNotificationPrefs.isNotificationAccessGranted(appContext))
+    }
 
     suspend fun reload() {
         val ym = currentMonth
@@ -108,6 +119,19 @@ fun BookkeepingScreen(
     }
 
     LaunchedEffect(currentMonth) { reload() }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notifPermissionGranted = PaymentNotificationPrefs.isNotificationAccessGranted(appContext)
+                notifConfig = PaymentNotificationPrefs.load(appContext)
+                scope.launch { reload() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // CSV bill file picker (WeChat Pay / Alipay CSV)
     val csvPicker = rememberLauncherForActivityResult(
@@ -224,6 +248,20 @@ fun BookkeepingScreen(
             }
             IconButton(onClick = { pulse(); currentMonth = currentMonth.plusMonths(1) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月")
+            }
+            IconButton(onClick = {
+                pulse()
+                notifPermissionGranted = PaymentNotificationPrefs.isNotificationAccessGranted(appContext)
+                notifConfig = PaymentNotificationPrefs.load(appContext)
+                notifSettingsOpen = true
+            }) {
+                BadgedBox(badge = {
+                    if (notifConfig.enabled && notifPermissionGranted) {
+                        Badge()
+                    }
+                }) {
+                    Icon(Icons.Default.Settings, "记账设置")
+                }
             }
         }
 
@@ -377,16 +415,42 @@ fun BookkeepingScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            drafts.take(3).forEach { dr ->
+                            drafts.take(5).forEach { dr ->
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("${dr.merchant} · ${dr.suggestedCategory}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                        Text("${dr.sourceApp} · ${MoneyFormat.formatYuan(dr.amountCents)}", style = MaterialTheme.typography.labelSmall)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                "${dr.merchant} · ${dr.suggestedCategory}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (dr.type == EntryType.REFUND) {
+                                                Text(
+                                                    "退款",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            "${dr.sourceApp} · ${dr.type.label} ${MoneyFormat.formatYuan(dr.amountCents)}",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
                                     }
+                                    TextButton(
+                                        onClick = { editingDraft = dr },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
+                                    ) { Text("编辑", fontSize = 12.sp) }
                                     FilledTonalButton(
                                         onClick = {
                                             pulse()
@@ -411,7 +475,8 @@ fun BookkeepingScreen(
                                                 withContext(Dispatchers.IO) { store.ignorePaymentDraft(dr.id) }
                                                 reload()
                                             }
-                                        }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) { Text("忽略", fontSize = 12.sp) }
                                 }
                             }
@@ -788,6 +853,260 @@ fun BookkeepingScreen(
                 ) { Text("生成草稿") }
             },
             dismissButton = { TextButton(onClick = { quickDraftDialogOpen = false }) { Text("取消") } }
+        )
+    }
+
+    if (notifSettingsOpen) {
+        AlertDialog(
+            onDismissRequest = { notifSettingsOpen = false },
+            title = { Text("记账设置 · 从支付通知记账") },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PaymentNotificationSettingsBody(
+                        config = notifConfig,
+                        permissionGranted = notifPermissionGranted,
+                        onConfigChange = { updated ->
+                            notifConfig = updated
+                            PaymentNotificationPrefs.save(appContext, updated)
+                        },
+                        onRequestPermission = {
+                            runCatching {
+                                context.startActivity(PaymentNotificationPrefs.buildNotificationAccessIntent())
+                            }.onFailure {
+                                onShowUndoNotice("无法打开系统通知访问设置页", null)
+                            }
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { notifSettingsOpen = false }) { Text("完成") }
+            }
+        )
+    }
+
+    editingDraft?.let { target ->
+        var editType by remember(target.id) { mutableStateOf(target.type) }
+        var editAmount by remember(target.id) {
+            mutableStateOf("%.2f".format(target.amountCents / 100.0))
+        }
+        var editMerchant by remember(target.id) { mutableStateOf(target.merchant) }
+        var editCategory by remember(target.id) { mutableStateOf(target.suggestedCategory) }
+        var editAccountId by remember(target.id) { mutableStateOf(target.accountId) }
+        val cats = if (editType == EntryType.INCOME || editType == EntryType.REFUND) {
+            MoneyFormat.INCOME_CATEGORIES
+        } else {
+            MoneyFormat.EXPENSE_CATEGORIES
+        }
+        AlertDialog(
+            onDismissRequest = { editingDraft = null },
+            title = { Text("编辑待确认账目（${target.sourceApp}）") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.REFUND).forEach { t ->
+                            FilterChip(
+                                selected = editType == t,
+                                onClick = {
+                                    editType = t
+                                    if (t == EntryType.REFUND) editCategory = "退款"
+                                },
+                                label = { Text(t.label) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = editAmount,
+                        onValueChange = { editAmount = it },
+                        label = { Text("金额（元）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editMerchant,
+                        onValueChange = { editMerchant = it },
+                        label = { Text("商户 / 对方") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(cats) { cat ->
+                            FilterChip(selected = editCategory == cat, onClick = { editCategory = cat }, label = { Text(cat) })
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(accounts, key = { it.id }) { acc ->
+                            FilterChip(selected = editAccountId == acc.id, onClick = { editAccountId = acc.id }, label = { Text(acc.name) })
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                val cents = MoneyFormat.parseYuanToCents(editAmount)
+                Button(
+                    enabled = cents != null && editMerchant.isNotBlank(),
+                    onClick = {
+                        val validCents = cents ?: return@Button
+                        val updated = target.copy(
+                            type = editType,
+                            amountCents = validCents,
+                            merchant = editMerchant.trim(),
+                            suggestedCategory = editCategory,
+                            accountId = editAccountId
+                        )
+                        editingDraft = null
+                        scope.launch {
+                            val entry = withContext(Dispatchers.IO) {
+                                store.updatePaymentDraft(updated)
+                                store.confirmPaymentDraft(updated.id)
+                            }
+                            reload()
+                            if (entry != null) {
+                                onShowUndoNotice("已入账 ${entry.merchant} ${MoneyFormat.formatYuan(entry.amountCents)}") {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { store.deleteEntry(entry.id) }
+                                        reload()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ) { Text("保存并入账") }
+            },
+            dismissButton = {
+                val cents = MoneyFormat.parseYuanToCents(editAmount)
+                Row {
+                    TextButton(
+                        enabled = cents != null && editMerchant.isNotBlank(),
+                        onClick = {
+                            val validCents = cents ?: return@TextButton
+                            val updated = target.copy(
+                                type = editType,
+                                amountCents = validCents,
+                                merchant = editMerchant.trim(),
+                                suggestedCategory = editCategory,
+                                accountId = editAccountId
+                            )
+                            editingDraft = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) { store.updatePaymentDraft(updated) }
+                                reload()
+                                onShowUndoNotice("已更新待确认账目", null)
+                            }
+                        }
+                    ) { Text("仅保存草稿") }
+                    TextButton(onClick = { editingDraft = null }) { Text("取消") }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun PaymentNotificationSettingsBody(
+    config: PaymentNotificationConfig,
+    permissionGranted: Boolean,
+    onConfigChange: (PaymentNotificationConfig) -> Unit,
+    onRequestPermission: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("从支付通知记账", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "仅本地识别用户选定来源的支付通知；忽略营销、验证码和无关消息，不保存无关正文。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = config.enabled,
+            onCheckedChange = { checked ->
+                onConfigChange(config.copy(enabled = checked))
+            }
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (permissionGranted) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (permissionGranted) "通知访问权限：已授权" else "通知访问权限：未授权",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    if (permissionGranted) {
+                        "开启开关后可监听选定渠道的支付通知；随时可在系统设置中撤销。"
+                    } else {
+                        "需要授予 Android 通知访问权限后才能自动识别支付通知；未授权时手动记账不受影响。"
+                    },
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            OutlinedButton(onClick = onRequestPermission) {
+                Text(if (permissionGranted) "管理权限" else "去授权")
+            }
+        }
+    }
+
+    Text("监听的支付通知来源", style = MaterialTheme.typography.labelMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PaymentSourceChannel.entries.forEach { channel ->
+            val selected = channel in config.enabledSources
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val next = if (selected) config.enabledSources - channel else config.enabledSources + channel
+                        onConfigChange(config.copy(enabledSources = next))
+                    }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = selected,
+                    onCheckedChange = { checked ->
+                        val next = if (checked) config.enabledSources + channel else config.enabledSources - channel
+                        onConfigChange(config.copy(enabledSources = next))
+                    }
+                )
+                Text(channel.label, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+
+    HorizontalDivider()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("明确交易自动入账", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "默认关闭（先进入可编辑的待确认列表）。开启后，金额、方向与商户均明确的交易将直接记入账本；退款单独标记，模糊通知仍不猜测。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = config.autoCommitClearTransactions,
+            enabled = config.enabled,
+            onCheckedChange = { checked ->
+                onConfigChange(config.copy(autoCommitClearTransactions = checked))
+            }
         )
     }
 }
