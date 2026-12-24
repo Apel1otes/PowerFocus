@@ -55,6 +55,14 @@ import kotlinx.coroutines.launch
 private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
 internal val TIMELINE_ZOOM_PRESETS_HOURS = listOf(6.0, 8.0, 12.0, 24.0)
 
+internal fun stepZoomOutHours(currentHours: Double): Double =
+    TIMELINE_ZOOM_PRESETS_HOURS.firstOrNull { it > currentHours + 0.05 }
+        ?: TIMELINE_ZOOM_PRESETS_HOURS.last()
+
+internal fun stepZoomInHours(currentHours: Double): Double =
+    TIMELINE_ZOOM_PRESETS_HOURS.lastOrNull { it < currentHours - 0.05 }
+        ?: TIMELINE_ZOOM_PRESETS_HOURS.first()
+
 internal fun isCourseRecord(record: TemporalRecord): Boolean =
     record.source == "course" || record.source.startsWith("course:")
 
@@ -229,61 +237,38 @@ fun TimelineScreen(
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            TIMELINE_ZOOM_PRESETS_HOURS.forEach { presetHours ->
-                val label = "${presetHours.toInt()}h"
-                val selected = abs(camera.hours - presetHours) < 0.5
-                Surface(
-                    onClick = { changeCamera(camera.copy(hours = presetHours)) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    ),
-                    modifier = Modifier
-                        .heightIn(min = 36.dp)
-                        .testTag("timeline-zoom-$label")
-                        .semantics {
-                            contentDescription = "时间缩放 $label"
-                            stateDescription = if (selected) "已选中 $label" else label
-                        }
-                ) {
-                    Box(
-                        Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { changeCamera(camera.copy(hours = stepZoomOutHours(camera.hours))) },
+                enabled = camera.hours < TIMELINE_ZOOM_PRESETS_HOURS.last() - 0.05
+            ) {
+                Icon(Icons.Default.Remove, "缩小，显示更长时间")
+            }
+            Text(
+                "${if (camera.hours % 1.0 == 0.0) camera.hours.toInt().toString() else String.format(java.util.Locale.US, "%.1f", camera.hours)} 小时 / 屏",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.semantics { stateDescription = "时间轴缩放 ${camera.hours} 小时" }
+            )
+            IconButton(
+                onClick = { changeCamera(camera.copy(hours = stepZoomInHours(camera.hours))) },
+                enabled = camera.hours > TIMELINE_ZOOM_PRESETS_HOURS.first() + 0.05
+            ) {
+                Icon(Icons.Default.Add, "放大，显示更短时间")
             }
             Spacer(Modifier.weight(1f))
             if (aiLocked) {
                 Text("AI 处理中", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
             } else {
                 val nearNow = abs(camera.anchorMillis - nowMillis) <= (TimelineCoordinate.spanMillis(camera.hours) * 0.08).toLong()
                 FilledTonalButton(
                     onClick = { jumpToNow() },
                     modifier = Modifier
                         .heightIn(min = 36.dp)
+                        .padding(end = 4.dp)
                         .testTag("timeline-jump-now"),
                     shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = if (nearNow) MaterialTheme.colorScheme.surfaceContainerHigh
                         else MaterialTheme.colorScheme.primaryContainer,
@@ -291,8 +276,8 @@ fun TimelineScreen(
                         else MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 ) {
-                    Icon(Icons.Default.MyLocation, null, Modifier.size(14.dp))
-                    Spacer(Modifier.width(3.dp))
+                    Icon(Icons.Default.MyLocation, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text("回到当前", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
             }

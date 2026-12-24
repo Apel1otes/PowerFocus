@@ -461,7 +461,7 @@ class TimelineFiveOverlapAndCourseColumnTest {
     }
 
     @Test
-    fun zoomPresetButtonsSwitchBetween6h8h12hAnd24h() {
+    fun zoomPlusMinusButtonsStepThrough24h12h8hAnd6h() {
         val cameraState = mutableStateOf(TimelineCoordinate.Camera(noon, 24.0))
         ui.setContent {
             PowerCalTheme {
@@ -482,11 +482,22 @@ class TimelineFiveOverlapAndCourseColumnTest {
                 )
             }
         }
-        listOf(6.0 to "timeline-zoom-6h", 8.0 to "timeline-zoom-8h", 12.0 to "timeline-zoom-12h", 24.0 to "timeline-zoom-24h")
-            .forEach { (expectedHours, tag) ->
-                ui.onNodeWithTag(tag).assertIsDisplayed().performClick()
-                ui.waitForIdle()
-                assertEquals(expectedHours, cameraState.value.hours, 0.0)
-            }
+        val zoomOut = ui.onNodeWithContentDescription("缩小，显示更长时间")
+        val zoomIn = ui.onNodeWithContentDescription("放大，显示更短时间")
+
+        zoomOut.assertIsNotEnabled()
+        listOf(12.0, 8.0, 6.0).forEach { expected ->
+            zoomIn.assertIsEnabled().performClick()
+            ui.waitForIdle()
+            assertEquals(expected, cameraState.value.hours, 0.0)
+        }
+        zoomIn.assertIsNotEnabled()
+
+        listOf(8.0, 12.0, 24.0).forEach { expected ->
+            zoomOut.assertIsEnabled().performClick()
+            ui.waitForIdle()
+            assertEquals(expected, cameraState.value.hours, 0.0)
+        }
+        zoomOut.assertIsNotEnabled()
     }
 }

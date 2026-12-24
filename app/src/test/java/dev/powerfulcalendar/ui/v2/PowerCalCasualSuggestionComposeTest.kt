@@ -122,14 +122,14 @@ class PowerCalCasualSuggestionComposeTest {
         ui.waitForIdle()
 
         fun moveAwayFromTodayCamera() {
-            ui.onNodeWithTag("timeline-zoom-8h").performClick()
+            ui.onNodeWithContentDescription("放大，显示更短时间").performClick()
             ui.onNodeWithTag("timeline-viewport").performTouchInput { swipeUp() }
             ui.waitForIdle()
         }
 
         moveAwayFromTodayCamera()
         val beforeNative = timelineCameraSnapshot()
-        assertEquals(8.0, beforeNative.hours, 0.0)
+        assertEquals(12.0, beforeNative.hours, 0.0)
         assertNotEquals(
             Instant.ofEpochMilli(beforeNative.nowMillis).atZone(ZoneId.of(beforeNative.zoneId))
                 .toLocalDate().atTime(12, 0).atZone(ZoneId.of(beforeNative.zoneId))
@@ -143,7 +143,7 @@ class PowerCalCasualSuggestionComposeTest {
 
         moveAwayFromTodayCamera()
         val beforeWeb = timelineCameraSnapshot()
-        assertEquals(8.0, beforeWeb.hours, 0.0)
+        assertEquals(12.0, beforeWeb.hours, 0.0)
         ui.runOnIdle {
             WebSkinBridgeRuntime.onAction(WebSkinAction.Routed("today"))
         }
