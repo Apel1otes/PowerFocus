@@ -133,6 +133,9 @@ import dev.powerfocus.onboarding.GuidedOnboardingDialog
 import dev.powerfocus.onboarding.OnboardingPrefs
 import dev.powerfocus.onboarding.UsageManualDialog
 import dev.powerfocus.onboarding.UserAgreementDialog
+import dev.powerfocus.theme.Handedness
+import dev.powerfocus.theme.PowerFocusThemeController
+import dev.powerfocus.theme.QuickSkinPickerDialog
 import dev.powerfocus.widget.WidgetRefresher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -210,6 +213,7 @@ fun PowerCalApp(
         mutableStateOf(initialOnboarding.agreementAccepted && !initialOnboarding.onboardingCompleted)
     }
     var usageManualOpen by rememberSaveable { mutableStateOf(false) }
+    var quickSkinPickerOpen by rememberSaveable { mutableStateOf(false) }
     // Re-read on composition so sessions opened after a timezone change capture the current zone.
     val zone = ZoneId.systemDefault()
     val scope = rememberCoroutineScope()
@@ -1551,6 +1555,95 @@ fun PowerCalApp(
                     openNewEvent(TemporalKind.ACTIVITY, EditorSelection.OnDate(date))
                 })
         } else {
+            val nextUpcoming = remember(records, nowMillis) {
+                records
+                    .filter { "single" !in it.completedKeys && it.kind != TemporalKind.MEMO }
+                    .mapNotNull { rec ->
+                        val anchor = rec.anchorMillis() ?: return@mapNotNull null
+                        if (anchor in (nowMillis - 15L * 60_000L)..(nowMillis + 12L * 3_600_000L)) rec to anchor else null
+                    }
+                    .minByOrNull { it.second }
+            }
+            Column(Modifier.fillMaxSize()) {
+                if (nextUpcoming != null) {
+                    val (nextRec, nextAnchor) = nextUpcoming
+                    val timeLabel = remember(nextAnchor, zone) {
+                        Instant.ofEpochMilli(nextAnchor).atZone(zone)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                    }
+                    val isLeft = PowerFocusThemeController.handedness == Handedness.LEFT
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val quickBtn: @Composable () -> Unit = {
+                                androidx.compose.material3.FilledTonalButton(
+                                    onClick = {
+                                        focusLaunchRequest = FocusLaunchTarget(
+                                            title = nextRec.title,
+                                            linkedEventSeq = nextRec.eventSeq,
+                                            mode = FocusTimerMode.SCOUT
+                                        )
+                                        page = Page.FOCUS.name
+                                    },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.heightIn(min = 36.dp)
+                                ) { Text("专注", maxLines = 1) }
+                            }
+                            val skinBtn: @Composable () -> Unit = {
+                                IconButton(
+                                    onClick = { quickSkinPickerOpen = true },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, "切换皮肤主题", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            if (isLeft) {
+                                quickBtn()
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "下一项 · $timeLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        nextRec.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                                skinBtn()
+                            } else {
+                                skinBtn()
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "下一项 · $timeLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        nextRec.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                                quickBtn()
+                            }
+                        }
+                    }
+                }
             SkinnableTimelineScreen(
                 records = records,
                 camera = camera,
@@ -1611,8 +1704,10 @@ fun PowerCalApp(
                 },
                 onOpenDeck = { scope.launch { openDeckAt(null) } },
                 onOpenTools = { page = Page.TOOLS.name },
-                blockedReminders = diagnostics.reminders.count { it.intent?.desired == PowerStore.DesiredSchedule.BLOCKED }
+                blockedReminders = diagnostics.reminders.count { it.intent?.desired == PowerStore.DesiredSchedule.BLOCKED },
+                modifier = Modifier.weight(1f)
             )
+            }
         }
         } // page content above the persistent bottom navigation
         if (!keyboardVisible && !fullCanvasWeb) {
@@ -1707,6 +1802,13 @@ fun PowerCalApp(
                 guidedOnboardingOpen = false
                 page = Page.TIMELINE.name
             }
+        )
+    }
+
+    if (quickSkinPickerOpen) {
+        QuickSkinPickerDialog(
+            onDismiss = { quickSkinPickerOpen = false },
+            onSkinChanged = { showNotice(it) }
         )
     }
 

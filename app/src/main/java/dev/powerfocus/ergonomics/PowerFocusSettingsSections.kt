@@ -24,6 +24,7 @@ import dev.powerfocus.canvas.CanvasSyncWorker
 import dev.powerfocus.reminders.AlarmTtsService
 import dev.powerfocus.reminders.StrongReminderActivity
 import dev.powerfocus.reminders.StrongReminderPrefs
+import dev.powerfocus.theme.SkinGalleryCard
 import dev.powerfocus.widget.WidgetRefresher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ fun PowerFocusSettingsSections(
     onOpenManual: () -> Unit = {},
     onOpenAgreement: () -> Unit = {}
 ) {
+    SkinGalleryCard(onSkinChanged = onNotice)
     CanvasSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
     StrongReminderSettingsCard(onNotice = onNotice)
     ErgonomicsSettingsCard(onNotice = onNotice)

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusTimerMode
+import dev.powerfocus.theme.PowerFocusThemeController
 import dev.powerfulcalendar.ui.v2.AlternatingTapRecovery
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
         ReminderScheduler.ensureChannels(this)
         val store = PowerCalStores.get(applicationContext)
         // Restore only pre-validated, data-only presentation; corrupt packages fail to default.
+        PowerFocusThemeController.restore(applicationContext)
         SkinPackageManager(applicationContext).restoreSelection()
         ActiveVisualSkin.install()
         consumeFocusIntent(intent)

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.powerfulcalendar.core.TemporalKind
+import dev.powerfocus.theme.PowerFocusThemeController
 
 /**
  * PowerCal Glass.
@@ -147,15 +148,23 @@ private val PowerTypography = Typography().let { base ->
 /** One theme entry point so runtime light/dark switching never rebuilds the whole app shell. */
 @Composable
 fun PowerCalTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = PowerFocusThemeController.resolveDarkTheme(isSystemInDarkTheme()),
     effects: GlassEffects = GlassEffects(),
     skin: PowerCalSkinPack = PowerCalSkinRegistry.active,
     content: @Composable () -> Unit
 ) {
-    val baseScheme = if (darkTheme) DarkColors else LightColors
+    val curated = PowerFocusThemeController.activeCuratedSkin
+    val useCurated = skin.key == PowerCalSkinRegistry.default.key
+    val baseScheme = if (useCurated) {
+        if (darkTheme) curated.darkColors else curated.lightColors
+    } else {
+        if (darkTheme) DarkColors else LightColors
+    }
     val scheme = (if (darkTheme) skin.darkColors else skin.lightColors)
         ?: skin.visual?.scheme(baseScheme, darkTheme) ?: baseScheme
-    val basePalette = if (darkTheme) {
+    val basePalette = if (useCurated) {
+        if (darkTheme) curated.darkAxis else curated.lightAxis
+    } else if (darkTheme) {
         AxisPalette(
             alarm = Color(0xFF9DB8FF),
             activity = Color(0xFF7FD6C2),
@@ -180,7 +189,11 @@ fun PowerCalTheme(
     }
     val palette = (if (darkTheme) skin.darkAxis else skin.lightAxis)
         ?: skin.visual?.axis(basePalette, darkTheme) ?: basePalette
-    val tokens = skin.visual ?: SkinVisualTokens.default
+    val tokens = skin.visual ?: if (useCurated) {
+        curated.visualTokens(PowerFocusThemeController.textScale.scale)
+    } else {
+        SkinVisualTokens.default
+    }
     val baseTypography = skin.typography ?: PowerTypography
     val scaledTypography = if (tokens.fontScale == 1f) baseTypography else baseTypography.copy(
         bodySmall = baseTypography.bodySmall.copy(fontSize = baseTypography.bodySmall.fontSize * tokens.fontScale),

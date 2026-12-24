@@ -1,6 +1,8 @@
 package dev.powerfocus.focus
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -27,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.powerfulcalendar.core.TemporalRecord
 import dev.powerfocus.ergonomics.ErgonomicsPrefs
+import dev.powerfocus.theme.Handedness
+import dev.powerfocus.theme.PowerFocusThemeController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -208,7 +215,7 @@ fun FocusScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Icon(
-                        Icons.Default.HelpOutline,
+                        Icons.AutoMirrored.Filled.HelpOutline,
                         contentDescription = "专注速查",
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -444,113 +451,112 @@ fun FocusScreen(
             }
         }
 
-        // Thumb-Zone Quick Start Dock (visible whenever timer is idle)
+        // Thumb-Zone Quick Start Dock (calm ergonomic hierarchy: duration chips -> 1 primary CTA -> 2 secondary options)
         if (!timer.active) {
+            val isLeftHand = PowerFocusThemeController.handedness == Handedness.LEFT
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 3.dp
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (selectedNode != null) {
+                        Text(
+                            text = "已选目标：${selectedNode.title}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Row(
                         Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = selectedNode?.let { "目标：${it.title}" } ?: "低门槛启动 · 选好目标或直接侦查",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(3, 5, 10, 15).forEach { m ->
-                                val active = scoutMinutes == m
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (active) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surface,
-                                    modifier = Modifier.clickable {
-                                        pulse()
-                                        scoutMinutes = m
-                                        ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = m))
+                        listOf(3, 5, 10, 15).forEach { m ->
+                            val active = scoutMinutes == m
+                            FilterChip(
+                                selected = active,
+                                onClick = {
+                                    pulse()
+                                    scoutMinutes = m
+                                    ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = m))
+                                },
+                                modifier = Modifier.weight(1f),
+                                label = {
+                                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        Text("${m}分钟", maxLines = 1)
                                     }
-                                ) {
-                                    Text(
-                                        "${m}m",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
                                 }
-                            }
+                            )
                         }
+                    }
+                    Button(
+                        onClick = {
+                            startTimer(
+                                FocusLaunchTarget(
+                                    title = selectedNode?.title ?: "专注 ${scoutMinutes} 分钟",
+                                    nodeId = selectedNode?.id,
+                                    linkedEventSeq = selectedNode?.linkedEventSeq,
+                                    mode = FocusTimerMode.SCOUT,
+                                    customMinutes = scoutMinutes
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("专注 ${scoutMinutes} 分钟", style = MaterialTheme.typography.titleSmall)
                     }
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                startTimer(
-                                    FocusLaunchTarget(
-                                        title = selectedNode?.title ?: "5分钟侦查",
-                                        nodeId = selectedNode?.id,
-                                        linkedEventSeq = selectedNode?.linkedEventSeq,
-                                        mode = FocusTimerMode.SCOUT,
-                                        customMinutes = scoutMinutes
+                        val pomoBtn: @Composable RowScope.() -> Unit = {
+                            OutlinedButton(
+                                onClick = {
+                                    startTimer(
+                                        FocusLaunchTarget(
+                                            title = selectedNode?.title ?: "25 分钟番茄",
+                                            nodeId = selectedNode?.id,
+                                            linkedEventSeq = selectedNode?.linkedEventSeq,
+                                            mode = FocusTimerMode.POMODORO
+                                        )
                                     )
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1.4f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Icon(Icons.Default.Bolt, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("${scoutMinutes}分侦查", maxLines = 1)
+                                },
+                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text("25 分钟番茄", maxLines = 1) }
                         }
-                        FilledTonalButton(
-                            onClick = {
-                                startTimer(
-                                    FocusLaunchTarget(
-                                        title = selectedNode?.title ?: "番茄专注",
-                                        nodeId = selectedNode?.id,
-                                        linkedEventSeq = selectedNode?.linkedEventSeq,
-                                        mode = FocusTimerMode.POMODORO
+                        val swBtn: @Composable RowScope.() -> Unit = {
+                            OutlinedButton(
+                                onClick = {
+                                    startTimer(
+                                        FocusLaunchTarget(
+                                            title = selectedNode?.title ?: "自由正计时",
+                                            nodeId = selectedNode?.id,
+                                            linkedEventSeq = selectedNode?.linkedEventSeq,
+                                            mode = FocusTimerMode.STOPWATCH
+                                        )
                                     )
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Text("25分", maxLines = 1)
+                                },
+                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text("正计时", maxLines = 1) }
                         }
-                        OutlinedButton(
-                            onClick = {
-                                startTimer(
-                                    FocusLaunchTarget(
-                                        title = selectedNode?.title ?: "自由正计时",
-                                        nodeId = selectedNode?.id,
-                                        linkedEventSeq = selectedNode?.linkedEventSeq,
-                                        mode = FocusTimerMode.STOPWATCH
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(0.95f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
-                        ) {
-                            Text("正计时", maxLines = 1)
+                        if (isLeftHand) {
+                            swBtn()
+                            pomoBtn()
+                        } else {
+                            pomoBtn()
+                            swBtn()
                         }
                     }
                 }
@@ -817,45 +823,69 @@ private fun ActiveTimerCard(
 ) {
     val displayed = FocusTimerEngine.displayedSeconds(timer)
     val progress = FocusTimerEngine.progressFraction(timer)
+    val ringTrack = MaterialTheme.colorScheme.surfaceVariant
+    val ringActive = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-        tonalElevation = 4.dp
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${timer.mode.label} · ${if (timer.paused) "已暂停" else "进行中"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    )
-                    Text(
-                        timer.boundTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    FocusTimerEngine.formatClock(displayed),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.Bold
-                    )
+                    "${timer.mode.label} · ${if (timer.paused) "已暂停" else "进行中"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    timer.boundTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            LinearProgressIndicator(
-                progress = { progress },
+            // Centered geometric circular progress halo around single-line tabular clock
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-            )
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(modifier = Modifier.size(156.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 7.dp.toPx()
+                        drawArc(
+                            color = ringTrack,
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = ringActive,
+                            startAngle = -90f,
+                            sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                    }
+                    Text(
+                        FocusTimerEngine.formatClock(displayed),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = 36.sp,
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
             // Inline step checklist during focus!
             if (boundNode != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -894,23 +924,28 @@ private fun ActiveTimerCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onTogglePause,
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(if (timer.paused) Icons.Default.PlayArrow else Icons.Default.Pause, null)
                     Spacer(Modifier.width(4.dp))
                     Text(if (timer.paused) "继续" else "暂停")
                 }
-                FilledTonalButton(
+                OutlinedButton(
                     onClick = onFinishEarly,
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.Check, null)
                     Spacer(Modifier.width(4.dp))
-                    Text("结算完成")
+                    Text("结束并记录")
                 }
-                IconButton(onClick = onCancel, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Close, "放弃本次计时")
-                }
+            }
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)
+            ) {
+                Text("取消本次", color = MaterialTheme.colorScheme.error)
             }
         }
     }

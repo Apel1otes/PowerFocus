@@ -12,6 +12,8 @@
     --fs-body: 14px;
     --fs-meta: 12.5px;
     --lh-body: 1.5;
+    --ui-scale: 1;
+    --card-radius: 14px;
 
     --sp-1: 4px;
     --sp-2: 8px;
@@ -100,6 +102,181 @@
     --shadow-overlay: 0 14px 36px rgba(0, 0, 0, 0.5);
     --focus-ring: 0 0 0 2.5px #82B6FF;
   }
+
+  /* ==================== CURATED VISUAL SKINS (Light & Dark Pairs) ==================== */
+  [data-skin="frost-glass"] {
+    --card-radius: 18px;
+    --outer-bg: #E8ECF4; --bg: #F3F5FA; --surface: #FFFFFF; --surface-soft: #E9EEF7;
+    --text: #11151C; --text-muted: #4A5261; --border: #D7DFEE;
+    --axis-spine: #9AA6BC; --axis-tick: #7C89A3; --axis-minor: #C2CBE0;
+    --primary: #2457D6; --primary-text: #1B47B8; --primary-soft: #DCE5FF;
+    --teal-line: #177A63; --teal-text: #126954; --teal-border: #B7E2D6;
+    --alarm-line: #3D5FD8; --alarm-border: #B9CAF8;
+    --amber-line: #A8501C; --amber-bg: #FFF1E6; --amber-text: #7A3710; --amber-border: #F2CEB4;
+  }
+  [data-theme="dark"][data-skin="frost-glass"] {
+    --outer-bg: #070A0F; --bg: #0A0D13; --surface: #141923; --surface-soft: #1C2331;
+    --text: #E6EAF2; --text-muted: #B4BCCB; --border: #2B3447;
+    --axis-spine: #4C5873; --axis-tick: #6A7896; --axis-minor: #343E54;
+    --primary: #2457D6; --primary-text: #9DB8FF; --primary-soft: #1B2E58;
+    --teal-line: #7FD6C2; --teal-text: #93E2D0; --teal-border: #254D45;
+    --alarm-line: #9DB8FF; --alarm-border: #2E4473;
+    --amber-line: #FFB68C; --amber-bg: #3B2316; --amber-text: #FFD1B5; --amber-border: #633B25;
+  }
+
+  [data-skin="pine-ink"] {
+    --card-radius: 15px;
+    --outer-bg: #E7EEE8; --bg: #F4F7F4; --surface: #FFFFFF; --surface-soft: #E9F0EA;
+    --text: #1A241E; --text-muted: #4B5B51; --border: #D2DDD4;
+    --axis-spine: #8FA395; --axis-tick: #6E8575; --axis-minor: #BDD0C2;
+    --primary: #1F6E58; --primary-text: #175B48; --primary-soft: #D7EFE6;
+    --teal-line: #1F6E58; --teal-text: #175B48; --teal-border: #B4DCCE;
+    --alarm-line: #2E5F8A; --alarm-border: #B9D2E8;
+    --amber-line: #A9621B; --amber-bg: #FBECDB; --amber-text: #6E3D0C; --amber-border: #E8C9A6;
+  }
+  [data-theme="dark"][data-skin="pine-ink"] {
+    --outer-bg: #0D120F; --bg: #131A16; --surface: #1B241F; --surface-soft: #243029;
+    --text: #EAF1EC; --text-muted: #AAB9AF; --border: #314037;
+    --axis-spine: #556C5E; --axis-tick: #728C7C; --axis-minor: #3D5044;
+    --primary: #1F6E58; --primary-text: #7AD6B8; --primary-soft: #173F32;
+    --teal-line: #7AD6B8; --teal-text: #95E4CA; --teal-border: #275144;
+    --alarm-line: #93C5FD; --alarm-border: #294A6B;
+    --amber-line: #F4BE7C; --amber-bg: #362716; --amber-text: #F9D2A2; --amber-border: #5E4427;
+  }
+
+  [data-skin="sunset-clay"] {
+    --card-radius: 16px;
+    --outer-bg: #F0E7DF; --bg: #FBF6F1; --surface: #FFFFFF; --surface-soft: #F3E9E0;
+    --text: #29211D; --text-muted: #63544B; --border: #E2D5C9;
+    --axis-spine: #AE9B8E; --axis-tick: #8C786B; --axis-minor: #D4C5B9;
+    --primary: #C24E2A; --primary-text: #A23B1B; --primary-soft: #FDE3DA;
+    --teal-line: #266D68; --teal-text: #1D5C58; --teal-border: #B9DFDC;
+    --alarm-line: #C24E2A; --alarm-border: #F2C0B0;
+    --amber-line: #A66B14; --amber-bg: #FCF0D7; --amber-text: #6B4307; --amber-border: #EAD19E;
+  }
+  [data-theme="dark"][data-skin="sunset-clay"] {
+    --outer-bg: #140F0D; --bg: #1D1714; --surface: #27201C; --surface-soft: #332A25;
+    --text: #F4ECE6; --text-muted: #C2B2A7; --border: #443932;
+    --axis-spine: #726156; --axis-tick: #948175; --axis-minor: #54473E;
+    --primary: #C24E2A; --primary-text: #FFA588; --primary-soft: #4B251A;
+    --teal-line: #7AD8CF; --teal-text: #94E4DC; --teal-border: #28524E;
+    --alarm-line: #FFA588; --alarm-border: #6B3626;
+    --amber-line: #F3C677; --amber-bg: #3B2C14; --amber-text: #F8D79C; --amber-border: #634B24;
+  }
+
+  [data-skin="midnight-indigo"] {
+    --card-radius: 16px;
+    --outer-bg: #E7E9F4; --bg: #F4F5FA; --surface: #FFFFFF; --surface-soft: #EAEBF6;
+    --text: #171928; --text-muted: #4E536E; --border: #D4D7EA;
+    --axis-spine: #9297B6; --axis-tick: #71779B; --axis-minor: #C2C6DD;
+    --primary: #4338CA; --primary-text: #3730A3; --primary-soft: #E4E2FF;
+    --teal-line: #0369A1; --teal-text: #075985; --teal-border: #B6DFF5;
+    --alarm-line: #4338CA; --alarm-border: #C4C0F5;
+    --amber-line: #B45309; --amber-bg: #FEF0D8; --amber-text: #7A3706; --amber-border: #F0CFA0;
+  }
+  [data-theme="dark"][data-skin="midnight-indigo"] {
+    --outer-bg: #0A0D18; --bg: #0F1322; --surface: #171C30; --surface-soft: #222843;
+    --text: #ECEEF9; --text-muted: #B1B6D0; --border: #313959;
+    --axis-spine: #5B648C; --axis-tick: #7983AD; --axis-minor: #3F476B;
+    --primary: #4F46E5; --primary-text: #A5B4FC; --primary-soft: #26255C;
+    --teal-line: #7DD3FC; --teal-text: #9AE0FE; --teal-border: #204966;
+    --alarm-line: #A5B4FC; --alarm-border: #3A3F7A;
+    --amber-line: #FBBF24; --amber-bg: #392913; --amber-text: #FCD673; --amber-border: #634822;
+  }
+
+  [data-skin="high-contrast"] {
+    --card-radius: 10px;
+    --outer-bg: #E5E7E4; --bg: #FFFFFF; --surface: #FFFFFF; --surface-soft: #EFF0EE;
+    --text: #0A0B0A; --text-muted: #2F332E; --border: #8B9089;
+    --axis-spine: #464A45; --axis-tick: #2F332E; --axis-minor: #7B8079;
+    --primary: #0B46C8; --primary-text: #0838A6; --primary-soft: #D7E4FF;
+    --teal-line: #065F56; --teal-text: #044D46; --teal-border: #4D8F87;
+    --alarm-line: #0B46C8; --alarm-border: #5580DF;
+    --amber-line: #8F3D00; --amber-bg: #FFEAD1; --amber-text: #592300; --amber-border: #BD763C;
+  }
+  [data-theme="dark"][data-skin="high-contrast"] {
+    --outer-bg: #070807; --bg: #0E0F0E; --surface: #161816; --surface-soft: #232723;
+    --text: #FFFFFF; --text-muted: #D5D9D2; --border: #636861;
+    --axis-spine: #9EA49B; --axis-tick: #C2C7BF; --axis-minor: #6E736C;
+    --primary: #1D5CE0; --primary-text: #9AC5FF; --primary-soft: #163266;
+    --teal-line: #72F3E3; --teal-text: #94F9EC; --teal-border: #3D8F85;
+    --alarm-line: #9AC5FF; --alarm-border: #4C7EC7;
+    --amber-line: #FFCE7A; --amber-bg: #3D2608; --amber-text: #FFE2AB; --amber-border: #9E6E2E;
+  }
+
+  [data-scale="compact"] { --fs-page: 18.5px; --fs-card: 14px; --fs-body: 13px; --fs-meta: 11.5px; }
+  [data-scale="comfortable"] { --fs-page: 22px; --fs-card: 16.5px; --fs-body: 15.5px; --fs-meta: 13.5px; }
+
+  .next-up-bar {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .next-up-bar.left-hand { flex-direction: row-reverse; }
+  .next-up-info { flex: 1; min-width: 0; }
+  .next-up-kicker { font-size: 11.5px; font-weight: 700; color: var(--primary-text); }
+  .next-up-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .skin-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--card-radius);
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 74px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .skin-card.active {
+    border: 2px solid var(--primary);
+    background: var(--primary-soft);
+  }
+  .skin-swatches { display: flex; gap: 5px; align-items: center; }
+  .skin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.32); }
+  .skin-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+  .skin-sub { font-size: 11.5px; color: var(--text-muted); line-height: 1.25; }
+
+  .focus-ring-wrap {
+    position: relative;
+    width: 158px;
+    height: 158px;
+    margin: 2px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .focus-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .focus-ring-track { fill: none; stroke: var(--surface-soft); stroke-width: 7; }
+  .focus-ring-arc {
+    fill: none; stroke: var(--primary); stroke-width: 7;
+    stroke-linecap: round; transition: stroke-dashoffset 0.35s linear;
+  }
+  .focus-ring-wrap .timer-clock { font-size: 34px; position: relative; z-index: 2; }
+  .status-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary); margin-right: 6px; vertical-align: middle;
+  }
+  .status-dot.paused { background: var(--amber-line); }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -415,7 +592,7 @@
   .surface-box {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--card-radius);
     padding: var(--sp-3);
   }
   .divider-list > * + * {
@@ -1327,6 +1504,7 @@
     </div>
     <div class="demo-bar-actions">
       <button type="button" class="demo-btn" id="outerBtnWidth">宽度 390px</button>
+      <button type="button" class="demo-btn" id="outerBtnSkins">更换皮肤</button>
       <button type="button" class="demo-btn" id="outerBtnAgreement">用户协议</button>
       <button type="button" class="demo-btn" id="outerBtnOnboarding">4 步引导</button>
       <button type="button" class="demo-btn" id="outerBtnManual">使用说明</button>
@@ -1346,6 +1524,7 @@
         单文件本地原型，演示日期固定为 2026-12-24。AI、Canvas 同步和强提醒均为本地模拟，不发起网络请求。
       </p>
       <div class="seg-group">
+        <button type="button" class="demo-btn" id="mobileBtnSkins">更换皮肤</button>
         <button type="button" class="demo-btn" id="mobileBtnAgreement">用户协议</button>
         <button type="button" class="demo-btn" id="mobileBtnOnboarding">4 步引导</button>
         <button type="button" class="demo-btn" id="mobileBtnManual">使用说明</button>
@@ -1378,6 +1557,7 @@
                     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
                   </button>
                   <div class="menu-pop" id="tlMoreMenu" role="menu">
+                    <button type="button" class="menu-item" role="menuitem" id="menuSkinsBtn">主题皮肤与手感</button>
                     <button type="button" class="menu-item" role="menuitem" id="menuManualBtn">使用说明</button>
                     <button type="button" class="menu-item" role="menuitem" id="menuOnboardBtn">重走 4 步引导</button>
                     <button type="button" class="menu-item" role="menuitem" id="menuAgreeBtn">用户协议与隐私</button>
@@ -1402,6 +1582,15 @@
             <div class="tl-legend">
               <span>左：闹钟 / 定时截止</span>
               <span>右：活动区间</span>
+            </div>
+
+            <!-- Next-Up Ergonomic Glance Strip -->
+            <div class="next-up-bar" id="nextUpBar" style="display:none;">
+              <div class="next-up-info">
+                <div class="next-up-kicker" id="nextUpKicker">下一项 · 11:00</div>
+                <div class="next-up-title" id="nextUpTitle">留给设计的时间</div>
+              </div>
+              <button type="button" class="btn btn-tonal btn-compact" id="nextUpFocusBtn">专注 5 分钟</button>
             </div>
 
             <!-- Date-Only Deadlines Strip -->
@@ -1455,14 +1644,19 @@
               <button type="button" class="seg-btn" id="hideDoneBtn" aria-pressed="false">隐藏已完成</button>
             </div>
 
-            <!-- Active Timer Panel -->
+            <!-- Active Timer Panel (Geometric Progress Ring + Single-Line Tabular Clock) -->
             <div class="timer-panel" id="timerCockpit" style="display:none;" aria-live="polite">
               <div>
-                <div class="timer-status-line" id="timerModeLabel">专注进行中</div>
+                <div class="timer-status-line"><span class="status-dot" id="timerStatusDot"></span><span id="timerModeLabel">专注进行中</span></div>
                 <div class="timer-task-name" id="timerTargetTitle">自由专注</div>
               </div>
-              <div class="timer-clock" id="timerClock">05:00</div>
-              <div class="progress-track"><div class="progress-fill" id="timerProgress" style="width:0%"></div></div>
+              <div class="focus-ring-wrap">
+                <svg class="focus-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="focus-ring-track" cx="60" cy="60" r="52" />
+                  <circle class="focus-ring-arc" id="timerRingArc" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+                </svg>
+                <div class="timer-clock" id="timerClock">05:00</div>
+              </div>
               <div style="display:flex; gap:8px;">
                 <button type="button" class="btn btn-primary" style="flex:1;" id="pauseBtn">暂停</button>
                 <button type="button" class="btn btn-outline" style="flex:1;" id="finishTimerBtn">结束并记录</button>
@@ -1542,23 +1736,41 @@
             </div>
 
             <div>
-              <div class="settings-group-title">外观与偏好</div>
-              <div class="surface-box divider-list" style="padding-top:4px; padding-bottom:4px;">
-                <label class="setting-row">
-                  <span>深色模式</span>
-                  <input type="checkbox" class="switch-input" id="settingDarkSwitch" />
-                </label>
-                <label class="setting-row">
-                  <span>触觉反馈偏好（Android 端生效）</span>
-                  <input type="checkbox" class="switch-input" id="settingHapticSwitch" checked />
-                </label>
-                <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
-                  <span>默认起步专注时长</span>
-                  <div class="seg-group" id="settingsDurationGroup" role="group" aria-label="设置默认专注时长">
-                    <button type="button" class="seg-btn" data-mins="3" style="flex:1;">3 分钟</button>
-                    <button type="button" class="seg-btn active" data-mins="5" style="flex:1;">5 分钟</button>
-                    <button type="button" class="seg-btn" data-mins="10" style="flex:1;">10 分钟</button>
-                    <button type="button" class="seg-btn" data-mins="15" style="flex:1;">15 分钟</button>
+              <div class="settings-group-title">主题皮肤与人机工效</div>
+              <div class="surface-box" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="skin-grid" id="settingsSkinGrid" role="group" aria-label="选择主题皮肤"></div>
+                <div style="border-top:1px solid var(--border); padding-top:8px;" class="divider-list">
+                  <label class="setting-row">
+                    <span>深色模式</span>
+                    <input type="checkbox" class="switch-input" id="settingDarkSwitch" />
+                  </label>
+                  <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+                    <span>字号与阅读舒适度</span>
+                    <div class="seg-group" id="settingsScaleGroup" role="group" aria-label="选择字号大小">
+                      <button type="button" class="seg-btn" data-scale="compact" style="flex:1;">紧凑</button>
+                      <button type="button" class="seg-btn active" data-scale="standard" style="flex:1;">标准</button>
+                      <button type="button" class="seg-btn" data-scale="comfortable" style="flex:1;">大字护眼</button>
+                    </div>
+                  </div>
+                  <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+                    <span>单手握持拇指热区</span>
+                    <div class="seg-group" id="settingsHandGroup" role="group" aria-label="选择单手习惯">
+                      <button type="button" class="seg-btn active" data-hand="right" style="flex:1;">右手习惯</button>
+                      <button type="button" class="seg-btn" data-hand="left" style="flex:1;">左手习惯</button>
+                    </div>
+                  </div>
+                  <label class="setting-row">
+                    <span>触觉反馈偏好（Android 端生效）</span>
+                    <input type="checkbox" class="switch-input" id="settingHapticSwitch" checked />
+                  </label>
+                  <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+                    <span>默认起步专注时长</span>
+                    <div class="seg-group" id="settingsDurationGroup" role="group" aria-label="设置默认专注时长">
+                      <button type="button" class="seg-btn" data-mins="3" style="flex:1;">3 分钟</button>
+                      <button type="button" class="seg-btn active" data-mins="5" style="flex:1;">5 分钟</button>
+                      <button type="button" class="seg-btn" data-mins="10" style="flex:1;">10 分钟</button>
+                      <button type="button" class="seg-btn" data-mins="15" style="flex:1;">15 分钟</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1813,6 +2025,31 @@
           </div>
         </div>
 
+        <!-- 8. Quick Skin & Ergonomics Sheet -->
+        <div class="overlay" id="overlay-skins" role="dialog" aria-modal="true" aria-labelledby="skinsSheetTitle">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2 id="skinsSheetTitle">主题皮肤与手感</h2>
+                <div class="page-sub">6 套精选配色 · 支持浅色/深色与左右手热区</div>
+              </div>
+              <button type="button" class="icon-btn" data-close-overlay="overlay-skins" aria-label="关闭主题皮肤">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div class="sheet-scroll" style="display:flex; flex-direction:column; gap:12px;">
+              <div class="skin-grid" id="modalSkinGrid" role="group" aria-label="快捷选择皮肤"></div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-outline" id="modalThemeToggleBtn" style="flex:1;">切换深色 / 浅色</button>
+                <button type="button" class="btn btn-outline" id="modalHandToggleBtn" style="flex:1;">切换左手 / 右手</button>
+              </div>
+            </div>
+            <div class="sheet-footer">
+              <button type="button" class="btn btn-primary" data-close-overlay="overlay-skins">完成</button>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -1851,6 +2088,9 @@
   const state = {
     agreementAccepted: false,
     theme: 'light',
+    skin: 'paper-notebook',
+    textScale: 'standard',
+    handedness: 'right',
     activeTab: 'timeline',
     selectedDate: DEMO_TODAY,
     preferredMinutes: 5,
@@ -2153,6 +2393,78 @@
     btn.addEventListener('click', () => closeDialog(btn.getAttribute('data-close-overlay')));
   });
 
+  // ==================== CURATED VISUAL SKINS & ERGONOMICS ====================
+  const SKINS = [
+    { id: 'paper-notebook', name: '纸白手账', sub: '温润纸感 · 安静清晰', swatches: ['#FAF9F6', '#2563EB', '#0F766E', '#B45309'] },
+    { id: 'frost-glass', name: '冷雾琉璃', sub: '清透冷灰 · 经典琉璃', swatches: ['#F3F5FA', '#2457D6', '#177A63', '#A8501C'] },
+    { id: 'pine-ink', name: '松烟墨韵', sub: '青松护眼 · 沉静专注', swatches: ['#F4F7F4', '#1F6E58', '#2E5F8A', '#A9621B'] },
+    { id: 'sunset-clay', name: '落日陶土', sub: '暖色亚麻 · 柔和温暖', swatches: ['#FBF6F1', '#C24E2A', '#266D68', '#A66B14'] },
+    { id: 'midnight-indigo', name: '星夜靛蓝', sub: '深邃紫靛 · 夜间友好', swatches: ['#171C30', '#4338CA', '#0369A1', '#FBBF24'] },
+    { id: 'high-contrast', name: '高对比护眼', sub: 'AAA 级清晰 · 强光友好', swatches: ['#FFFFFF', '#0B46C8', '#065F56', '#8F3D00'] }
+  ];
+
+  function renderSkinGrids() {
+    ['settingsSkinGrid', 'modalSkinGrid'].forEach(containerId => {
+      const box = $(containerId);
+      if (!box) return;
+      box.replaceChildren();
+      SKINS.forEach(s => {
+        const active = state.skin === s.id;
+        const card = el('button', {
+          type: 'button',
+          class: `skin-card ${active ? 'active' : ''}`,
+          'aria-pressed': String(active)
+        });
+        const swRow = el('div', { class: 'skin-swatches', 'aria-hidden': 'true' });
+        s.swatches.forEach(hex => swRow.appendChild(el('span', { class: 'skin-dot', style: `background:${hex};` })));
+        card.appendChild(swRow);
+        card.appendChild(el('div', { class: 'skin-name' }, s.name));
+        card.appendChild(el('div', { class: 'skin-sub' }, s.sub));
+        card.addEventListener('click', () => setSkin(s.id, true));
+        box.appendChild(card);
+      });
+    });
+  }
+
+  function setSkin(skinId, announce = false) {
+    const found = SKINS.find(s => s.id === skinId) || SKINS[0];
+    state.skin = found.id;
+    document.documentElement.setAttribute('data-skin', found.id);
+    $('phoneScreen').setAttribute('data-skin', found.id);
+    renderSkinGrids();
+    if (announce) showSnack(`已切换皮肤：${found.name}`);
+  }
+
+  function setTextScale(scale) {
+    state.textScale = scale;
+    document.documentElement.setAttribute('data-scale', scale);
+    $('phoneScreen').setAttribute('data-scale', scale);
+    const group = $('settingsScaleGroup');
+    if (group) {
+      group.querySelectorAll('[data-scale]').forEach(btn => {
+        const active = btn.dataset.scale === scale;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    requestAnimationFrame(renderTimeline);
+  }
+
+  function setHandedness(hand, announce = false) {
+    state.handedness = hand;
+    const isLeft = hand === 'left';
+    $('nextUpBar').classList.toggle('left-hand', isLeft);
+    const group = $('settingsHandGroup');
+    if (group) {
+      group.querySelectorAll('[data-hand]').forEach(btn => {
+        const active = btn.dataset.hand === hand;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (announce) showSnack(isLeft ? '已切换为左手单手热区' : '已切换为右手单手热区');
+  }
+
   // ==================== THEME & NAVIGATION ====================
   function setTheme(theme) {
     state.theme = theme;
@@ -2193,6 +2505,7 @@
     syncGroup('settingsDurationGroup');
     $('startPreferredBtn').textContent = `专注 ${mins} 分钟`;
     $('wakeupFocusBtn').textContent = `专注 ${mins} 分钟`;
+    if ($('nextUpFocusBtn')) $('nextUpFocusBtn').textContent = `专注 ${mins} 分钟`;
     if (activeDialogId === 'overlay-onboarding') renderOnboarding();
   }
 
@@ -2241,6 +2554,29 @@
       });
     } else {
       dlSection.style.display = 'none';
+    }
+
+    // Next-Up Glance Strip ("下一项") for selected date
+    const nextBar = $('nextUpBar');
+    const dayTimed = state.events
+      .filter(ev => ev.date === state.selectedDate && ev.kind !== 'DATE_DEADLINE')
+      .sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0));
+    const nextEv = state.selectedDate === DEMO_TODAY
+      ? (dayTimed.find(ev => (ev.endMin ?? ev.startMin) >= DEMO_NOW_MIN) || dayTimed[0])
+      : dayTimed[0];
+    if (nextEv) {
+      nextBar.style.display = 'flex';
+      nextBar.classList.toggle('left-hand', state.handedness === 'left');
+      const isOngoing = state.selectedDate === DEMO_TODAY && nextEv.kind === 'ACTIVITY' &&
+        nextEv.startMin <= DEMO_NOW_MIN && (nextEv.endMin ?? 0) > DEMO_NOW_MIN;
+      $('nextUpKicker').textContent = `${isOngoing ? '进行中' : '下一项'} · ${eventTimeSummary(nextEv)}`;
+      $('nextUpTitle').textContent = nextEv.title;
+      $('nextUpFocusBtn').textContent = `专注 ${state.preferredMinutes} 分钟`;
+      $('nextUpFocusBtn').onclick = () => requestStartFocus({
+        title: nextEv.title, mode: 'PREFERRED', linkedEventId: nextEv.id
+      });
+    } else {
+      nextBar.style.display = 'none';
     }
 
     const vp = $('pcTimelineViewport');
@@ -2392,6 +2728,29 @@
 
   // Direct pointer drag from empty space, ticks, OR event cards!
   function initTimelineGestures() {
+    // Next-Up Glance Strip ("下一项") for selected date
+    const nextBar = $('nextUpBar');
+    const dayTimed = state.events
+      .filter(ev => ev.date === state.selectedDate && ev.kind !== 'DATE_DEADLINE')
+      .sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0));
+    const nextEv = state.selectedDate === DEMO_TODAY
+      ? (dayTimed.find(ev => (ev.endMin ?? ev.startMin) >= DEMO_NOW_MIN) || dayTimed[0])
+      : dayTimed[0];
+    if (nextEv) {
+      nextBar.style.display = 'flex';
+      nextBar.classList.toggle('left-hand', state.handedness === 'left');
+      const isOngoing = state.selectedDate === DEMO_TODAY && nextEv.kind === 'ACTIVITY' &&
+        nextEv.startMin <= DEMO_NOW_MIN && (nextEv.endMin ?? 0) > DEMO_NOW_MIN;
+      $('nextUpKicker').textContent = `${isOngoing ? '进行中' : '下一项'} · ${eventTimeSummary(nextEv)}`;
+      $('nextUpTitle').textContent = nextEv.title;
+      $('nextUpFocusBtn').textContent = `专注 ${state.preferredMinutes} 分钟`;
+      $('nextUpFocusBtn').onclick = () => requestStartFocus({
+        title: nextEv.title, mode: 'PREFERRED', linkedEventId: nextEv.id
+      });
+    } else {
+      nextBar.style.display = 'none';
+    }
+
     const vp = $('pcTimelineViewport');
     let pointerId = null;
     let startY = 0;
@@ -2823,16 +3182,20 @@
     $('timerModeLabel').textContent = `${modeNames[t.mode]} · ${t.paused ? '已暂停' : '进行中'}`;
     $('timerTargetTitle').textContent = t.title;
     $('pauseBtn').textContent = t.paused ? '继续' : '暂停';
+    $('timerStatusDot').classList.toggle('paused', t.paused);
+
+    const ringCircumference = 2 * Math.PI * 52; // 326.73
+    const arc = $('timerRingArc');
 
     if (t.mode === 'STOPWATCH') {
       $('timerClock').textContent = formatClock(elapsedSec);
-      const pct = ((elapsedSec % 1800) / 1800) * 100;
-      $('timerProgress').style.width = `${pct}%`;
+      const frac = (elapsedSec % 1800) / 1800;
+      if (arc) arc.style.strokeDashoffset = String(ringCircumference * (1 - frac));
     } else {
       const rem = Math.max(0, t.targetSec - elapsedSec);
       $('timerClock').textContent = formatClock(rem);
-      const pct = Math.min(100, (elapsedSec / Math.max(1, t.targetSec)) * 100);
-      $('timerProgress').style.width = `${pct}%`;
+      const frac = Math.min(1, elapsedSec / Math.max(1, t.targetSec));
+      if (arc) arc.style.strokeDashoffset = String(ringCircumference * (1 - frac));
       if (rem === 0 && !t.paused) {
         finishTimer(true);
       }
@@ -3434,12 +3797,14 @@
       $('outerBtnWidth').textContent = state.desktopNarrowWidth ? '宽度 360px' : '宽度 390px';
       requestAnimationFrame(renderTimeline);
     });
+    $('outerBtnSkins').addEventListener('click', (e) => { renderSkinGrids(); openDialog('overlay-skins', e.currentTarget); });
     $('outerBtnAgreement').addEventListener('click', (e) => openAgreement(true, e.currentTarget));
     $('outerBtnOnboarding').addEventListener('click', (e) => startOnboarding(e.currentTarget));
     $('outerBtnManual').addEventListener('click', (e) => openDialog('overlay-manual', e.currentTarget));
     $('outerBtnWakeup').addEventListener('click', (e) => openWakeup(null, e.currentTarget));
     $('outerBtnTheme').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
 
+    $('mobileBtnSkins').addEventListener('click', (e) => { $('mobileDemoDrawer').open = false; renderSkinGrids(); openDialog('overlay-skins', e.currentTarget); });
     $('mobileBtnAgreement').addEventListener('click', (e) => { $('mobileDemoDrawer').open = false; openAgreement(true, e.currentTarget); });
     $('mobileBtnOnboarding').addEventListener('click', (e) => { $('mobileDemoDrawer').open = false; startOnboarding(e.currentTarget); });
     $('mobileBtnManual').addEventListener('click', (e) => { $('mobileDemoDrawer').open = false; openDialog('overlay-manual', e.currentTarget); });
@@ -3466,6 +3831,7 @@
         moreBtn.setAttribute('aria-expanded', 'false');
       }
     });
+    $('menuSkinsBtn').addEventListener('click', () => { renderSkinGrids(); openDialog('overlay-skins', moreBtn); });
     $('menuManualBtn').addEventListener('click', () => openDialog('overlay-manual', moreBtn));
     $('menuOnboardBtn').addEventListener('click', () => startOnboarding(moreBtn));
     $('menuAgreeBtn').addEventListener('click', () => openAgreement(true, moreBtn));
@@ -3545,6 +3911,14 @@
 
     // Settings controls
     $('settingDarkSwitch').addEventListener('change', (e) => setTheme(e.target.checked ? 'dark' : 'light'));
+    $('settingsScaleGroup').querySelectorAll('[data-scale]').forEach(btn => {
+      btn.addEventListener('click', () => setTextScale(btn.dataset.scale));
+    });
+    $('settingsHandGroup').querySelectorAll('[data-hand]').forEach(btn => {
+      btn.addEventListener('click', () => setHandedness(btn.dataset.hand, true));
+    });
+    $('modalThemeToggleBtn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+    $('modalHandToggleBtn').addEventListener('click', () => setHandedness(state.handedness === 'right' ? 'left' : 'right', true));
     $('settingHapticSwitch').addEventListener('change', (e) => {
       showSnack(e.target.checked ? '已开启触觉反馈偏好（Android 端生效）' : '已关闭触觉反馈偏好');
     });
@@ -3667,6 +4041,9 @@
   // ==================== INIT ====================
   bindEvents();
   initTimelineGestures();
+  setSkin('paper-notebook', false);
+  setTextScale('standard');
+  setHandedness('right', false);
   setPreferredMinutes(5);
   updateDraftBadges();
   renderTimeline();
