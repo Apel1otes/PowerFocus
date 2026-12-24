@@ -290,7 +290,7 @@ fun TimelineScreen(
                 TimelineLayout.layout(projected)
             }
             val hasCourses = courseProjection.isNotEmpty()
-            val courseColWidth = if (hasCourses) minOf(92.dp, viewportWidth * 0.27f) else 0.dp
+            val courseColWidth = if (hasCourses) minOf(102.dp, viewportWidth * 0.28f) else 0.dp
             val axisAreaWidth = (viewportWidth - courseColWidth).coerceAtLeast(120.dp)
             val axisCenterXDp = courseColWidth + axisAreaWidth / 2
             val axisCenterXPx = with(density) { axisCenterXDp.toPx() }
@@ -349,7 +349,7 @@ fun TimelineScreen(
                 if (hasCourses) {
                     val courseSpacing = 3.dp
                     val courseLanes = (courseLayout.items.maxOfOrNull { it.lane + 1 } ?: 1)
-                    val courseLaneWidth = minOf(84.dp, (courseColWidth - 6.dp).coerceAtLeast(52.dp))
+                    val courseLaneWidth = maxOf(94.dp, (courseColWidth - 6.dp).coerceAtLeast(56.dp))
                     val courseContentWidth = maxOf(courseColWidth - 2.dp, (courseLaneWidth + courseSpacing) * courseLanes - courseSpacing)
                     val courseScroll = rememberScrollState(0)
                     val courseAccent = MaterialTheme.colorScheme.secondary
@@ -416,7 +416,7 @@ fun TimelineScreen(
                                                         .fillMaxHeight()
                                                         .background(courseAccent)
                                                 )
-                                                if (cardHeight >= 22.dp) {
+                                                if (cardHeight >= 32.dp) {
                                                     Column(
                                                         Modifier
                                                             .fillMaxSize()
@@ -425,14 +425,14 @@ fun TimelineScreen(
                                                     ) {
                                                         Text(
                                                             item.record.title,
-                                                            fontSize = 11.sp,
-                                                            lineHeight = 13.sp,
+                                                            fontSize = 11.5.sp,
+                                                            lineHeight = 13.5.sp,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                            maxLines = if (cardHeight >= 52.dp) 2 else 1,
+                                                            maxLines = 2,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
-                                                        if (cardHeight >= 38.dp && item.record.location.isNotBlank()) {
+                                                        if (cardHeight >= 52.dp && item.record.location.isNotBlank()) {
                                                             Text(
                                                                 item.record.location,
                                                                 fontSize = 9.5.sp,
@@ -446,17 +446,18 @@ fun TimelineScreen(
                                                 }
                                             }
                                         }
-                                        // For short courses that cannot fit title inside, place label cleanly above the box
-                                        if (cardHeight < 22.dp) {
+                                        // For short courses that cannot fit a 2-line title inside, place a 2-line label cleanly above the box
+                                        if (cardHeight < 32.dp) {
                                             Text(
                                                 text = item.record.title,
-                                                fontSize = 11.sp,
+                                                fontSize = 11.5.sp,
+                                                lineHeight = 13.5.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = courseAccent,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier
-                                                    .offset(x = x + 2.dp, y = (topDp - 16.dp).coerceAtLeast(0.dp))
+                                                    .offset(x = x + 2.dp, y = (topDp - 29.dp).coerceAtLeast(0.dp))
                                                     .width(courseLaneWidth)
                                                     .clickable(enabled = !aiLocked) { open(item.record) }
                                             )
@@ -500,10 +501,10 @@ fun TimelineScreen(
                         val sideWidth = if (side == AxisSide.LEFT) leftSide else rightSide
                         val lanes = (layout.items.filter { it.side == side }
                             .maxOfOrNull { it.lane + 1 } ?: 1)
-                        // Each wing keeps stable lane widths and scrolls independently. The
-                        // left wing starts at its center-proximal lanes (the content's right edge).
+                        // Each wing keeps stable lane widths wide enough for >= 8 CJK chars across 2 lines
+                        // and scrolls independently when overlapping lanes exceed the wing width.
                         val spacing = 4.dp
-                        val laneWidth = minOf(84.dp, sideWidth)
+                        val laneWidth = minOf(108.dp, sideWidth).coerceAtLeast(100.dp)
                         val contentWidth = maxOf(sideWidth, (laneWidth + spacing) * lanes - spacing)
                         val wingX = if (side == AxisSide.LEFT)
                             axisCenterXDp - gutter - sideWidth
@@ -555,10 +556,13 @@ fun TimelineScreen(
                     val cardHeightPx = with(density) {
                         if (point) pointHeight.toPx() else cardHeight.toPx()
                     }
-                    // Point and duration labels share the same outside title pipeline.
-                    if (point || activitySpan != null) {
+                    val showTitleInsideBox = !point && cardHeight >= 40.dp
+                    // Point events and short activities use the outside title pipeline (up to 2 lines, >= 8 CJK chars).
+                    // Taller activities render their 2-line title directly inside the bordered box so names stay visible
+                    // even for back-to-back events without colliding with adjacent boxes.
+                    if (point || (activitySpan != null && !showTitleInsideBox)) {
                         val baseStyle = LocalTextStyle.current.copy(
-                            fontSize = 13.sp, color = kindColor(item.record.kind)
+                            fontSize = 12.5.sp, lineHeight = 15.sp, color = kindColor(item.record.kind)
                         )
                         val laneWidthPx = with(density) { laneWidth.roundToPx() }
                         val startPadding = 3.dp
@@ -573,7 +577,7 @@ fun TimelineScreen(
                                     .format(CLOCK_FORMAT) + " \u00b7 " + item.record.title
                             } else item.record.title
                             val measuredText = measureTimelineTitleText(
-                                textMeasurer, titleText, baseStyle, availablePx
+                                textMeasurer, titleText, baseStyle, availablePx, maxLines = 2
                             ) ?: return@run null
                             val textLayout = measuredText.layout
                             val drawWidthPx = measuredText.drawWidthPx
@@ -680,17 +684,52 @@ fun TimelineScreen(
                                 ) {
                                     Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight()
                                         .background(kindColor(item.record.kind)))
-                                    if (cardHeight >= 28.dp) {
+                                    if (showTitleInsideBox) {
+                                        Column(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(start = 6.dp, end = 4.dp, top = 3.dp, bottom = 2.dp),
+                                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                                        ) {
+                                            if (cardHeight >= 56.dp) {
+                                                Text(
+                                                    Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
+                                                    fontSize = 10.sp,
+                                                    lineHeight = 11.sp,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    overflow = TextOverflow.Clip
+                                                )
+                                            }
+                                            Text(
+                                                item.record.title,
+                                                fontSize = 12.sp,
+                                                lineHeight = 14.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.testTag(
+                                                    "timeline-inside-title-${item.record.eventSeq}-${key.hashCode().toUInt().toString(16)}"
+                                                )
+                                            )
+                                        }
+                                        if (cardHeight >= 76.dp) {
+                                            Text(
+                                                Instant.ofEpochMilli(item.record.endMillis ?: item.anchorMillis)
+                                                    .atZone(zone).format(CLOCK_FORMAT),
+                                                Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 2.dp),
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                overflow = TextOverflow.Clip
+                                            )
+                                        }
+                                    } else if (cardHeight >= 24.dp) {
                                         Text(Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
                                             Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 1.dp),
-                                            fontSize = 10.sp, maxLines = 1, softWrap = false,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            overflow = TextOverflow.Clip)
-                                    }
-                                    if (cardHeight >= 47.dp) {
-                                        Text(Instant.ofEpochMilli(item.record.endMillis ?: item.anchorMillis)
-                                                .atZone(zone).format(CLOCK_FORMAT),
-                                            Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp),
                                             fontSize = 10.sp, maxLines = 1, softWrap = false,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             overflow = TextOverflow.Clip)
@@ -807,7 +846,7 @@ private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone
         if (record.kind == TemporalKind.DEADLINE) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(24.dp),
+                    modifier = Modifier.fillMaxWidth().height(38.dp),
                     shape = boxShape,
                     color = boxFill,
                     border = boxBorder
@@ -824,7 +863,7 @@ private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone
         HorizontalDivider(color = color, thickness = LocalSkinVisual.current.pointLineDp.dp)
         if (record.kind == TemporalKind.ALARM) {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(24.dp),
+                modifier = Modifier.fillMaxWidth().height(38.dp),
                 shape = boxShape,
                 color = boxFill,
                 border = boxBorder

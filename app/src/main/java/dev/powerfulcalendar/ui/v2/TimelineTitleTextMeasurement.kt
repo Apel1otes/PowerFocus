@@ -5,9 +5,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.sp
 import java.text.BreakIterator
 import java.util.Locale
+import kotlin.math.ceil
 
 internal data class TimelineTitleTextMeasurement(
     val layout: TextLayoutResult,
@@ -16,37 +16,62 @@ internal data class TimelineTitleTextMeasurement(
     val displayText: String
 )
 
-/** Measures one-line titles at the SAME design font size on both wings and all event kinds. */
+/**
+ * Measures timeline titles at the SAME design font size on both wings and all event kinds.
+ * Supports 1-line (default for legacy callers) or 2-line wrapping (`maxLines = 2`, allowing one
+ * line break so Chinese event titles reliably display at least 8 CJK characters).
+ */
 internal fun measureTimelineTitleText(
     textMeasurer: TextMeasurer,
     text: String,
     baseStyle: TextStyle,
-    availableWidthPx: Int
+    availableWidthPx: Int,
+    maxLines: Int = 1
 ): TimelineTitleTextMeasurement? {
-    if (availableWidthPx <= 0) return null
+    if (availableWidthPx <= 0 || maxLines <= 0) return null
 
-    val singleLineText = text.replace('\n', ' ').replace('\r', ' ')
-    // Never change the font size based on title length: both wings and every kind share it.
+    val normalized = text.replace('\n', ' ').replace('\r', ' ').trim()
+    if (normalized.isEmpty()) return null
     val fontSizeSp = baseStyle.fontSize.value
     val titleStyle = baseStyle
-    fun measureSingleLine(candidate: String) = textMeasurer.measure(
-        text = candidate,
-        style = titleStyle,
-        overflow = TextOverflow.Clip,
-        softWrap = false,
-        maxLines = 1,
-        constraints = Constraints()
-    )
 
-    val fullLayout = measureSingleLine(singleLineText)
+    fun measureCandidate(candidate: String): TextLayoutResult = if (maxLines == 1) {
+        textMeasurer.measure(
+            text = candidate,
+            style = titleStyle,
+            overflow = TextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+            constraints = Constraints()
+        )
+    } else {
+        textMeasurer.measure(
+            text = candidate,
+            style = titleStyle,
+            overflow = TextOverflow.Clip,
+            softWrap = true,
+            maxLines = maxLines,
+            constraints = Constraints(maxWidth = availableWidthPx)
+        )
+    }
+
+    fun fits(result: TextLayoutResult): Boolean = if (maxLines == 1) {
+        result.size.width <= availableWidthPx
+    } else {
+        !result.hasVisualOverflow &&
+            result.lineCount <= maxLines &&
+            result.size.width <= availableWidthPx
+    }
+
+    val fullLayout = measureCandidate(normalized)
     val displayText: String
     val layout: TextLayoutResult
-    if (fullLayout.size.width <= availableWidthPx) {
-        displayText = singleLineText
+    if (fits(fullLayout)) {
+        displayText = normalized
         layout = fullLayout
     } else {
         val iterator = BreakIterator.getCharacterInstance(Locale.ROOT)
-        iterator.setText(singleLineText)
+        iterator.setText(normalized)
         val boundaries = mutableListOf(0)
         var boundary = iterator.first()
         while (boundary != BreakIterator.DONE) {
@@ -60,9 +85,9 @@ internal fun measureTimelineTitleText(
         var bestLayout: TextLayoutResult? = null
         while (low <= high) {
             val middle = (low + high) ushr 1
-            val candidate = singleLineText.substring(0, boundaries[middle]) + ELLIPSIS
-            val candidateLayout = measureSingleLine(candidate)
-            if (candidateLayout.size.width <= availableWidthPx) {
+            val candidate = normalized.substring(0, boundaries[middle]) + ELLIPSIS
+            val candidateLayout = measureCandidate(candidate)
+            if (fits(candidateLayout)) {
                 bestText = candidate
                 bestLayout = candidateLayout
                 low = middle + 1
@@ -74,7 +99,10 @@ internal fun measureTimelineTitleText(
         layout = bestLayout ?: return null
     }
 
-    val drawWidthPx = layout.size.width
+    val tightLineWidth = (0 until layout.lineCount)
+        .maxOfOrNull { line -> ceil(layout.getLineRight(line) - layout.getLineLeft(line)).toInt() }
+        ?: layout.size.width
+    val drawWidthPx = minOf(availableWidthPx, maxOf(tightLineWidth, 1))
     if (drawWidthPx <= 0 || layout.size.height <= 0) return null
     return TimelineTitleTextMeasurement(layout, drawWidthPx, fontSizeSp, displayText)
 }

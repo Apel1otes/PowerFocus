@@ -1,9 +1,15 @@
 package dev.powerfulcalendar.ui.v2
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.powerfulcalendar.core.PowerStore
 import dev.powerfulcalendar.core.RecurrenceEngine
 import dev.powerfulcalendar.core.TemporalKind
@@ -337,5 +343,74 @@ class TimelineFiveOverlapAndCourseColumnTest {
             "Short event title must be placed outside (above) the box rather than stretching it",
             shortTitleNode.bottom <= shortGeo.top + 1f
         )
+    }
+
+    @Test
+    fun eventTitlesDisplayAtLeastEightChineseCharactersWithUpToTwoLines() {
+        val longChinese = "数据库系统原理课程设计汇报讨论"
+        val alarmTitle = "操作系统期末复习打卡提醒清单"
+        var activityMeasurement: TimelineTitleTextMeasurement? = null
+        var alarmMeasurement: TimelineTitleTextMeasurement? = null
+
+        ui.setContent {
+            val density = LocalDensity.current
+            val measurer = rememberTextMeasurer()
+            // 100.dp minimum lane width minus 6.dp horizontal padding = 94.dp
+            val availablePx = with(density) { 94.dp.roundToPx() }
+            val style = TextStyle(fontSize = 12.5.sp, lineHeight = 15.sp)
+            val m1 = measureTimelineTitleText(measurer, longChinese, style, availablePx, maxLines = 2)
+            val m2 = measureTimelineTitleText(measurer, "09:00 · $alarmTitle", style, availablePx, maxLines = 2)
+            SideEffect {
+                activityMeasurement = m1
+                alarmMeasurement = m2
+            }
+        }
+        ui.waitForIdle()
+
+        ui.runOnIdle {
+            val act = requireNotNull(activityMeasurement)
+            assertTrue("Should wrap up to 2 lines (actual=${act.layout.lineCount})", act.layout.lineCount in 1..2)
+            val actCjkCount = act.displayText.count { it in '\u4E00'..'\u9FFF' }
+            assertTrue(
+                "Activity title must show at least 8 Chinese characters (got $actCjkCount: '${act.displayText}')",
+                actCjkCount >= 8
+            )
+
+            val alm = requireNotNull(alarmMeasurement)
+            assertTrue("Alarm title should wrap up to 2 lines (actual=${alm.layout.lineCount})", alm.layout.lineCount in 1..2)
+            val almCjkCount = alm.displayText.count { it in '\u4E00'..'\u9FFF' }
+            assertTrue(
+                "Alarm title must show at least 8 Chinese characters after clock prefix (got $almCjkCount: '${alm.displayText}')",
+                almCjkCount >= 8
+            )
+        }
+    }
+
+    @Test
+    fun tallActivityDisplaysTitleDirectlyInsideItsBorderedCard() {
+        val tall = activity(950L, 10, 0, 12, 0, "计算机体系结构实验小组讨论")
+        ui.setContent {
+            PowerCalTheme {
+                TimelineScreen(
+                    records = listOf(tall),
+                    camera = TimelineCoordinate.Camera(noon, 12.0),
+                    nowMillis = noon,
+                    zone = zone,
+                    pendingCount = 0,
+                    aiLocked = false,
+                    onCameraChange = {},
+                    onOpenEvent = {},
+                    onMoveEvent = { _, _ -> },
+                    onCreate = { _, _ -> },
+                    onToday = {},
+                    onOpenDeck = {},
+                    onOpenTools = {}
+                )
+            }
+        }
+        val key = "${tall.eventSeq}:${RecurrenceEngine.keyFor(Instant.ofEpochMilli(tall.startMillis!!).atZone(zone).toLocalDateTime())}"
+        val insideTag = "timeline-inside-title-${tall.eventSeq}-${key.hashCode().toUInt().toString(16)}"
+        ui.onNodeWithTag(insideTag, useUnmergedTree = true).assertExists()
+        ui.onNodeWithText("计算机体系结构实验小组讨论", useUnmergedTree = true).assertIsDisplayed()
     }
 }
