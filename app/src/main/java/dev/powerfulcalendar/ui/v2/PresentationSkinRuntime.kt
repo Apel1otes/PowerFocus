@@ -291,7 +291,7 @@ internal fun ToolsPage(
 }
 
 internal enum class VisualTab(val title: String) {
-    TIMELINE("时间轴"), MONTH("月历"), FOCUS("专注"), AI("AI 助手"), TOOLS("设置")
+    TIMELINE("时间轴"), MONTH("月历"), FOCUS("专注"), LEDGER("记账"), AI("AI 助手"), TOOLS("设置")
 }
 
 internal class NavigationVisualContext internal constructor(

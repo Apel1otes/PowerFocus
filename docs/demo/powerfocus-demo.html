@@ -1246,14 +1246,14 @@
     flex-shrink: 0;
   }
 
-  /* Bottom Navigation */
+  /* Bottom Navigation (6 crisp equal-width tabs, fits >= 360px cleanly) */
   .bottom-nav {
     flex-shrink: 0;
     background: var(--surface);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    padding: 4px 4px calc(6px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(6, 1fr);
+    padding: 4px 2px calc(6px + env(safe-area-inset-bottom));
     z-index: 6;
   }
   .nav-item {
@@ -1266,18 +1266,65 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 500;
     cursor: pointer;
     border-radius: 10px;
+    padding: 0 2px;
+    white-space: nowrap;
   }
   .nav-icon-pill {
-    width: 44px;
+    width: 38px;
     height: 26px;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  /* Bookkeeping (Ledger) */
+  .ledger-accounts-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .ledger-acc-chip {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    min-width: 96px;
+  }
+  .ledger-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .ledger-amt {
+    font-size: 14.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ledger-amt.income { color: var(--teal-text); }
+  .ledger-dock-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .ledger-dock-row.left-hand { flex-direction: row-reverse; }
+  .draft-banner {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber-text);
+    border-radius: var(--card-radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .nav-item.active {
     color: var(--primary-text);
@@ -1699,7 +1746,74 @@
             </div>
           </section>
 
-          <!-- ==================== 4. AI ASSISTANT ==================== -->
+          <!-- ==================== 4. BOOKKEEPING (LEDGER) ==================== -->
+          <section class="screen" id="screen-ledger" aria-label="记账">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">2026 年 12 月 · 记账</h1>
+                <div class="page-sub">多账户 · 预算报表 · 微信/支付宝 CSV 去重导入</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-compact" id="ledgerBudgetBtn">设预算</button>
+            </div>
+
+            <!-- Monthly Summary & Collapsible Category Report -->
+            <div class="surface-box" style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px;">
+                <div>
+                  <div style="font-size:12px; color:var(--text-muted);">本月净支出</div>
+                  <div style="font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15;" id="ledgerNetExpense">¥0.00</div>
+                </div>
+                <div style="text-align:right; font-size:12.5px; color:var(--text-muted);">
+                  <div>收入 <strong id="ledgerIncome" style="color:var(--teal-text);">¥0.00</strong></div>
+                  <div id="ledgerRefundLine" style="display:none;">已扣退款 <span id="ledgerRefund">¥0.00</span></div>
+                  <div>结余 <span id="ledgerBalance">¥0.00</span></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-bottom:4px;">
+                  <span id="ledgerBudgetLabel">月度预算 ¥2000.00</span>
+                  <strong id="ledgerBudgetPct">0%</strong>
+                </div>
+                <div class="progress-track" style="margin:0;"><div class="progress-fill" id="ledgerBudgetBar" style="width:0%;"></div></div>
+              </div>
+
+              <button type="button" class="btn btn-ghost btn-compact" id="ledgerReportToggle" style="justify-content:space-between; width:100%; padding:4px 2px;">
+                <span id="ledgerReportLabel">分类支出报表</span>
+                <span id="ledgerReportArrow">展开</span>
+              </button>
+              <div id="ledgerCategoryBreakdown" style="display:none; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <!-- Accounts Strip -->
+            <div class="ledger-accounts-row" id="ledgerAccountsRow"></div>
+
+            <!-- Pending Payment Drafts (Notification / OCR) -->
+            <div class="draft-banner" id="ledgerDraftBanner" style="display:none;"></div>
+
+            <!-- Latest CSV Import Batch (with Atomic Batch Rollback) -->
+            <div class="surface-box" id="ledgerBatchBanner" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px;"></div>
+
+            <!-- Transaction Feed -->
+            <div class="surface-box" style="display:flex; flex-direction:column;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border);">
+                <strong style="font-size:var(--fs-card);">本月流水</strong>
+                <span style="font-size:12px; color:var(--text-muted);" id="ledgerEntryCount">0 笔</span>
+              </div>
+              <div class="divider-list" id="ledgerEntryList"></div>
+            </div>
+
+            <!-- Thumb-Zone Quick-Record Dock -->
+            <div class="thumb-dock">
+              <div class="ledger-dock-row" id="ledgerDockRow">
+                <button type="button" class="btn btn-outline btn-compact" id="ledgerCsvBtn" style="flex:1;">导入 CSV</button>
+                <button type="button" class="btn btn-outline btn-compact" id="ledgerPasteDraftBtn" style="flex:1;">文本提取</button>
+                <button type="button" class="btn btn-primary" id="ledgerAddBtn" style="flex:1.3;">+ 记一笔</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 5. AI ASSISTANT ==================== -->
           <section class="screen screen-fixed" id="screen-ai" aria-label="AI 助手">
             <div class="page-header">
               <div>
@@ -1718,6 +1832,7 @@
             <div class="chat-footer">
               <div class="seg-group" style="align-items:center;">
                 <button type="button" class="seg-btn" id="quickSampleBtn">试填一条日程（本地示例）</button>
+                <button type="button" class="seg-btn" id="quickLedgerSampleBtn">试记一笔账（本地示例）</button>
               </div>
               <form class="chat-form" id="chatForm">
                 <input type="text" class="text-input" id="chatInput" placeholder="输入日程或问题…" aria-label="输入日程或问题" />
@@ -1852,6 +1967,12 @@
               <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
             </span>
             <span>专注</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="ledger">
+            <span class="nav-icon-pill">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01M2 10h20"/></svg>
+            </span>
+            <span>记账</span>
           </button>
           <button type="button" class="nav-item" data-tab="ai">
             <span class="nav-icon-pill">
@@ -2050,6 +2171,11 @@
           </div>
         </div>
 
+        <!-- 9. Bookkeeping Add / CSV / Paste Modal -->
+        <div class="overlay" id="overlay-ledger-modal" role="dialog" aria-modal="true" aria-labelledby="ledgerModalTitle">
+          <div class="sheet" id="ledgerModalSheet"></div>
+        </div>
+
       </div>
     </div>
 
@@ -2181,6 +2307,42 @@
       { id: 'c1', title: '英语精读', targetMin: 25, todayMin: 15, streak: 6, week: [1, 1, 1, 1, 1, 1, 0] },
       { id: 'c2', title: '每日算法题', targetMin: 30, todayMin: 20, streak: 4, week: [0, 1, 0, 1, 1, 1, 0] }
     ],
+
+    // Bookkeeping state (exact integer cents)
+    ledgerBudgetCents: 200000,
+    ledgerReportExpanded: false,
+    nextLedgerId: 204,
+    ledgerAccounts: [
+      { id: 'acc_wechat', name: '微信钱包', balanceCents: 128450 },
+      { id: 'acc_alipay', name: '支付宝', balanceCents: 64200 },
+      { id: 'acc_campus', name: '校园卡', balanceCents: 18650 },
+      { id: 'acc_bank', name: '储蓄卡', balanceCents: 520000 }
+    ],
+    ledgerEntries: [
+      {
+        id: 'le-201', type: 'EXPENSE', amountCents: 2450, category: '餐饮',
+        accountId: 'acc_wechat', merchant: '东区第一食堂', note: '午餐套餐',
+        timeLabel: '12/24 12:10', importBatchId: null, dedupHash: null, attachments: 0
+      },
+      {
+        id: 'le-202', type: 'EXPENSE', amountCents: 990, category: '餐饮',
+        accountId: 'acc_alipay', merchant: '瑞幸咖啡', note: '生椰拿铁',
+        timeLabel: '12/24 09:40', importBatchId: null, dedupHash: null, attachments: 1
+      },
+      {
+        id: 'le-203', type: 'INCOME', amountCents: 150000, category: '生活费',
+        accountId: 'acc_bank', merchant: '本月生活费', note: '',
+        timeLabel: '12/01 09:00', importBatchId: null, dedupHash: null, attachments: 0
+      }
+    ],
+    ledgerPaymentDrafts: [
+      {
+        id: 'pd-1', sourceApp: '微信支付（本地示例草稿）', type: 'EXPENSE',
+        amountCents: 1850, merchant: '校园打印店', suggestedCategory: '学习',
+        accountId: 'acc_wechat'
+      }
+    ],
+    ledgerBatches: [],
 
     // Active Focus timer (wall-clock based, subtracting paused durations)
     timer: {
@@ -2454,6 +2616,7 @@
     state.handedness = hand;
     const isLeft = hand === 'left';
     $('nextUpBar').classList.toggle('left-hand', isLeft);
+    if ($('ledgerDockRow')) $('ledgerDockRow').classList.toggle('left-hand', isLeft);
     const group = $('settingsHandGroup');
     if (group) {
       group.querySelectorAll('[data-hand]').forEach(btn => {
@@ -2488,6 +2651,7 @@
     if (tab === 'timeline') requestAnimationFrame(renderTimeline);
     if (tab === 'month') renderCalendar();
     if (tab === 'focus') renderFocusAll();
+    if (tab === 'ledger') renderLedger();
   }
 
   function setPreferredMinutes(mins) {
@@ -3417,6 +3581,503 @@
     renderCheckIns();
   }
 
+  // ==================== 4B. BOOKKEEPING (CLEAN-ROOM LOCAL LEDGER) ====================
+  const EXPENSE_CATS = ['餐饮', '交通', '学习', '日用', '娱乐', '服饰', '医疗', '其他'];
+  const INCOME_CATS = ['生活费', '奖学金', '兼职', '工资', '红包', '退款', '其他'];
+
+  function fmtYuan(cents, showSign = false) {
+    const sign = cents < 0 ? '-' : (showSign && cents > 0 ? '+' : '');
+    const abs = Math.abs(Math.round(cents));
+    return `${sign}¥${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+  }
+
+  function parseYuanCents(raw) {
+    const clean = String(raw || '').replace(/[¥￥,元\s]/g, '');
+    if (!clean || !/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+    const cents = Math.round(parseFloat(clean) * 100);
+    return cents > 0 ? cents : null;
+  }
+
+  function autoCategorizeLedger(text, type = 'EXPENSE') {
+    if (type === 'REFUND') return '退款';
+    if (type === 'INCOME') return text.includes('奖学') ? '奖学金' : text.includes('红包') ? '红包' : '生活费';
+    const rules = [
+      ['餐饮', ['食堂', '餐厅', '外卖', '咖啡', '奶茶', '瑞幸', '早饭', '午饭', '晚饭', '水果', '超市', '面包']],
+      ['交通', ['地铁', '公交', '滴滴', '打车', '铁路', '单车']],
+      ['学习', ['打印', '书店', '教材', '文具', '课程', '论文']],
+      ['日用', ['淘宝', '京东', '拼多多', '快递', '日用', '话费', '水电']],
+      ['娱乐', ['电影', '游戏', '会员', '音乐', '视频']]
+    ];
+    for (const [cat, kws] of rules) {
+      if (kws.some(k => text.includes(k))) return cat;
+    }
+    return '其他';
+  }
+
+  function applyAccountDelta(accountId, type, amountCents, reverse = false) {
+    const acc = state.ledgerAccounts.find(a => a.id === accountId);
+    if (!acc) return;
+    let delta = type === 'EXPENSE' ? -amountCents : (type === 'INCOME' || type === 'REFUND' ? amountCents : 0);
+    if (reverse) delta = -delta;
+    acc.balanceCents += delta;
+  }
+
+  function addLedgerEntry(entry) {
+    state.ledgerEntries.unshift(entry);
+    applyAccountDelta(entry.accountId, entry.type, entry.amountCents, false);
+    renderLedger();
+  }
+
+  function removeLedgerEntry(entryId) {
+    const idx = state.ledgerEntries.findIndex(e => e.id === entryId);
+    if (idx < 0) return null;
+    const [removed] = state.ledgerEntries.splice(idx, 1);
+    applyAccountDelta(removed.accountId, removed.type, removed.amountCents, true);
+    renderLedger();
+    return removed;
+  }
+
+  function renderLedger() {
+    let expense = 0, income = 0, refund = 0;
+    const catMap = new Map();
+    state.ledgerEntries.forEach(e => {
+      if (e.type === 'EXPENSE') {
+        expense += e.amountCents;
+        const prev = catMap.get(e.category) || { cents: 0, count: 0 };
+        catMap.set(e.category, { cents: prev.cents + e.amountCents, count: prev.count + 1 });
+      } else if (e.type === 'INCOME') income += e.amountCents;
+      else if (e.type === 'REFUND') refund += e.amountCents;
+    });
+    const netExpense = Math.max(0, expense - refund);
+    const balance = income - netExpense;
+    const ratio = state.ledgerBudgetCents > 0 ? netExpense / state.ledgerBudgetCents : 0;
+
+    $('ledgerNetExpense').textContent = fmtYuan(netExpense);
+    $('ledgerIncome').textContent = fmtYuan(income);
+    $('ledgerBalance').textContent = fmtYuan(balance, true);
+    $('ledgerRefundLine').style.display = refund > 0 ? 'block' : 'none';
+    $('ledgerRefund').textContent = fmtYuan(refund);
+    $('ledgerBudgetLabel').textContent = `月度预算 ${fmtYuan(state.ledgerBudgetCents)}`;
+    $('ledgerBudgetPct').textContent = `${Math.round(ratio * 100)}%`;
+    const bar = $('ledgerBudgetBar');
+    bar.style.width = `${Math.min(100, Math.round(ratio * 100))}%`;
+    bar.style.background = ratio > 1 ? 'var(--danger)' : ratio >= 0.8 ? 'var(--amber-line)' : 'var(--primary)';
+
+    const cats = Array.from(catMap.entries()).sort((a, b) => b[1].cents - a[1].cents);
+    $('ledgerReportLabel').textContent = `分类支出报表（${cats.length} 类）`;
+    $('ledgerReportArrow').textContent = state.ledgerReportExpanded ? '收起' : '展开';
+    const breakdown = $('ledgerCategoryBreakdown');
+    breakdown.style.display = state.ledgerReportExpanded ? 'flex' : 'none';
+    breakdown.replaceChildren();
+    cats.forEach(([cat, info]) => {
+      const pct = expense > 0 ? Math.round((info.cents / expense) * 100) : 0;
+      const item = el('div', { style: 'display:flex; flex-direction:column; gap:3px;' });
+      const top = el('div', { style: 'display:flex; justify-content:space-between; font-size:12.5px;' });
+      top.appendChild(el('span', {}, `${cat}（${info.count} 笔）`));
+      top.appendChild(el('strong', { style: 'font-variant-numeric:tabular-nums;' }, `${fmtYuan(info.cents)} · ${pct}%`));
+      const track = el('div', { class: 'progress-track', style: 'margin:0; height:5px;' });
+      track.appendChild(el('div', { class: 'progress-fill', style: `width:${pct}%;` }));
+      item.appendChild(top);
+      item.appendChild(track);
+      breakdown.appendChild(item);
+    });
+
+    // Accounts
+    const accRow = $('ledgerAccountsRow');
+    accRow.replaceChildren();
+    state.ledgerAccounts.forEach(a => {
+      const chip = el('div', { class: 'ledger-acc-chip' });
+      chip.appendChild(el('div', { style: 'font-size:11.5px; color:var(--text-muted);' }, a.name));
+      chip.appendChild(el('div', { style: 'font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px;' }, fmtYuan(a.balanceCents)));
+      accRow.appendChild(chip);
+    });
+
+    // Pending Payment Drafts
+    const drBanner = $('ledgerDraftBanner');
+    drBanner.replaceChildren();
+    if (state.ledgerPaymentDrafts.length > 0) {
+      drBanner.style.display = 'flex';
+      drBanner.appendChild(el('strong', { style: 'font-size:13px;' }, `待确认支付草稿（${state.ledgerPaymentDrafts.length}）`));
+      state.ledgerPaymentDrafts.forEach(dr => {
+        const row = el('div', { style: 'display:flex; align-items:center; gap:8px;' });
+        const info = el('div', { style: 'flex:1; min-width:0;' });
+        info.appendChild(el('div', { style: 'font-size:13.5px; font-weight:600;' }, `${dr.merchant} · ${dr.suggestedCategory}`));
+        info.appendChild(el('div', { style: 'font-size:12px; opacity:0.9;' }, `${dr.sourceApp} · ${fmtYuan(dr.amountCents)}`));
+        const okBtn = el('button', { type: 'button', class: 'btn btn-primary btn-compact' }, '入账');
+        okBtn.addEventListener('click', () => {
+          state.ledgerPaymentDrafts = state.ledgerPaymentDrafts.filter(x => x.id !== dr.id);
+          const created = {
+            id: `le-${state.nextLedgerId++}`,
+            type: dr.type, amountCents: dr.amountCents, category: dr.suggestedCategory,
+            accountId: dr.accountId, merchant: dr.merchant, note: `来自 ${dr.sourceApp}`,
+            timeLabel: '12/24 刚刚', importBatchId: null, dedupHash: null, attachments: 0
+          };
+          addLedgerEntry(created);
+          showSnack(`已入账 ${created.merchant} ${fmtYuan(created.amountCents)}`, [{
+            label: '撤销',
+            onClick: () => {
+              removeLedgerEntry(created.id);
+              state.ledgerPaymentDrafts.unshift(dr);
+              renderLedger();
+            }
+          }]);
+        });
+        const ignBtn = el('button', { type: 'button', class: 'btn btn-ghost btn-compact' }, '忽略');
+        ignBtn.addEventListener('click', () => {
+          state.ledgerPaymentDrafts = state.ledgerPaymentDrafts.filter(x => x.id !== dr.id);
+          renderLedger();
+        });
+        row.appendChild(info);
+        row.appendChild(okBtn);
+        row.appendChild(ignBtn);
+        drBanner.appendChild(row);
+      });
+    } else {
+      drBanner.style.display = 'none';
+    }
+
+    // Recent active CSV import batch with atomic rollback
+    const batchBanner = $('ledgerBatchBanner');
+    batchBanner.replaceChildren();
+    const activeBatch = state.ledgerBatches.find(b => !b.rolledBack && b.imported > 0);
+    if (activeBatch) {
+      batchBanner.style.display = 'flex';
+      const info = el('div', { style: 'flex:1; min-width:0;' });
+      info.appendChild(el('div', { style: 'font-size:13px; font-weight:600;' }, `最近导入：${activeBatch.source}`));
+      info.appendChild(el('div', { style: 'font-size:12px; color:var(--text-muted);' }, `导入 ${activeBatch.imported} 笔 · 去重跳过 ${activeBatch.skipped} 笔`));
+      const rbBtn = el('button', { type: 'button', class: 'btn btn-danger-text btn-compact' }, '批次撤销');
+      rbBtn.addEventListener('click', () => {
+        const targets = state.ledgerEntries.filter(e => e.importBatchId === activeBatch.batchId);
+        targets.forEach(t => applyAccountDelta(t.accountId, t.type, t.amountCents, true));
+        state.ledgerEntries = state.ledgerEntries.filter(e => e.importBatchId !== activeBatch.batchId);
+        activeBatch.rolledBack = true;
+        renderLedger();
+        showSnack(`已整批撤销 ${activeBatch.source}（移除 ${targets.length} 笔并恢复账户余额）`);
+      });
+      batchBanner.appendChild(info);
+      batchBanner.appendChild(rbBtn);
+    } else {
+      batchBanner.style.display = 'none';
+    }
+
+    // Entries Feed
+    $('ledgerEntryCount').textContent = `${state.ledgerEntries.length} 笔`;
+    const list = $('ledgerEntryList');
+    list.replaceChildren();
+    if (state.ledgerEntries.length === 0) {
+      list.appendChild(el('div', { style: 'padding:20px 0; text-align:center; color:var(--text-muted); font-size:13px;' }, '本月暂无流水，点击下方「+ 记一笔」或导入 CSV 账单'));
+      return;
+    }
+    const accNameById = Object.fromEntries(state.ledgerAccounts.map(a => [a.id, a.name]));
+    state.ledgerEntries.forEach(e => {
+      const row = el('div', { class: 'ledger-row' });
+      const info = el('div', { style: 'flex:1; min-width:0;' });
+      const titleLine = el('div', { style: 'font-size:14.5px; font-weight:600; word-break:break-word;' }, e.merchant || e.category);
+      const subParts = [e.category, accNameById[e.accountId] || e.accountId, e.timeLabel];
+      if (e.note) subParts.push(e.note);
+      if (e.attachments > 0) subParts.push(`附件 ${e.attachments}`);
+      info.appendChild(titleLine);
+      info.appendChild(el('div', { style: 'font-size:12px; color:var(--text-muted);' }, subParts.join(' · ')));
+
+      const amtText = e.type === 'EXPENSE' ? `-${fmtYuan(e.amountCents)}`
+        : e.type === 'REFUND' ? `+${fmtYuan(e.amountCents)} 退`
+        : `+${fmtYuan(e.amountCents)}`;
+      const amtEl = el('span', { class: `ledger-amt ${e.type !== 'EXPENSE' ? 'income' : ''}` }, amtText);
+
+      const delBtn = el('button', { type: 'button', class: 'icon-btn', 'aria-label': `删除 ${e.merchant || e.category}` });
+      delBtn.innerHTML = '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+      delBtn.addEventListener('click', () => {
+        const snapshot = removeLedgerEntry(e.id);
+        if (snapshot) {
+          showSnack(`已删除「${snapshot.merchant || snapshot.category}」`, [{
+            label: '撤销',
+            onClick: () => addLedgerEntry(snapshot)
+          }]);
+        }
+      });
+
+      row.appendChild(info);
+      row.appendChild(amtEl);
+      row.appendChild(delBtn);
+      list.appendChild(row);
+    });
+  }
+
+  function importLedgerCsvText(csvText, fallbackSource = '微信账单') {
+    const lines = csvText.replace(/\r\n/g, '\n').split('\n');
+    const source = csvText.includes('支付宝') ? '支付宝账单' : fallbackSource;
+    const accountId = source.includes('支付宝') ? 'acc_alipay' : 'acc_wechat';
+    const headerIdx = lines.findIndex(l => l.includes('交易时间') && (l.includes('金额') || l.includes('收/支')));
+    if (headerIdx < 0) {
+      showSnack('未识别到微信/支付宝 CSV 表头（需含“交易时间”和“金额”列）');
+      return;
+    }
+    const headers = lines[headerIdx].split(',').map(s => s.replace(/^"|"$/g, '').trim());
+    const tIdx = headers.findIndex(h => h.includes('交易时间'));
+    const dIdx = headers.findIndex(h => h.includes('收/支') || h === '收支');
+    const aIdx = headers.findIndex(h => h.includes('金额'));
+    const mIdx = headers.findIndex(h => h.includes('交易对方') || h.includes('商户'));
+    const iIdx = headers.findIndex(h => h.includes('商品') || h.includes('说明'));
+    const sIdx = headers.findIndex(h => h.includes('状态'));
+
+    const existingHashes = new Set(state.ledgerEntries.map(e => e.dedupHash).filter(Boolean));
+    const batchId = `batch-${Date.now()}`;
+    let imported = 0, skipped = 0;
+
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const cols = line.split(',').map(s => s.replace(/^"|"$/g, '').trim());
+      const cents = parseYuanCents(cols[aIdx]);
+      const timeRaw = cols[tIdx] || '';
+      if (!cents || !timeRaw) continue;
+      const status = cols[sIdx] || '';
+      const dir = cols[dIdx] || '';
+      const merchant = cols[mIdx] || '未知商户';
+      const item = cols[iIdx] === '/' ? '' : (cols[iIdx] || '');
+      const type = (status.includes('退款') || item.includes('退款')) ? 'REFUND'
+        : dir.includes('收入') ? 'INCOME' : 'EXPENSE';
+      const hash = `${source}|${timeRaw.slice(0, 16)}|${type}|${cents}|${merchant}`;
+      if (existingHashes.has(hash)) { skipped++; continue; }
+      existingHashes.add(hash);
+      const entry = {
+        id: `le-${state.nextLedgerId++}`,
+        type, amountCents: cents, category: autoCategorizeLedger(`${merchant} ${item}`, type),
+        accountId, merchant, note: item, timeLabel: timeRaw.slice(5, 16).replace('-', '/'),
+        importBatchId: batchId, dedupHash: hash, attachments: 0
+      };
+      state.ledgerEntries.unshift(entry);
+      applyAccountDelta(accountId, type, cents, false);
+      imported++;
+    }
+    state.ledgerBatches.unshift({ batchId, source, imported, skipped, rolledBack: false });
+    renderLedger();
+    showSnack(`${source}导入 ${imported} 笔（自动去重跳过 ${skipped} 笔）`);
+  }
+
+  function openLedgerAddModal(triggerEl = null) {
+    const sheet = $('ledgerModalSheet');
+    sheet.replaceChildren();
+    const head = el('div', { class: 'sheet-head' });
+    head.appendChild(el('h2', { id: 'ledgerModalTitle' }, '记一笔'));
+    const closeBtn = el('button', { type: 'button', class: 'icon-btn', 'aria-label': '关闭' });
+    closeBtn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    closeBtn.addEventListener('click', () => closeDialog('overlay-ledger-modal'));
+    head.appendChild(closeBtn);
+    sheet.appendChild(head);
+
+    let type = 'EXPENSE', category = '餐饮', accountId = 'acc_wechat', attachments = 0;
+    const form = el('form', { class: 'sheet-scroll' });
+
+    const typeGroup = el('div', { class: 'seg-group', style: 'margin-bottom:12px;' });
+    const catGroup = el('div', { class: 'seg-group', style: 'margin-bottom:12px;' });
+
+    function renderCats() {
+      catGroup.replaceChildren();
+      const list = type === 'EXPENSE' ? EXPENSE_CATS : INCOME_CATS;
+      if (!list.includes(category)) category = type === 'REFUND' ? '退款' : list[0];
+      list.forEach(c => {
+        const b = el('button', { type: 'button', class: `seg-btn ${category === c ? 'active' : ''}` }, c);
+        b.addEventListener('click', () => { category = c; renderCats(); });
+        catGroup.appendChild(b);
+      });
+    }
+
+    [['EXPENSE', '支出'], ['INCOME', '收入'], ['REFUND', '退款']].forEach(([val, lbl]) => {
+      const b = el('button', { type: 'button', class: `seg-btn ${type === val ? 'active' : ''}`, style: 'flex:1;' }, lbl);
+      b.addEventListener('click', () => {
+        type = val;
+        typeGroup.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderCats();
+      });
+      typeGroup.appendChild(b);
+    });
+    form.appendChild(typeGroup);
+
+    const amtField = el('div', { class: 'form-field' });
+    amtField.appendChild(el('label', { for: 'lgAmount' }, '金额（元）'));
+    const amtInput = el('input', { id: 'lgAmount', type: 'text', class: 'text-input', placeholder: '例如 18.50' });
+    amtField.appendChild(amtInput);
+    form.appendChild(amtField);
+
+    form.appendChild(el('div', { style: 'font-size:12.5px; font-weight:600; color:var(--text-muted); margin-bottom:6px;' }, '分类'));
+    renderCats();
+    form.appendChild(catGroup);
+
+    const accField = el('div', { class: 'form-field' });
+    accField.appendChild(el('label', { for: 'lgAccount' }, '账户'));
+    const accSelect = el('select', { id: 'lgAccount', class: 'text-input' });
+    state.ledgerAccounts.forEach(a => {
+      const opt = el('option', { value: a.id }, `${a.name}（${fmtYuan(a.balanceCents)}）`);
+      if (a.id === accountId) opt.selected = true;
+      accSelect.appendChild(opt);
+    });
+    accField.appendChild(accSelect);
+    form.appendChild(accField);
+
+    const merField = el('div', { class: 'form-field' });
+    merField.appendChild(el('label', { for: 'lgMerchant' }, '商户 / 摘要'));
+    const merInput = el('input', { id: 'lgMerchant', type: 'text', class: 'text-input', placeholder: '例如：东区食堂 / 买教材' });
+    merField.appendChild(merInput);
+    form.appendChild(merField);
+
+    const attBtn = el('button', { type: 'button', class: 'btn btn-outline btn-compact', style: 'margin-bottom:8px;' }, '模拟附加票据照片（0/9）');
+    attBtn.addEventListener('click', () => {
+      if (attachments < 9) { attachments++; attBtn.textContent = `模拟附加票据照片（${attachments}/9）`; }
+    });
+    form.appendChild(attBtn);
+
+    const err = el('div', { style: 'color:var(--danger); font-size:12.5px; min-height:18px;' });
+    form.appendChild(err);
+
+    const footer = el('div', { class: 'sheet-footer' });
+    const row = el('div', { style: 'display:flex; gap:8px;' });
+    const cancel = el('button', { type: 'button', class: 'btn btn-outline', style: 'flex:1;' }, '取消');
+    cancel.addEventListener('click', () => closeDialog('overlay-ledger-modal'));
+    const save = el('button', { type: 'submit', class: 'btn btn-primary', style: 'flex:1.4;' }, '保存流水');
+    row.appendChild(cancel);
+    row.appendChild(save);
+    footer.appendChild(row);
+    form.appendChild(footer);
+
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const cents = parseYuanCents(amtInput.value);
+      if (!cents) { err.textContent = '请输入大于 0 的有效金额（最多两位小数）'; amtInput.focus(); return; }
+      const entry = {
+        id: `le-${state.nextLedgerId++}`,
+        type, amountCents: cents, category, accountId: accSelect.value,
+        merchant: merInput.value.trim() || category, note: '',
+        timeLabel: '12/24 刚刚', importBatchId: null, dedupHash: null, attachments
+      };
+      addLedgerEntry(entry);
+      closeDialog('overlay-ledger-modal');
+      showSnack(`已记录 ${entry.merchant} ${fmtYuan(cents)}`, [{
+        label: '撤销', onClick: () => removeLedgerEntry(entry.id)
+      }]);
+    });
+
+    sheet.appendChild(form);
+    openDialog('overlay-ledger-modal', triggerEl);
+  }
+
+  function openLedgerCsvModal(triggerEl = null) {
+    const sheet = $('ledgerModalSheet');
+    sheet.replaceChildren();
+    const head = el('div', { class: 'sheet-head' });
+    head.appendChild(el('h2', { id: 'ledgerModalTitle' }, '导入微信 / 支付宝 CSV 账单'));
+    const closeBtn = el('button', { type: 'button', class: 'icon-btn', 'aria-label': '关闭' });
+    closeBtn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    closeBtn.addEventListener('click', () => closeDialog('overlay-ledger-modal'));
+    head.appendChild(closeBtn);
+    sheet.appendChild(head);
+
+    const body = el('div', { class: 'sheet-scroll', style: 'display:flex; flex-direction:column; gap:10px;' });
+    body.appendChild(el('p', { style: 'margin:0; font-size:13px; color:var(--text-muted);' }, '完全在本地解析，支持自动去重、退款抵扣与整批撤销。你可以直接选择本地 CSV 文件，或一键试用示例微信账单。'));
+
+    const sampleBtn = el('button', { type: 'button', class: 'btn btn-primary', style: 'width:100%;' }, '导入示例微信账单（3 笔含退款 · 可重复点测去重）');
+    sampleBtn.addEventListener('click', () => {
+      const sampleCsv = [
+        '微信支付账单明细',
+        '交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态',
+        '2026-12-24 13:05:00,商户消费,上海地铁,乘车,支出,¥4.00,零钱,支付成功',
+        '2026-12-24 14:30:00,商户消费,美团外卖,下午茶,支出,¥22.00,零钱,支付成功',
+        '2026-12-24 15:10:00,退款,美团外卖,原路退款,收入,¥22.00,零钱,已全额退款'
+      ].join('\n');
+      closeDialog('overlay-ledger-modal');
+      importLedgerCsvText(sampleCsv, '微信账单');
+    });
+    body.appendChild(sampleBtn);
+
+    const fileInput = el('input', { type: 'file', accept: '.csv,text/csv', class: 'text-input' });
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        closeDialog('overlay-ledger-modal');
+        importLedgerCsvText(String(reader.result || ''), file.name);
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+    body.appendChild(el('div', { style: 'font-size:12.5px; color:var(--text-muted);' }, '或选择本地 CSV 文件：'));
+    body.appendChild(fileInput);
+    sheet.appendChild(body);
+    openDialog('overlay-ledger-modal', triggerEl);
+  }
+
+  function openLedgerPasteDraftModal(triggerEl = null) {
+    const sheet = $('ledgerModalSheet');
+    sheet.replaceChildren();
+    const head = el('div', { class: 'sheet-head' });
+    head.appendChild(el('h2', { id: 'ledgerModalTitle' }, '粘贴支付通知文本提取草稿'));
+    const closeBtn = el('button', { type: 'button', class: 'icon-btn', 'aria-label': '关闭' });
+    closeBtn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    closeBtn.addEventListener('click', () => closeDialog('overlay-ledger-modal'));
+    head.appendChild(closeBtn);
+    sheet.appendChild(head);
+
+    const form = el('form', { class: 'sheet-scroll' });
+    const f = el('div', { class: 'form-field' });
+    f.appendChild(el('label', { for: 'lgRawDraft' }, '支付通知或校园卡文字'));
+    const inp = el('input', { id: 'lgRawDraft', type: 'text', class: 'text-input', value: '微信支付付款 ¥16.80 商户：西区面包房' });
+    f.appendChild(inp);
+    form.appendChild(f);
+    const btn = el('button', { type: 'submit', class: 'btn btn-primary', style: 'width:100%;' }, '生成待确认草稿');
+    form.appendChild(btn);
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const raw = inp.value.trim();
+      const m = raw.match(/(?:[¥￥]|付款|支付|消费|支出|退款)\s*(\d+(?:\.\d{1,2})?)/) || raw.match(/(\d+(?:\.\d{1,2})?)\s*元/);
+      const cents = m ? parseYuanCents(m[1]) : null;
+      if (!cents) { showSnack('未识别到金额，请包含数字金额'); return; }
+      const merMatch = raw.match(/(?:商户|在|向)[：:\s]*([^，,。¥￥0-9]{2,18})/);
+      const merchant = merMatch ? merMatch[1].trim() : '消费提取';
+      const type = raw.includes('退款') ? 'REFUND' : raw.includes('收款') ? 'INCOME' : 'EXPENSE';
+      const accountId = raw.includes('支付宝') ? 'acc_alipay' : raw.includes('校园卡') ? 'acc_campus' : 'acc_wechat';
+      state.ledgerPaymentDrafts.unshift({
+        id: `pd-${Date.now()}`, sourceApp: '文本提取', type, amountCents: cents,
+        merchant, suggestedCategory: autoCategorizeLedger(`${merchant} ${raw}`, type), accountId
+      });
+      closeDialog('overlay-ledger-modal');
+      renderLedger();
+      showSnack(`已生成支付草稿：${merchant} ${fmtYuan(cents)}`);
+    });
+    sheet.appendChild(form);
+    openDialog('overlay-ledger-modal', triggerEl);
+  }
+
+  function openLedgerBudgetModal(triggerEl = null) {
+    const sheet = $('ledgerModalSheet');
+    sheet.replaceChildren();
+    const head = el('div', { class: 'sheet-head' });
+    head.appendChild(el('h2', { id: 'ledgerModalTitle' }, '调整 12 月预算'));
+    const closeBtn = el('button', { type: 'button', class: 'icon-btn', 'aria-label': '关闭' });
+    closeBtn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    closeBtn.addEventListener('click', () => closeDialog('overlay-ledger-modal'));
+    head.appendChild(closeBtn);
+    sheet.appendChild(head);
+    const form = el('form', { class: 'sheet-scroll' });
+    const f = el('div', { class: 'form-field' });
+    f.appendChild(el('label', { for: 'lgBudgetInput' }, '预算金额（元）'));
+    const inp = el('input', { id: 'lgBudgetInput', type: 'text', class: 'text-input', value: String(Math.round(state.ledgerBudgetCents / 100)) });
+    f.appendChild(inp);
+    form.appendChild(f);
+    form.appendChild(el('button', { type: 'submit', class: 'btn btn-primary', style: 'width:100%;' }, '保存预算'));
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const cents = parseYuanCents(inp.value);
+      if (!cents) return;
+      state.ledgerBudgetCents = cents;
+      closeDialog('overlay-ledger-modal');
+      renderLedger();
+      showSnack(`本月预算已设为 ${fmtYuan(cents)}`);
+    });
+    sheet.appendChild(form);
+    openDialog('overlay-ledger-modal', triggerEl);
+  }
+
   // ==================== 4. AI ASSISTANT & SELECTIVE DRAFT REVIEW ====================
   function parseLocalDraftFromText(text) {
     const clean = text.trim();
@@ -3487,6 +4148,20 @@
     };
   }
 
+  function parseLedgerProposalFromAi(text) {
+    if (!/(花了|消费|支付|买了|花了|元|¥|￥|记一笔|记账|午饭|晚饭|咖啡|奶茶|打车)/.test(text)) return null;
+    const m = text.match(/(?:[¥￥]|花了|消费|支付|用了)\s*(\d+(?:\.\d{1,2})?)/) || text.match(/(\d+(?:\.\d{1,2})?)\s*元/);
+    const cents = m ? parseYuanCents(m[1]) : null;
+    if (!cents) return null;
+    const accountId = text.includes('支付宝') ? 'acc_alipay' : text.includes('校园卡') ? 'acc_campus' : 'acc_wechat';
+    const type = text.includes('退款') ? 'REFUND' : (text.includes('收入') || text.includes('发了') || text.includes('收款')) ? 'INCOME' : 'EXPENSE';
+    const merchant = text.replace(/今天|刚才|微信支付|微信|支付宝|校园卡|花了|消费|支付|用了|\d+(?:\.\d{1,2})?\s*元?|[¥￥，,。]/g, ' ').trim().slice(0, 18) || '日常消费';
+    return {
+      type, amountCents: cents, accountId, merchant,
+      category: autoCategorizeLedger(`${merchant} ${text}`, type)
+    };
+  }
+
   function sendAiMessage(rawText) {
     const text = rawText.trim();
     if (!text) return;
@@ -3503,6 +4178,47 @@
     aiBubble.appendChild(bodyText);
     list.appendChild(aiBubble);
     list.scrollTop = list.scrollHeight;
+
+    const ledgerProp = parseLedgerProposalFromAi(text);
+    if (ledgerProp) {
+      const accName = state.ledgerAccounts.find(a => a.id === ledgerProp.accountId)?.name || '微信钱包';
+      const preview = `${ledgerProp.merchant} · ${ledgerProp.category}\n${fmtYuan(ledgerProp.amountCents)} · ${accName}`;
+      let cur = 0;
+      const sid = setInterval(() => {
+        cur += 3;
+        bodyText.textContent = preview.slice(0, cur);
+        list.scrollTop = list.scrollHeight;
+        if (cur >= preview.length) {
+          clearInterval(sid);
+          statusLine.textContent = '待审核 · 记账提案（确认后写入账本）';
+          bodyText.replaceChildren();
+          const card = el('div', { class: 'proposal-card' });
+          card.appendChild(el('strong', { style: 'font-size:14.5px;' }, `${ledgerProp.merchant} · ${fmtYuan(ledgerProp.amountCents)}`));
+          card.appendChild(el('div', { class: 'proposal-meta' }, `分类：${ledgerProp.category} · 账户：${accName}`));
+          const confirmBtn = el('button', { type: 'button', class: 'btn btn-primary btn-compact', style: 'margin-top:4px; align-self:flex-start;' }, '确认入账');
+          confirmBtn.addEventListener('click', () => {
+            const entry = {
+              id: `le-${state.nextLedgerId++}`,
+              type: ledgerProp.type, amountCents: ledgerProp.amountCents, category: ledgerProp.category,
+              accountId: ledgerProp.accountId, merchant: ledgerProp.merchant, note: '来自 AI 记账提案',
+              timeLabel: '12/24 刚刚', importBatchId: null, dedupHash: null, attachments: 0
+            };
+            addLedgerEntry(entry);
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = '已入账';
+            statusLine.textContent = '已入账 · 可前往「记账」查看';
+            showSnack(`已记录 ${entry.merchant} ${fmtYuan(entry.amountCents)}`, [
+              { label: '去记账页', onClick: () => switchTab('ledger') },
+              { label: '撤销', onClick: () => { removeLedgerEntry(entry.id); confirmBtn.disabled = false; confirmBtn.textContent = '确认入账'; } }
+            ]);
+          });
+          card.appendChild(confirmBtn);
+          aiBubble.appendChild(card);
+          list.scrollTop = list.scrollHeight;
+        }
+      }, 30);
+      return;
+    }
 
     const draft = parseLocalDraftFromText(text);
     const previewLines = `${draft.title}\n${draft.date} ${eventTimeSummary(draft)} · ${draft.reminderText}`;
@@ -3895,10 +4611,23 @@
       if (next) startFocusNow(next);
     });
 
+    // Ledger controls
+    $('ledgerBudgetBtn').addEventListener('click', (e) => openLedgerBudgetModal(e.currentTarget));
+    $('ledgerReportToggle').addEventListener('click', () => {
+      state.ledgerReportExpanded = !state.ledgerReportExpanded;
+      renderLedger();
+    });
+    $('ledgerAddBtn').addEventListener('click', (e) => openLedgerAddModal(e.currentTarget));
+    $('ledgerCsvBtn').addEventListener('click', (e) => openLedgerCsvModal(e.currentTarget));
+    $('ledgerPasteDraftBtn').addEventListener('click', (e) => openLedgerPasteDraftModal(e.currentTarget));
+
     // AI controls
     $('aiDeckBtn').addEventListener('click', (e) => openDeckDialog(e.currentTarget));
     $('quickSampleBtn').addEventListener('click', () => {
       sendAiMessage('明晚 20:00-21:00 写算法实验报告，提前 30 分钟提醒');
+    });
+    $('quickLedgerSampleBtn').addEventListener('click', () => {
+      sendAiMessage('今天午饭在东区食堂花了 26.5 元微信支付');
     });
     $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -4049,6 +4778,7 @@
   renderTimeline();
   renderCalendar();
   renderFocusAll();
+  renderLedger();
   activeDialogId = 'overlay-agreement';
   requestAnimationFrame(() => $('agreeCheck').focus());
 })();

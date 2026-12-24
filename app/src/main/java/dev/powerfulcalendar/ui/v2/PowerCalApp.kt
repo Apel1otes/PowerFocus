@@ -124,6 +124,8 @@ import dev.powerfocus.ai.AiStreamingClient
 import dev.powerfocus.ai.ImageCompressor
 import dev.powerfocus.ai.LocalContextSnapshot
 import dev.powerfocus.ai.StreamChunk
+import dev.powerfocus.bookkeeping.BookkeepingScreen
+import dev.powerfocus.bookkeeping.BookkeepingStore
 import dev.powerfocus.ergonomics.PowerFocusSettingsSections
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusScreen
@@ -165,7 +167,7 @@ object PowerCalStores {
     }
 }
 
-private enum class Page { TIMELINE, MONTH, FOCUS, MEMO, AI, TOOLS }
+private enum class Page { TIMELINE, MONTH, FOCUS, LEDGER, MEMO, AI, TOOLS }
 
 private data class BatchReview(val mode: AiBatchRunner.Mode, val cards: List<dev.powerfulcalendar.core.DraftCard>)
 
@@ -201,6 +203,7 @@ fun PowerCalApp(
     val context = LocalContext.current
     val appContext = context.applicationContext
     val focusStore = remember(appContext) { FocusStore.get(appContext) }
+    val ledgerStore = remember(appContext) { BookkeepingStore.get(appContext) }
     var focusLaunchRequest by remember { mutableStateOf<FocusLaunchTarget?>(null) }
     var messageUndo by remember { mutableStateOf<(() -> Unit)?>(null) }
     var streamingReply by remember { mutableStateOf<String?>(null) }
@@ -1519,6 +1522,11 @@ fun PowerCalApp(
                 onShowUndoNotice = { text, undo -> showNotice(text, undo) },
                 onDataChanged = { WidgetRefresher.refreshAllDebounced(appContext) }
             )
+        } else if (presentedPage == Page.LEDGER.name) {
+            BookkeepingScreen(
+                store = ledgerStore,
+                onShowUndoNotice = { text, undo -> showNotice(text, undo) }
+            )
         } else if (presentedPage == Page.MEMO.name) {
             MemoCenterScreen(
                 items = todoEntries, zone = zone, busy = aiLocked,
@@ -1716,6 +1724,7 @@ fun PowerCalApp(
                     selected = when (page) {
                         Page.MONTH.name -> VisualTab.MONTH
                         Page.FOCUS.name -> VisualTab.FOCUS
+                        Page.LEDGER.name -> VisualTab.LEDGER
                         Page.AI.name -> VisualTab.AI
                         Page.TOOLS.name -> VisualTab.TOOLS
                         Page.MEMO.name -> null

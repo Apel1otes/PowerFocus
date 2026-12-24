@@ -3,6 +3,7 @@ package dev.powerfulcalendar.ui.v2
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -44,13 +45,19 @@ internal fun NativePowerNavigation(selected: VisualTab?, onSelect: (VisualTab) -
             selected = selected == VisualTab.FOCUS,
             onClick = { onSelect(VisualTab.FOCUS) },
             icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
-            label = { Text("专注") }
+            label = { Text("专注", maxLines = 1, softWrap = false) }
+        )
+        NavigationBarItem(
+            selected = selected == VisualTab.LEDGER,
+            onClick = { onSelect(VisualTab.LEDGER) },
+            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
+            label = { Text("记账", maxLines = 1, softWrap = false) }
         )
         NavigationBarItem(
             selected = selected == VisualTab.AI,
             onClick = { onSelect(VisualTab.AI) },
             icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-            label = { Text("AI 助手") }
+            label = { Text("AI 助手", maxLines = 1, softWrap = false) }
         )
         NavigationBarItem(
             selected = selected == VisualTab.TOOLS,

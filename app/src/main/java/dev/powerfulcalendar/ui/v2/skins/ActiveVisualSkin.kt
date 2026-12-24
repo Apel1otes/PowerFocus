@@ -67,6 +67,7 @@ private class StudioExampleNavigation : NavigationVisualRenderer {
                         VisualTab.TIMELINE -> "◷"
                         VisualTab.MONTH -> "▦"
                         VisualTab.FOCUS -> "⚡"
+                        VisualTab.LEDGER -> "¥"
                         VisualTab.AI -> "✦"
                         VisualTab.TOOLS -> "⚙"
                     }) },

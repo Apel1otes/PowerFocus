@@ -188,6 +188,7 @@ internal object RuntimeSkinSurfaces {
                 "timeline" to { context.onSelect(VisualTab.TIMELINE) },
                 "month" to { context.onSelect(VisualTab.MONTH) },
                 "focus" to { context.onSelect(VisualTab.FOCUS) },
+                "ledger" to { context.onSelect(VisualTab.LEDGER) },
                 "ai" to { context.onSelect(VisualTab.AI) },
                 "settings" to { context.onSelect(VisualTab.TOOLS) }
             ),
@@ -202,6 +203,7 @@ internal object RuntimeSkinSurfaces {
                                     VisualTab.TIMELINE -> "◷"
                                     VisualTab.MONTH -> "▦"
                                     VisualTab.FOCUS -> "⚡"
+                                    VisualTab.LEDGER -> "¥"
                                     VisualTab.AI -> "✦"
                                     VisualTab.TOOLS -> "⚙"
                                 }) },

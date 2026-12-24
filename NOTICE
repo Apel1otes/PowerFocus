@@ -26,8 +26,9 @@ Modifications made in 2026-12 for PowerFocus:
 CLEAN-ROOM MODULES
 ----------------------------------------------------------------------
 All modules under `app/src/main/java/dev/powerfocus/` (Dual-Track Focus
-Chains & Daily Check-Ins, Canvas LMS Sync, SSE Streaming Multi-Image AI
-& Markdown renderer, Strong Reminder Full-Screen Card & Alarm TTS Service,
-Glance Desktop Widgets, and Ergonomics preferences) are original clean-room
-implementations authored specifically for PowerFocus and released under
-GPL-2.0.
+Chains & Daily Check-Ins, Local-First Bookkeeping & WeChat/Alipay CSV
+Importer, Canvas LMS Sync, SSE Streaming Multi-Image AI & Markdown
+renderer, Strong Reminder Full-Screen Card & Alarm TTS Service,
+Glance Desktop Widgets, Curated Visual Skins, Onboarding, and Ergonomics
+preferences) are original clean-room implementations authored specifically
+for PowerFocus and released under GPL-2.0.
