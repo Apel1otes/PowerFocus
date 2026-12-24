@@ -1,6 +1,10 @@
+<p align="left">
+  <img src="docs/assets/powerfocus-icon.png" alt="PowerFocus Icon" width="84" height="84" />
+</p>
+
 # PowerFocus
 
-> **本地优先、高人机工效的 Android 时间轴 × 专注 × 课表 × 流式多模态 AI 系统**  
+> **本地优先、高人机工效的 Android 时间轴 × 专注 × 记账 × 课表 × 流式多模态 AI 系统**  
 > 基于 [Powerful Calendar (PowerCal)](https://github.com/ShakeCrane/Powerful-Calendar)（GPL-2.0）严谨的时间内核与双指缩放时间轴，干净重构并融合双轨专注链、Canvas 作业同步、流式视觉/OCR AI 助手、Wakeup 风格强提醒 TTS 与 Glance 桌面小组件。
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](LICENSE)

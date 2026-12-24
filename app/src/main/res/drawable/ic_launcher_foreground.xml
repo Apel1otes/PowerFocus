@@ -1,26 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PowerCal mark: a central time axis with an alarm point on the left and an interval on the right. -->
+<!-- PowerFocus mark: 270-deg Focus Ring + central vertical Time Axis + right Now bar + warm amber spark. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 270-degree open Focus Ring (12:00 clockwise to 9:00) -->
     <path
-        android:pathData="M54,30 L54,78"
-        android:strokeColor="#9DB8FF"
-        android:strokeWidth="3.2"
+        android:pathData="M54,32.2 A21.8,21.8 0 1,1 32.2,54"
+        android:strokeColor="#FFFAF9F6"
+        android:strokeWidth="4.5"
         android:strokeLineCap="round" />
+    <!-- Central vertical Time Axis spine -->
     <path
-        android:pathData="M40,44 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"
-        android:fillColor="#9DB8FF" />
-    <path
-        android:pathData="M58,62 L78,62"
-        android:strokeColor="#7FD6C2"
-        android:strokeWidth="7"
+        android:pathData="M54,40.5 L54,67.5"
+        android:strokeColor="#FFFAF9F6"
+        android:strokeWidth="4.5"
         android:strokeLineCap="round" />
+    <!-- Horizontal Now / Activity bar -->
     <path
-        android:pathData="M54,54 L74,54"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.4"
-        android:strokeAlpha="0.55" />
+        android:pathData="M54,54 L63.8,54"
+        android:strokeColor="#FFFAF9F6"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round" />
+    <!-- Warm amber Focus Spark dot on the upper-left arc (-34 deg) -->
+    <path
+        android:pathData="M41.81,32.68 A3.25,3.25 0 1,1 41.81,39.18 A3.25,3.25 0 1,1 41.81,32.68 Z"
+        android:fillColor="#FFFBBF24" />
 </vector>
