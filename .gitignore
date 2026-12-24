@@ -1,0 +1,28 @@
+*.iml
+.gradle/
+.idea/
+local.properties
+/build/
+/app/build/
+.cxx/
+*.apk
+*.aab
+captures/
+.DS_Store
+
+.kotlin/
+
+# Release signing material must stay outside the repository.
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+
+# Local Android emulator, system images, virtual devices and test evidence
+/.local/android-test/
+
+# Local scratch prompts
+docs/demo/gemini-neon-prompt.md
+

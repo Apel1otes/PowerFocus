@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">PowerFocus</string>
+    <string name="channel_reminders">日程提醒</string>
+    <string name="widget_today_timeline_desc">今日时间轴、课表与截止概览</string>
+    <string name="widget_quick_focus_desc">一键开启 5 分钟侦查专注与每日打卡</string>
+    <string name="widget_today_summary_desc">今日日程、待处理草稿与专注连胜摘要</string>
+</resources>

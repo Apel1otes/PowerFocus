@@ -1,0 +1,33 @@
+PowerFocus — Ergonomic Time, Timeline, Focus & AI Assistant for Android
+Copyright (C) 2026 PowerFocus Contributors
+
+This project is licensed under the GNU General Public License v2.0 (GPL-2.0).
+See the LICENSE file for the full license text.
+
+----------------------------------------------------------------------
+UPSTREAM ATTRIBUTION
+----------------------------------------------------------------------
+The temporal core, SQLite storage, recurrence engine, draft review deck,
+zoomable timeline, ICS/document interop, and .pcskin skin runtime under
+`app/src/main/java/dev/powerfulcalendar/` are derived from:
+
+  Powerful Calendar (PowerCal)
+  https://github.com/ShakeCrane/Powerful-Calendar
+  Licensed under GNU General Public License v2.0 (GPL-2.0)
+
+Modifications made in 2026-12 for PowerFocus:
+  - Added ergonomic Focus tab integration, one-tap Focus launch from
+    timeline/editor events, and Undo feedback bar.
+  - Connected Canvas LMS assignment sync, SSE streaming multi-image AI,
+    Wakeup-style strong reminder / alarm-stream TTS dispatch, and Glance
+    home-screen widget refreshes.
+
+----------------------------------------------------------------------
+CLEAN-ROOM MODULES
+----------------------------------------------------------------------
+All modules under `app/src/main/java/dev/powerfocus/` (Dual-Track Focus
+Chains & Daily Check-Ins, Canvas LMS Sync, SSE Streaming Multi-Image AI
+& Markdown renderer, Strong Reminder Full-Screen Card & Alarm TTS Service,
+Glance Desktop Widgets, and Ergonomics preferences) are original clean-room
+implementations authored specifically for PowerFocus and released under
+GPL-2.0.
