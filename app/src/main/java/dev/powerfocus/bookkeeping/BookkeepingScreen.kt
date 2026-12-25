@@ -4,9 +4,19 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import dev.powerfulcalendar.ui.v2.ClearGlassSurface
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -321,78 +331,116 @@ fun BookkeepingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
-            // 1. Monthly Summary & Collapsible Category Report
+            // 1. Hero Monthly Financial Card with subtle radial glow & animated budget progress
             item(key = "monthly_summary") {
                 val sum = summary ?: MonthlyBudgetSummary(currentMonth.toString(), 200_000L, 0L, 0L, 0L, emptyList())
                 val ratio = sum.budgetUsageRatio
+                val animatedProgress by animateFloatAsState(
+                    targetValue = ratio.coerceIn(0f, 1f),
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 360f),
+                    label = "budget_progress"
+                )
                 val barColor = when {
                     ratio > 1f -> MaterialTheme.colorScheme.error
-                    ratio >= 0.8f -> MaterialTheme.colorScheme.tertiary
+                    ratio >= 0.8f -> Color(0xFFE8970C)
                     else -> MaterialTheme.colorScheme.primary
                 }
-                ClearCard(
-                    shape = RoundedCornerShape(22.dp),
-                    contentPadding = PaddingValues(16.dp),
+                val glowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    shadowElevation = 1.5.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column {
-                                Text("本月净支出", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(
-                                    MoneyFormat.formatYuan(sum.netExpenseCents),
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontSize = 30.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = (-0.6).sp,
-                                        fontFeatureSettings = "tnum"
-                                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(glowColor, Color.Transparent),
+                                    center = androidx.compose.ui.geometry.Offset(80f, 40f),
+                                    radius = 520f
                                 )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("收入 ${MoneyFormat.formatYuan(sum.incomeCents)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                                if (sum.refundCents > 0L) {
-                                    Text("已扣退款 ${MoneyFormat.formatYuan(sum.refundCents)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text("结余 ${MoneyFormat.formatYuan(sum.balanceCents, showSign = true)}", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-
-                        // Budget progress bar
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { budgetDialogOpen = true }
-                                .padding(vertical = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    "月度预算 ${MoneyFormat.formatYuan(sum.budgetCents)}（点击调整）",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    "${(ratio * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = barColor
-                                )
-                            }
-                            LinearProgressIndicator(
-                                progress = { ratio.coerceIn(0f, 1f) },
-                                color = barColor,
-                                modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp))
                             )
-                        }
+                            .padding(18.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                                Column {
+                                    Text("本月净支出", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        MoneyFormat.formatYuan(sum.netExpenseCents),
+                                        style = MaterialTheme.typography.headlineLarge.copy(
+                                            fontSize = 34.sp,
+                                            lineHeight = 40.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = (-0.8).sp,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color(0xFF1E9E62).copy(alpha = 0.12f)
+                                    ) {
+                                        Text(
+                                            "收入 ${MoneyFormat.formatYuan(sum.incomeCents)}",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF1E9E62),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                    if (sum.refundCents > 0L) {
+                                        Text("已扣退款 ${MoneyFormat.formatYuan(sum.refundCents)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text(
+                                        "结余 ${MoneyFormat.formatYuan(sum.balanceCents, showSign = true)}",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
 
-                        // Collapsible category breakdown
-                        if (sum.categoryBreakdown.isNotEmpty()) {
-                            Row(
+                            // Animated 8dp rounded budget progress bar
+                            Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable { reportExpanded = !reportExpanded }
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { budgetDialogOpen = true }
+                                    .padding(vertical = 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        "月度预算 ${MoneyFormat.formatYuan(sum.budgetCents)}（点击调整）",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        "${(ratio * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = barColor
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { animatedProgress },
+                                    color = barColor,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+
+                            // Collapsible category breakdown
+                            if (sum.categoryBreakdown.isNotEmpty()) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { reportExpanded = !reportExpanded }
                                     .padding(top = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -421,6 +469,7 @@ fun BookkeepingScreen(
                                                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp))
                                             )
                                         }
+                                        }
                                     }
                                 }
                             }
@@ -429,28 +478,59 @@ fun BookkeepingScreen(
                 }
             }
 
-            // 2. Accounts Horizontal Strip
+            // 2. 2x2 Brand-Tinted Accounts Grid
             item(key = "accounts_strip") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(accounts, key = { it.id }) { acc ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                            shadowElevation = 0.5.dp
-                        ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                Text(acc.name, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    MoneyFormat.formatYuan(acc.balanceCents),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum"
-                                    )
-                                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    accounts.chunked(2).forEach { rowAccs ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowAccs.forEach { acc ->
+                                val (brandColor, brandIcon) = when {
+                                    acc.name.contains("微信") -> Color(0xFF07C160) to Icons.Default.ChatBubbleOutline
+                                    acc.name.contains("支付") -> Color(0xFF1677FF) to Icons.Default.AccountBalanceWallet
+                                    acc.name.contains("校园") -> Color(0xFFFF9500) to Icons.Default.School
+                                    else -> Color(0xFF5856D6) to Icons.Default.CreditCard
+                                }
+                                ClearCard(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(18.dp),
+                                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 11.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(brandColor.copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(brandIcon, null, tint = brandColor, modifier = Modifier.size(15.dp))
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                acc.name,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                MoneyFormat.formatYuan(acc.balanceCents),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
                             }
+                            if (rowAccs.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -575,15 +655,53 @@ fun BookkeepingScreen(
                 }
             }
 
-            // 5. Transaction Feed
+            // 5. Transaction Feed (ClearCard Empty State + Brand-Colored Category Rows)
             if (entries.isEmpty()) {
                 item(key = "empty_ledger") {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "本月暂无记账流水，点底部「记一笔」或导入微信/支付宝 CSV 账单开始。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    ClearCard(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 26.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.ReceiptLong,
+                                    null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Text("本月暂无记账流水", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "点底部「记一笔」快速入账，或导入微信/支付宝账单自动去重。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    pulse()
+                                    selectedAttachments = emptyList()
+                                    addEntryOpen = true
+                                },
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("记第一笔", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             } else {
@@ -672,15 +790,22 @@ fun BookkeepingScreen(
             }
         }
 
-        // Clear Thumb-Zone Dock (Handedness-aware, full-pill buttons with centered text)
-        ClearCard(
+        // Lightweight Clear Liquid Glass Floating Action Bar (Handedness-aware)
+        val addInteraction = remember { MutableInteractionSource() }
+        val addPressed by addInteraction.collectIsPressedAsState()
+        val addScale by animateFloatAsState(
+            targetValue = if (addPressed) 0.96f else 1f,
+            animationSpec = spring(stiffness = 500f),
+            label = "ledger_add_scale"
+        )
+        ClearGlassSurface(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
-            shape = RoundedCornerShape(22.dp),
-            contentPadding = PaddingValues(10.dp)
+            shape = RoundedCornerShape(26.dp),
+            shadowElevation = 6.dp
         ) {
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val primaryAdd: @Composable RowScope.() -> Unit = {
@@ -690,7 +815,11 @@ fun BookkeepingScreen(
                             selectedAttachments = emptyList()
                             addEntryOpen = true
                         },
-                        modifier = Modifier.weight(1.25f).height(44.dp),
+                        interactionSource = addInteraction,
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(44.dp)
+                            .graphicsLayer { scaleX = addScale; scaleY = addScale },
                         shape = RoundedCornerShape(22.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                     ) {
@@ -702,6 +831,7 @@ fun BookkeepingScreen(
                 val csvBtn: @Composable RowScope.() -> Unit = {
                     Surface(
                         onClick = {
+                            pulse()
                             csvPicker.launch(
                                 arrayOf(
                                     "text/csv",
@@ -712,24 +842,36 @@ fun BookkeepingScreen(
                                 )
                             )
                         },
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(0.95f).height(44.dp),
                         shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
-                            Text("导入账单", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                        Row(
+                            Modifier.padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.FileUpload, null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("导入", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
                 val ocrBtn: @Composable RowScope.() -> Unit = {
                     Surface(
-                        onClick = { quickDraftDialogOpen = true },
-                        modifier = Modifier.weight(0.95f).height(44.dp),
+                        onClick = { pulse(); quickDraftDialogOpen = true },
+                        modifier = Modifier.weight(1f).height(44.dp),
                         shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
-                            Text("识图/文", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                        Row(
+                            Modifier.padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.DocumentScanner, null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("识图/文", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }
                 }

@@ -4,22 +4,32 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -365,7 +375,7 @@ fun ClearCard(
     }
 }
 
-/** Apple Clear segmented control (`seg-bar`: sunken track + elevated selected capsule). */
+/** Apple Clear segmented control (`seg-bar`: sunken track + single continuous sliding capsule). */
 @Composable
 fun <T> ClearSegmentedBar(
     items: List<T>,
@@ -374,34 +384,58 @@ fun <T> ClearSegmentedBar(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (items.isEmpty()) return
+    val selectedIdx = items.indexOf(selected).coerceAtLeast(0)
+    val reduceMotion = LocalGlassEffects.current.reduceMotion
     Surface(
         modifier = modifier.fillMaxWidth().height(40.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { item ->
-                val isSelected = item == selected
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(11.dp))
-                        .clickable { onSelect(item) },
-                    shape = RoundedCornerShape(11.dp),
-                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    shadowElevation = if (isSelected) 1.5.dp else 0.dp
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(3.dp)) {
+            val segWidth = maxWidth / items.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = segWidth * selectedIdx,
+                animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.75f, stiffness = 460f),
+                label = "seg_slide"
+            )
+            Surface(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(segWidth)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(11.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 1.5.dp
+            ) {}
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == selected
+                    val textColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = if (reduceMotion) snap() else tween(180),
+                        label = "seg_color"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(11.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelect(item) },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = labelOf(item),
                             fontSize = 13.5.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = textColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

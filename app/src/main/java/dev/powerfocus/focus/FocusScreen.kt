@@ -1,11 +1,23 @@
 package dev.powerfocus.focus
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.powerfulcalendar.ui.v2.ClearGlassSurface
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -246,13 +258,6 @@ fun FocusScreen(
                         tint = MaterialTheme.colorScheme.outline
                     )
                 }
-                Text(
-                    "今日 ${todayMinutes} 分钟 · 连胜 ${bestStreak} 天",
-                    fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
             if (onOpenStats != null) {
                 Surface(
@@ -330,6 +335,75 @@ fun FocusScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text("＋ 补录", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    }
+                }
+            }
+        }
+
+        // Compact 2-column stat pills (今日专注 / 最长连胜) with tinted icon circles & tabular figures
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Bolt, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                    }
+                    Column {
+                        Text("今日专注", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${todayMinutes} 分钟",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                        )
+                    }
+                }
+            }
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE8970C).copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.LocalFireDepartment, null, tint = Color(0xFFE8970C), modifier = Modifier.size(15.dp))
+                    }
+                    Column {
+                        Text("最长连胜", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${bestStreak} 天",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                        )
                     }
                 }
             }
@@ -566,51 +640,92 @@ fun FocusScreen(
             }
         }
 
-        // Clear Thumb-Zone Quick Start Dock
+        // Slim Floating Liquid Glass Quick Start Dock
         if (!timer.active) {
-            val isLeftHand = PowerFocusThemeController.handedness == Handedness.LEFT
-            ClearCard(
+            var dockMode by rememberSaveable { mutableStateOf("SCOUT") } // SCOUT | POMODORO | STOPWATCH
+            val ctaInteraction = remember { MutableInteractionSource() }
+            val ctaPressed by ctaInteraction.collectIsPressedAsState()
+            val ctaScale by animateFloatAsState(
+                targetValue = if (ctaPressed) 0.97f else 1f,
+                animationSpec = spring(stiffness = 500f),
+                label = "focus_cta_scale"
+            )
+            ClearGlassSurface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp, bottom = 10.dp),
-                shape = RoundedCornerShape(22.dp),
-                contentPadding = PaddingValues(14.dp)
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 6.dp
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
                     if (selectedNode != null) {
                         Text(
                             text = "已选目标：${selectedNode.title}",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
                     Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf(3, 5, 10, 15).forEach { m ->
-                            val active = scoutMinutes == m
+                        val options = listOf(
+                            Triple("3分", 3, "SCOUT"),
+                            Triple("5分", 5, "SCOUT"),
+                            Triple("10分", 10, "SCOUT"),
+                            Triple("15分", 15, "SCOUT"),
+                            Triple("25分番茄", 25, "POMODORO"),
+                            Triple("正计时", 0, "STOPWATCH")
+                        )
+                        options.forEach { (label, mins, mode) ->
+                            val active = when (mode) {
+                                "SCOUT" -> dockMode == "SCOUT" && scoutMinutes == mins
+                                else -> dockMode == mode
+                            }
+                            val bg by animateColorAsState(
+                                targetValue = if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                                animationSpec = tween(180),
+                                label = "dock_chip_bg"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (active) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                animationSpec = tween(180),
+                                label = "dock_chip_fg"
+                            )
                             Surface(
                                 onClick = {
                                     pulse()
-                                    scoutMinutes = m
-                                    ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = m))
+                                    dockMode = mode
+                                    if (mode == "SCOUT") {
+                                        scoutMinutes = mins
+                                        ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = mins))
+                                    }
                                 },
-                                modifier = Modifier.weight(1f).height(34.dp),
+                                modifier = Modifier.height(34.dp),
                                 shape = RoundedCornerShape(17.dp),
-                                color = if (active) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant
+                                color = bg
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 13.dp)
+                                ) {
                                     Text(
-                                        "${m}分钟",
-                                        fontSize = 13.sp,
+                                        label,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (active) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = fg,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -618,80 +733,46 @@ fun FocusScreen(
                             }
                         }
                     }
+                    val ctaText = when (dockMode) {
+                        "POMODORO" -> "开始专注 · 25 分钟番茄"
+                        "STOPWATCH" -> "开始自由正计时"
+                        else -> "开始专注 · ${scoutMinutes} 分钟"
+                    }
                     Button(
                         onClick = {
-                            startTimer(
-                                FocusLaunchTarget(
+                            val target = when (dockMode) {
+                                "POMODORO" -> FocusLaunchTarget(
+                                    title = selectedNode?.title ?: "25 分钟番茄",
+                                    nodeId = selectedNode?.id,
+                                    linkedEventSeq = selectedNode?.linkedEventSeq,
+                                    mode = FocusTimerMode.POMODORO
+                                )
+                                "STOPWATCH" -> FocusLaunchTarget(
+                                    title = selectedNode?.title ?: "自由正计时",
+                                    nodeId = selectedNode?.id,
+                                    linkedEventSeq = selectedNode?.linkedEventSeq,
+                                    mode = FocusTimerMode.STOPWATCH
+                                )
+                                else -> FocusLaunchTarget(
                                     title = selectedNode?.title ?: "专注 ${scoutMinutes} 分钟",
                                     nodeId = selectedNode?.id,
                                     linkedEventSeq = selectedNode?.linkedEventSeq,
                                     mode = FocusTimerMode.SCOUT,
                                     customMinutes = scoutMinutes
                                 )
-                            )
+                            }
+                            startTimer(target)
                         },
+                        interactionSource = ctaInteraction,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(48.dp)
+                            .graphicsLayer { scaleX = ctaScale; scaleY = ctaScale },
                         shape = RoundedCornerShape(24.dp)
                     ) {
                         Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("专注 ${scoutMinutes} 分钟", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val pomoBtn: @Composable RowScope.() -> Unit = {
-                            Surface(
-                                onClick = {
-                                    startTimer(
-                                        FocusLaunchTarget(
-                                            title = selectedNode?.title ?: "25 分钟番茄",
-                                            nodeId = selectedNode?.id,
-                                            linkedEventSeq = selectedNode?.linkedEventSeq,
-                                            mode = FocusTimerMode.POMODORO
-                                        )
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("25 分钟番茄", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                }
-                            }
-                        }
-                        val swBtn: @Composable RowScope.() -> Unit = {
-                            Surface(
-                                onClick = {
-                                    startTimer(
-                                        FocusLaunchTarget(
-                                            title = selectedNode?.title ?: "自由正计时",
-                                            nodeId = selectedNode?.id,
-                                            linkedEventSeq = selectedNode?.linkedEventSeq,
-                                            mode = FocusTimerMode.STOPWATCH
-                                        )
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("正计时", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                }
-                            }
-                        }
-                        if (isLeftHand) {
-                            swBtn()
-                            pomoBtn()
-                        } else {
-                            pomoBtn()
-                            swBtn()
-                        }
+                        Text(ctaText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1228,28 +1309,58 @@ private fun FocusChainPane(
     onDeleteNode: (FocusNode) -> Unit
 ) {
     if (chain == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(24.dp)
+        Box(Modifier.fillMaxSize().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            ClearCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                shape = RoundedCornerShape(24.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp)
             ) {
-                Icon(
-                    Icons.Default.AccountTree,
-                    null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text("还没有活跃的专注链", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "把复杂项目拆成最多 4 层树状任务与可执行步骤，配合 5 分钟侦查降低启动阻力。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(onClick = onCreateChain) {
-                    Icon(Icons.Default.Add, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("创建第一条专注链")
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.AccountTree,
+                            null,
+                            modifier = Modifier.size(34.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        "还没有活跃的专注链",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "把复杂目标拆成 4 层树状任务与微步骤，配合 5 分钟侦查轻松开工。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Button(
+                        onClick = onCreateChain,
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier.height(44.dp)
+                    ) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("创建第一条专注链", fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

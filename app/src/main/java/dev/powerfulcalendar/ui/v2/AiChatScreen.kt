@@ -3,10 +3,33 @@ package dev.powerfulcalendar.ui.v2
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -169,63 +192,138 @@ fun NativeAiChatScreen(
             }
         }
 
-        // Clear pill quick prompts row
-        val quickPrompts = remember {
-            listOf(
-                "总结今日状态",
-                "午饭花了 25 元",
-                "帮我专注高数 25 分钟",
-                "开启考前冲刺",
-                "时间轴三种事件怎么看"
-            )
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(quickPrompts) { prompt ->
-                Surface(
-                    onClick = { if (!busy) onSend(prompt) },
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
-                    modifier = Modifier.height(36.dp)
+        val reduceMotion = LocalGlassEffects.current.reduceMotion
+        AnimatedContent(
+            targetState = messages.isEmpty() && streamingReply.isNullOrEmpty(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                (fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 28 }) togetherWith fadeOut(tween(140))
+            },
+            label = "ai_empty_to_chat"
+        ) { isEmpty ->
+            if (isEmpty) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
-                        Text(
-                            prompt,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                    ) {
+                        val haloScale = if (reduceMotion) 1f else {
+                            val inf = rememberInfiniteTransition(label = "ai_halo")
+                            inf.animateFloat(
+                                initialValue = 0.97f,
+                                targetValue = 1.03f,
+                                animationSpec = infiniteRepeatable(tween(2200), RepeatMode.Reverse),
+                                label = "ai_halo_scale"
+                            ).value
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .graphicsLayer { scaleX = haloScale; scaleY = haloScale }
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                                            Color(0xFF6E57E6).copy(alpha = 0.10f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ClearGlassSurface(
+                                modifier = Modifier.size(54.dp),
+                                shape = CircleShape,
+                                shadowElevation = 4.dp
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "PowerFocus AI 全板块助手",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                "日程提案 · 快捷记账 · 启动专注 · 监控与统计",
+                                fontSize = 12.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        // 2x2 ClearCard quick prompt grid
+                        val cards = listOf(
+                            Triple(Icons.Default.Insights to Color(0xFF2A62E0), "今日状态" to "总结日程与专注", "总结今日状态"),
+                            Triple(Icons.Default.AccountBalanceWallet to Color(0xFF1E9E62), "快捷记账" to "午饭花了 25 元", "午饭花了 25 元"),
+                            Triple(Icons.Default.Bolt to Color(0xFF0E8A9E), "启动专注" to "开启 25 分钟番茄", "帮我专注高数 25 分钟"),
+                            Triple(Icons.Default.Shield to Color(0xFF6E57E6), "应用监控" to "切换考前冲刺模式", "开启考前冲刺")
                         )
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            cards.chunked(2).forEach { rowCards ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    rowCards.forEach { (iconPair, textPair, prompt) ->
+                                        val (ic, tint) = iconPair
+                                        val (title, sub) = textPair
+                                        Surface(
+                                            onClick = { if (!busy) onSend(prompt) },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = MaterialTheme.colorScheme.surface,
+                                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                                            shadowElevation = 1.dp
+                                        ) {
+                                            Column(
+                                                Modifier.padding(13.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Box(
+                                                    Modifier
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .background(tint.copy(alpha = 0.14f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(ic, null, tint = tint, modifier = Modifier.size(16.dp))
+                                                }
+                                                Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                                Text(
+                                                    sub,
+                                                    fontSize = 11.5.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        }
-
-        if (messages.isEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(0.92f).padding(top = 4.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "PowerFocus AI",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "你好！我可以帮你处理时间轴（闹钟 / 事件 / DDL）、启动或补录专注、快捷记账、切换应用监控、总结全局统计，也支持上传图片和课表文件。点上方快捷胶囊或直接输入试试吧！",
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
-
+            } else {
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -341,6 +439,8 @@ fun NativeAiChatScreen(
                 }
             }
         }
+        }
+        } // end AnimatedContent
 
         proposalReview?.takeIf { it.proposals.isNotEmpty() }?.let { preview ->
             AiProposalReview(preview, busy, onApplyProposals, onDiscardProposals,
@@ -366,14 +466,56 @@ fun NativeAiChatScreen(
             }
         }
 
-        if (busy && streamingReply.isNullOrEmpty()) Text("正在处理…", style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (busy && streamingReply.isNullOrEmpty()) {
+            Row(
+                Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text("PowerFocus AI 思考中", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                val dotAlpha = if (reduceMotion) 0.7f else {
+                    val inf = rememberInfiniteTransition(label = "ai_dots")
+                    inf.animateFloat(
+                        initialValue = 0.25f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+                        label = "dot_a"
+                    ).value
+                }
+                repeat(3) { i ->
+                    Box(
+                        Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = (dotAlpha - i * 0.15f).coerceIn(0.25f, 1f)))
+                    )
+                }
+            }
+        }
 
-        // Clear sunken rounded composer pill matching powerfocus-clear-demo.html
-        Surface(
+        // Clear Liquid Glass floating rounded composer capsule (retains "发送消息…" semantic placeholder)
+        val canSend = !busy && composer.isNotBlank()
+        val sendScale by animateFloatAsState(
+            targetValue = if (canSend) 1f else 0.94f,
+            animationSpec = spring(dampingRatio = 0.7f, stiffness = 460f),
+            label = "send_scale"
+        )
+        val sendBg by animateColorAsState(
+            targetValue = if (canSend) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+            animationSpec = tween(180),
+            label = "send_bg"
+        )
+        val sendFg by animateColorAsState(
+            targetValue = if (canSend) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            animationSpec = tween(180),
+            label = "send_fg"
+        )
+        ClearGlassSurface(
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            shape = RoundedCornerShape(26.dp),
+            shadowElevation = 5.dp
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -431,19 +573,26 @@ fun NativeAiChatScreen(
                         }
                     }
                 )
-                Button(
+                Surface(
                     onClick = {
                         if (composer.isNotBlank()) {
                             onSend(composer.trim())
                             composer = ""
                         }
                     },
-                    enabled = !busy && composer.isNotBlank(),
+                    enabled = canSend,
                     shape = RoundedCornerShape(21.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    modifier = Modifier.height(42.dp)
+                    color = sendBg,
+                    modifier = Modifier
+                        .height(42.dp)
+                        .graphicsLayer { scaleX = sendScale; scaleY = sendScale }
                 ) {
-                    Text("发送", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        Text("发送", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = sendFg)
+                    }
                 }
             }
         }

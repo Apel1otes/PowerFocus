@@ -184,8 +184,25 @@ internal fun SkinPageTransition(
     content: @Composable (String) -> Unit
 ) {
     val spec = PowerCalSkinRegistry.active.runtime
-    if (spec == null || spec.transition == "none" ||
-        spec.durationMs == 0 || LocalGlassEffects.current.reduceMotion) {
+    if (LocalGlassEffects.current.reduceMotion) {
+        Box(modifier) { content(page) }
+        return
+    }
+    if (spec == null) {
+        AnimatedContent(
+            targetState = page,
+            modifier = modifier,
+            transitionSpec = {
+                (fadeIn(tween(160)) + slideInVertically(tween(160)) { it / 40 }) togetherWith
+                    fadeOut(tween(120))
+            },
+            label = "clear-page-transition"
+        ) { targetPage ->
+            content(targetPage)
+        }
+        return
+    }
+    if (spec.transition == "none" || spec.durationMs == 0) {
         Box(modifier) { content(page) }
         return
     }
