@@ -18,17 +18,23 @@ zoomable timeline, ICS/document interop, and .pcskin skin runtime under
 Modifications made in 2026-12 for PowerFocus:
   - Added ergonomic Focus tab integration, one-tap Focus launch from
     timeline/editor events, and Undo feedback bar.
+  - Upgraded the central timeline with independent bordered event boxes,
+    side-by-side non-overlapping lanes with horizontal scroll, two-line
+    titles, 6h/8h/12h/24h zoom stepper, one-tap jump-to-now, and a
+    dedicated leftmost course schedule column.
   - Connected Canvas LMS assignment sync, SSE streaming multi-image AI,
-    Wakeup-style strong reminder / alarm-stream TTS dispatch, and Glance
-    home-screen widget refreshes.
+    Wakeup-style strong reminder / alarm-stream TTS dispatch, Glance
+    home-screen widget refreshes, and official GitHub Releases updates.
 
 ----------------------------------------------------------------------
 CLEAN-ROOM MODULES
 ----------------------------------------------------------------------
 All modules under `app/src/main/java/dev/powerfocus/` (Dual-Track Focus
-Chains & Daily Check-Ins, Local-First Bookkeeping & WeChat/Alipay CSV
-Importer, Canvas LMS Sync, SSE Streaming Multi-Image AI & Markdown
-renderer, Strong Reminder Full-Screen Card & Alarm TTS Service,
-Glance Desktop Widgets, Curated Visual Skins, Onboarding, and Ergonomics
-preferences) are original clean-room implementations authored specifically
-for PowerFocus and released under GPL-2.0.
+Chains & Daily Check-Ins, Local-First Bookkeeping with WeChat/Alipay
+CSV Importer and NotificationListenerService auto-bookkeeping, 5-Format
+Course Schedule Importer, Official GitHub Releases Auto-Updater & APK
+Signature Verifier, Canvas LMS Sync, SSE Streaming Multi-Image AI &
+Markdown renderer, Strong Reminder Full-Screen Card & Alarm TTS
+Service, Glance Desktop Widgets, Curated Visual Skins, Onboarding, and
+Ergonomics preferences) are original clean-room implementations authored
+specifically for PowerFocus and released under GPL-2.0.
