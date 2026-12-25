@@ -31,16 +31,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.hypot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -210,59 +210,101 @@ private fun NavigationDragCustomizationCard(
                 ) { Text("清爽4栏", maxLines = 1) }
             }
             Text(
-                "按住每行右侧 ≡ 把手直接上下拖动即可调序；跨过「底栏显示 / 更多收纳 / 静默隐藏」分隔线即自动切换状态。滑动左侧区域可正常滚屏；「时间轴」与「设置」固定在底栏。",
+                "按住右侧 ≡ 把手直接上下拖动（或长按整行 0.25 秒后拖动）即可调序；跨过「底栏显示 / 更多收纳 / 静默隐藏」分隔线即自动切换状态。「时间轴」与「设置」固定在底栏。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             val haptics = LocalHapticFeedback.current
             val density = LocalDensity.current
-            val handleHitWidthPx = with(density) { 68.dp.toPx() }
-            // Stationary container coordinates: immune to child graphicsLayer translationY feedback loops
+            val handleHitWidthPx = with(density) { 88.dp.toPx() }
+            val itemHeightDp = 58.dp
+            val headerHeightDp = 32.dp
+            val spacingDp = 6.dp
+            val itemHeightPx = with(density) { itemHeightDp.toPx() }
+            val headerHeightPx = with(density) { headerHeightDp.toPx() }
+            val spacingPx = with(density) { spacingDp.toPx() }
+
+            fun computeLayoutTops(rows: List<NavEditorRow>): Map<String, Pair<Float, Float>> {
+                val map = LinkedHashMap<String, Pair<Float, Float>>(rows.size)
+                var y = 0f
+                rows.forEachIndexed { idx, r ->
+                    val h = if (r is NavEditorRow.SectionHeader) headerHeightPx else itemHeightPx
+                    map[r.key] = y to h
+                    y += h + if (idx < rows.lastIndex) spacingPx else 0f
+                }
+                return map
+            }
+
+            // Stationary container coordinates + synchronous deterministic slot math (zero jitter, zero stale bounds)
             var containerWidthPx by remember { mutableIntStateOf(0) }
-            var containerHeightPx by remember { mutableIntStateOf(0) }
-            val rowBounds = remember { mutableStateMapOf<String, Pair<Float, Float>>() } // key -> (topPx, heightPx)
             var draggingId by remember { mutableStateOf<NavModuleId?>(null) }
             var dragDesiredTopPx by remember { mutableFloatStateOf(0f) }
+            var dragLayoutTopPx by remember { mutableFloatStateOf(0f) }
             val latestSlots by rememberUpdatedState(slots)
             val editorRows = remember(slots) { NavigationLayoutPrefs.buildEditorRows(slots) }
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(spacingDp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onSizeChanged {
-                        containerWidthPx = it.width
-                        containerHeightPx = it.height
-                    }
-                    .pointerInput(Unit) {
+                    .testTag("nav-drag-list")
+                    .onSizeChanged { containerWidthPx = it.width }
+                    .pointerInput(itemHeightPx, headerHeightPx, spacingPx) {
                         awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial
+                            )
                             val w = containerWidthPx.toFloat()
-                            if (w <= 0f || down.position.x < w - handleHitWidthPx) {
-                                // Touch outside right-hand drag handle: let parent verticalScroll handle normally
-                                return@awaitEachGesture
-                            }
-                            val startRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
+                            if (w <= 0f) return@awaitEachGesture
+
+                            var workingSlots = latestSlots
+                            val startRows = NavigationLayoutPrefs.buildEditorRows(workingSlots)
+                            var curTops = computeLayoutTops(startRows)
                             val hitRow = startRows.firstOrNull { row ->
                                 if (row !is NavEditorRow.ModuleRow) return@firstOrNull false
-                                val b = rowBounds[row.key] ?: return@firstOrNull false
-                                down.position.y >= b.first - 6f && down.position.y <= b.first + b.second + 6f
+                                val b = curTops[row.key] ?: return@firstOrNull false
+                                down.position.y >= b.first - spacingPx && down.position.y <= b.first + b.second + spacingPx
                             } as? NavEditorRow.ModuleRow ?: return@awaitEachGesture
 
-                            val startBounds = rowBounds[hitRow.key] ?: return@awaitEachGesture
-                            val grabOffsetY = down.position.y - startBounds.first
-                            val rowHeight = startBounds.second.coerceAtLeast(36f)
-                            val activeModId = hitRow.slot.id
+                            val onHandle = down.position.x >= w - handleHitWidthPx
+                            if (onHandle) {
+                                // Immediate drag from right-side handle: claim on Initial so verticalScroll never steals
+                                down.consume()
+                            } else {
+                                // Outside handle: allow normal scroll; activate drag only if held stationary for 260ms
+                                val touchSlop = viewConfiguration.touchSlop
+                                val holdCancelled = withTimeoutOrNull(260L) {
+                                    while (true) {
+                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                                        if (!ch.pressed) return@withTimeoutOrNull true
+                                        val movedDist = hypot(
+                                            (ch.position.x - down.position.x).toDouble(),
+                                            (ch.position.y - down.position.y).toDouble()
+                                        ).toFloat()
+                                        if (movedDist > touchSlop) return@withTimeoutOrNull true
+                                    }
+                                }
+                                if (holdCancelled == true) return@awaitEachGesture
+                            }
 
-                            down.consume()
+                            val startBounds = curTops[hitRow.key] ?: return@awaitEachGesture
+                            val grabOffsetY = down.position.y - startBounds.first
+                            val activeModId = hitRow.slot.id
+                            val activeKey = hitRow.key
+
                             draggingId = activeModId
+                            dragLayoutTopPx = startBounds.first
                             dragDesiredTopPx = startBounds.first
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptics.performHapticFeedback(
+                                if (onHandle) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+                            )
 
                             try {
                                 while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Main)
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                         ?: event.changes.firstOrNull()
                                         ?: break
@@ -272,53 +314,69 @@ private fun NavigationDragCustomizationCard(
                                     }
                                     change.consume()
 
-                                    val curRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
-                                    val curIdx = curRows.indexOfFirst {
-                                        it is NavEditorRow.ModuleRow && it.slot.id == activeModId
-                                    }
-                                    if (curIdx < 0) continue
-
-                                    // Compute soft clamp bounds inside the stationary list container
-                                    val firstRowTop = rowBounds[curRows.getOrNull(1)?.key]?.first ?: 0f
+                                    var curRows = NavigationLayoutPrefs.buildEditorRows(workingSlots)
+                                    curTops = computeLayoutTops(curRows)
+                                    val totalH = curRows.lastOrNull()?.let { r ->
+                                        curTops[r.key]?.let { it.first + it.second }
+                                    } ?: itemHeightPx
+                                    val firstRowTop = curTops[curRows.getOrNull(1)?.key]?.first ?: headerHeightPx
                                     val maxBottom = if (activeModId.protected) {
-                                        val drawerHeaderTop = rowBounds["header_${NavVisibility.DRAWER.name}"]?.first
-                                            ?: containerHeightPx.toFloat()
-                                        (drawerHeaderTop - rowHeight - 4f).coerceAtLeast(firstRowTop)
+                                        val drawerHeaderTop = curTops["header_${NavVisibility.DRAWER.name}"]?.first ?: totalH
+                                        (drawerHeaderTop - itemHeightPx - spacingPx).coerceAtLeast(firstRowTop)
                                     } else {
-                                        (containerHeightPx.toFloat() - rowHeight).coerceAtLeast(firstRowTop)
+                                        (totalH - itemHeightPx).coerceAtLeast(firstRowTop)
                                     }
 
                                     val desiredTop = (change.position.y - grabOffsetY).coerceIn(firstRowTop, maxBottom)
                                     dragDesiredTopPx = desiredTop
-                                    val visualCenterY = desiredTop + rowHeight * 0.5f
+                                    val visualCenterY = desiredTop + itemHeightPx * 0.5f
 
-                                    // Hysteresis-protected step check using stationary layout bounds
-                                    if (curIdx < curRows.lastIndex) {
-                                        val nextRow = curRows[curIdx + 1]
-                                        val nextBounds = rowBounds[nextRow.key]
-                                        if (nextBounds != null && visualCenterY > nextBounds.first + nextBounds.second * 0.55f) {
-                                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, activeModId, +1)
-                                            if (moved != latestSlots) {
-                                                slots = moved
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    // Synchronous swap loop (handles fast drags across multiple rows/sections smoothly)
+                                    while (true) {
+                                        val curIdx = curRows.indexOfFirst {
+                                            it is NavEditorRow.ModuleRow && it.slot.id == activeModId
+                                        }
+                                        if (curIdx < 0) break
+
+                                        var swapped = false
+                                        if (curIdx < curRows.lastIndex) {
+                                            val nextRow = curRows[curIdx + 1]
+                                            val nextBounds = curTops[nextRow.key]
+                                            if (nextBounds != null && visualCenterY > nextBounds.first + nextBounds.second * 0.55f) {
+                                                val moved = NavigationLayoutPrefs.moveEditorModuleByStep(workingSlots, activeModId, +1)
+                                                if (moved != workingSlots) {
+                                                    workingSlots = moved
+                                                    slots = moved
+                                                    curRows = NavigationLayoutPrefs.buildEditorRows(workingSlots)
+                                                    curTops = computeLayoutTops(curRows)
+                                                    dragLayoutTopPx = curTops[activeKey]?.first ?: dragLayoutTopPx
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    swapped = true
+                                                }
                                             }
                                         }
-                                    }
-                                    if (curIdx > 1) {
-                                        val prevRow = curRows[curIdx - 1]
-                                        val prevBounds = rowBounds[prevRow.key]
-                                        if (prevBounds != null && visualCenterY < prevBounds.first + prevBounds.second * 0.45f) {
-                                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, activeModId, -1)
-                                            if (moved != latestSlots) {
-                                                slots = moved
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (!swapped && curIdx > 1) {
+                                            val prevRow = curRows[curIdx - 1]
+                                            val prevBounds = curTops[prevRow.key]
+                                            if (prevBounds != null && visualCenterY < prevBounds.first + prevBounds.second * 0.45f) {
+                                                val moved = NavigationLayoutPrefs.moveEditorModuleByStep(workingSlots, activeModId, -1)
+                                                if (moved != workingSlots) {
+                                                    workingSlots = moved
+                                                    slots = moved
+                                                    curRows = NavigationLayoutPrefs.buildEditorRows(workingSlots)
+                                                    curTops = computeLayoutTops(curRows)
+                                                    dragLayoutTopPx = curTops[activeKey]?.first ?: dragLayoutTopPx
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    swapped = true
+                                                }
                                             }
                                         }
+                                        if (!swapped) break
                                     }
                                 }
                             } finally {
                                 draggingId = null
-                                NavigationLayoutPrefs.save(appContext, latestSlots)
+                                NavigationLayoutPrefs.save(appContext, workingSlots)
                             }
                         }
                     }
@@ -330,10 +388,8 @@ private fun NavigationDragCustomizationCard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .onPlaced { coords ->
-                                            rowBounds[row.key] = coords.positionInParent().y to coords.size.height.toFloat()
-                                        }
-                                        .padding(top = 6.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
+                                        .height(headerHeightDp)
+                                        .padding(horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -373,14 +429,11 @@ private fun NavigationDragCustomizationCard(
                                     shadowElevation = if (isDragging) 8.dp else 0.dp,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .height(itemHeightDp)
                                         .zIndex(if (isDragging) 10f else 0f)
-                                        .onPlaced { coords ->
-                                            rowBounds[row.key] = coords.positionInParent().y to coords.size.height.toFloat()
-                                        }
                                         .graphicsLayer {
                                             if (isDragging) {
-                                                val layoutTop = rowBounds[row.key]?.first ?: dragDesiredTopPx
-                                                translationY = dragDesiredTopPx - layoutTop
+                                                translationY = dragDesiredTopPx - dragLayoutTopPx
                                                 scaleX = 1.02f
                                                 scaleY = 1.02f
                                             } else {

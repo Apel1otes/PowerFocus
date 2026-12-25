@@ -1,6 +1,16 @@
 package dev.powerfocus
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import dev.powerfulcalendar.core.PowerStore
+import dev.powerfulcalendar.ui.v2.PowerCalTheme
 import dev.powerfocus.backup.UnifiedBackupCodec
 import dev.powerfocus.bookkeeping.BillCsvImporter
 import dev.powerfocus.bookkeeping.BookkeepingStore
@@ -9,6 +19,7 @@ import dev.powerfocus.bookkeeping.LedgerEntry
 import dev.powerfocus.ergonomics.NavModuleId
 import dev.powerfocus.ergonomics.NavVisibility
 import dev.powerfocus.ergonomics.NavigationLayoutPrefs
+import dev.powerfocus.ergonomics.PowerFocusAppearanceSettings
 import dev.powerfocus.focus.FocusSessionRecord
 import dev.powerfocus.focus.FocusStore
 import dev.powerfocus.focus.FocusTimerMode
@@ -22,6 +33,7 @@ import dev.powerfocus.monitor.MonitoredAppRule
 import dev.powerfocus.stats.StatsAggregator
 import dev.powerfocus.stats.StatsRange
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,8 +46,71 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w390dp-h1400dp-xhdpi")
 class DualSourceParityTest {
+
+    @get:Rule
+    val ui = createComposeRule()
+
+    @Test
+    fun composeDragHandleReordersAndCrossesSectionsInsideVerticalScroll() {
+        val ctx = RuntimeEnvironment.getApplication()
+        NavigationLayoutPrefs.save(ctx, NavigationLayoutPrefs.defaultSlots())
+
+        ui.setContent {
+            PowerCalTheme {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    PowerFocusAppearanceSettings(onNotice = {})
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        // Default rows in nav-drag-list (fixed 32dp header + 58dp items + 6dp spacing):
+        // Row 0: header_BAR (0..32dp)
+        // Row 1: TIMELINE (38..96dp)
+        // Row 2: MONTH (102..160dp)  -> center ~ 131dp
+        // Row 3: FOCUS (166..224dp)  -> center ~ 195dp
+        // Row 4: LEDGER (230..288dp)
+        // Row 5: AI (294..352dp)
+        // Row 6: TOOLS (358..416dp)
+        // Row 7: header_DRAWER (422..454dp)
+        // Row 8: STATS (460..518dp)  -> center ~ 489dp
+        val listNode = ui.onNodeWithTag("nav-drag-list")
+        val density = ctx.resources.displayMetrics.density
+
+        // 1. Drag MONTH (row 2) down by 70dp on right-side handle -> swaps with FOCUS
+        listNode.performTouchInput {
+            val handleX = width - 20f * density
+            val startY = 131f * density
+            down(Offset(handleX, startY))
+            repeat(8) { moveBy(Offset(0f, 9f * density), delayMillis = 16L) }
+            up()
+        }
+        ui.waitForIdle()
+        val afterSwap = NavigationLayoutPrefs.load(ctx).filter { it.visibility == NavVisibility.BAR }.map { it.id }
+        assertTrue(
+            "Expected FOCUS moved ahead of MONTH, got $afterSwap",
+            afterSwap.indexOf(NavModuleId.FOCUS) < afterSwap.indexOf(NavModuleId.MONTH)
+        )
+
+        // 2. Drag STATS (row 8 in DRAWER) up by 95dp across DRAWER header -> enters BAR and slides last non-protected BAR item to DRAWER
+        listNode.performTouchInput {
+            val handleX = width - 20f * density
+            val startY = 489f * density
+            down(Offset(handleX, startY))
+            repeat(10) { moveBy(Offset(0f, -10f * density), delayMillis = 16L) }
+            up()
+        }
+        ui.waitForIdle()
+        val afterPromote = NavigationLayoutPrefs.load(ctx)
+        assertEquals(
+            "Expected STATS promoted into BAR after dragging up across DRAWER header",
+            NavVisibility.BAR,
+            afterPromote.first { it.id == NavModuleId.STATS }.visibility
+        )
+        assertEquals(NavigationLayoutPrefs.MAX_BAR_ITEMS, afterPromote.count { it.visibility == NavVisibility.BAR })
+    }
 
     @Test
     fun appMonitorEnforcesGracePeriodClassGuardAndSnooze() {
