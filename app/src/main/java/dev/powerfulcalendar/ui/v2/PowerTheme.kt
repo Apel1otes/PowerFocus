@@ -1,16 +1,30 @@
 package dev.powerfulcalendar.ui.v2
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -20,14 +34,21 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import dev.powerfulcalendar.core.TemporalKind
 import dev.powerfocus.theme.PowerFocusThemeController
 
@@ -204,6 +225,16 @@ fun PowerCalTheme(
         labelSmall = baseTypography.labelSmall.copy(fontSize = baseTypography.labelSmall.fontSize * tokens.fontScale),
         labelMedium = baseTypography.labelMedium.copy(fontSize = baseTypography.labelMedium.fontSize * tokens.fontScale)
     )
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = view.context.findActivity() ?: return@SideEffect
+            val window = activity.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
     CompositionLocalProvider(
         LocalGlassEffects provides effects,
         LocalSkinArtwork provides skin.artworkFor(darkTheme),
@@ -215,6 +246,12 @@ fun PowerCalTheme(
             CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -269,3 +306,108 @@ internal fun GlassPanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
 
 /** Body text minimum used in cards; kept here so accessibility review has one number to check. */
 val BodyLineHeight = TextStyle(lineHeight = 22.sp)
+
+/**
+ * Clear Liquid Glass surface matching powerfocus-clear-demo.html:
+ * translucent glass fill + 150° diagonal specular rim border + restrained elevation.
+ */
+@Composable
+fun ClearGlassSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(24.dp),
+    shadowElevation: Dp = 6.dp,
+    content: @Composable () -> Unit
+) {
+    val palette = LocalAxisPalette.current
+    val effects = LocalGlassEffects.current
+    val rimBrush = rememberGlassRimBrush(palette)
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = if (effects.blur) palette.glassFill else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, rimBrush),
+        shadowElevation = if (effects.blur) shadowElevation else 1.dp,
+        content = content
+    )
+}
+
+@Composable
+private fun rememberGlassRimBrush(palette: AxisPalette): Brush {
+    val hi = palette.glassHighlight
+    val lo = palette.glassBorder
+    return Brush.linearGradient(
+        colors = listOf(hi, lo, lo.copy(alpha = lo.alpha * 0.45f), hi.copy(alpha = hi.alpha * 0.75f)),
+        start = Offset(0f, 0f),
+        end = Offset(420f, 180f)
+    )
+}
+
+/** Apple Clear grouped page background (`#F4F5F8` light / `#0C0C0E` dark). */
+@Composable
+fun clearGroupedBackground(): Color = MaterialTheme.colorScheme.surfaceContainer
+
+/** Apple Clear elevated white/dark card container (`22.dp` radius + 0.5dp hairline). */
+@Composable
+fun ClearCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(22.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        shadowElevation = 1.dp
+    ) {
+        Column(Modifier.padding(contentPadding), content = content)
+    }
+}
+
+/** Apple Clear segmented control (`seg-bar`: sunken track + elevated selected capsule). */
+@Composable
+fun <T> ClearSegmentedBar(
+    items: List<T>,
+    selected: T,
+    labelOf: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().height(40.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { item ->
+                val isSelected = item == selected
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(11.dp))
+                        .clickable { onSelect(item) },
+                    shape = RoundedCornerShape(11.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation = if (isSelected) 1.5.dp else 0.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = labelOf(item),
+                            fontSize = 13.5.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

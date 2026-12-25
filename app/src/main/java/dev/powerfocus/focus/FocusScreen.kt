@@ -31,6 +31,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.powerfulcalendar.core.TemporalRecord
+import dev.powerfulcalendar.ui.v2.ClearCard
+import dev.powerfulcalendar.ui.v2.ClearSegmentedBar
+import dev.powerfulcalendar.ui.v2.clearGroupedBackground
 import dev.powerfocus.ergonomics.ErgonomicsPrefs
 import dev.powerfocus.theme.Handedness
 import dev.powerfocus.theme.PowerFocusThemeController
@@ -211,81 +214,123 @@ fun FocusScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(clearGroupedBackground())
             .statusBarsPadding()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Ergonomic Header (tap title for quick guide)
+        // Clear Editorial Header (tap title for quick guide)
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Column(
                 Modifier
                     .weight(1f)
                     .clickable { quickGuideOpen = true }
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         "专注",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 28.sp,
+                        lineHeight = 33.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
                     )
                     Icon(
                         Icons.AutoMirrored.Filled.HelpOutline,
                         contentDescription = "专注速查",
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.outline
                     )
                 }
                 Text(
-                    "今日 ${todayMinutes} 分钟 · 最长连胜 ${bestStreak} 天",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "今日 ${todayMinutes} 分钟 · 连胜 ${bestStreak} 天",
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            if (onOpenMonitor != null) {
-                IconButton(onClick = { pulse(); onOpenMonitor() }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Shield, "应用监控", modifier = Modifier.size(20.dp))
+            if (onOpenStats != null) {
+                Surface(
+                    onClick = { pulse(); onOpenStats() },
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 11.dp)) {
+                        Text("统计", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
                 }
             }
-            if (onOpenStats != null) {
-                IconButton(onClick = { pulse(); onOpenStats() }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Insights, "全局统计", modifier = Modifier.size(20.dp))
+            if (onOpenMonitor != null) {
+                Surface(
+                    onClick = { pulse(); onOpenMonitor() },
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 11.dp)) {
+                        Text("监控", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
                 }
             }
             if (subTab == FocusSubTab.CHAIN.name) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (archivedChains.isNotEmpty()) {
-                        TextButton(
-                            onClick = { archivedDialogOpen = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                        ) { Text("归档(${archivedChains.size})", maxLines = 1) }
+                if (archivedChains.isNotEmpty()) {
+                    Surface(
+                        onClick = { archivedDialogOpen = true },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                            Text("归档(${archivedChains.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
                     }
-                    FilterChip(
-                        selected = hideCompleted,
-                        onClick = { pulse(); hideCompleted = !hideCompleted },
-                        label = { Text(if (hideCompleted) "已藏完成" else "藏已完成", maxLines = 1) }
-                    )
+                }
+                Surface(
+                    onClick = { pulse(); hideCompleted = !hideCompleted },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (hideCompleted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    border = if (hideCompleted) null else BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 11.dp)) {
+                        Text(
+                            if (hideCompleted) "已藏完成" else "藏完成",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (hideCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
                 }
             } else if (subTab == FocusSubTab.CHECKIN.name) {
-                FilledTonalButton(
+                Surface(
                     onClick = { createCheckInOpen = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.height(32.dp)
                 ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("新打卡")
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text("＋ 新打卡", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    }
                 }
             } else if (subTab == FocusSubTab.LOG.name) {
-                FilledTonalButton(
+                Surface(
                     onClick = { manualBackfillOpen = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.height(32.dp)
                 ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("手动补录")
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text("＋ 补录", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    }
                 }
             }
         }
@@ -363,27 +408,14 @@ fun FocusScreen(
             )
         }
 
-        // Sub-tab switcher
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FocusSubTab.entries.forEach { tab ->
-                val selected = subTab == tab.name
-                FilterChip(
-                    selected = selected,
-                    onClick = { pulse(); subTab = tab.name },
-                    modifier = Modifier.weight(1f),
-                    label = {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(tab.label, maxLines = 1)
-                        }
-                    }
-                )
-            }
-        }
+        // Clear Apple-style segmented switcher
+        ClearSegmentedBar(
+            items = FocusSubTab.entries,
+            selected = FocusSubTab.entries.firstOrNull { it.name == subTab } ?: FocusSubTab.CHAIN,
+            labelOf = { it.label },
+            onSelect = { tab -> pulse(); subTab = tab.name },
+            modifier = Modifier.padding(vertical = 6.dp)
+        )
 
         // Main Scrollable Content
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -534,22 +566,22 @@ fun FocusScreen(
             }
         }
 
-        // Thumb-Zone Quick Start Dock (calm ergonomic hierarchy: duration chips -> 1 primary CTA -> 2 secondary options)
+        // Clear Thumb-Zone Quick Start Dock
         if (!timer.active) {
             val isLeftHand = PowerFocusThemeController.handedness == Handedness.LEFT
-            Surface(
+            ClearCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    .padding(top = 6.dp, bottom = 10.dp),
+                shape = RoundedCornerShape(22.dp),
+                contentPadding = PaddingValues(14.dp)
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (selectedNode != null) {
                         Text(
                             text = "已选目标：${selectedNode.title}",
-                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -557,24 +589,33 @@ fun FocusScreen(
                     }
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(3, 5, 10, 15).forEach { m ->
                             val active = scoutMinutes == m
-                            FilterChip(
-                                selected = active,
+                            Surface(
                                 onClick = {
                                     pulse()
                                     scoutMinutes = m
                                     ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = m))
                                 },
-                                modifier = Modifier.weight(1f),
-                                label = {
-                                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                        Text("${m}分钟", maxLines = 1)
-                                    }
+                                modifier = Modifier.weight(1f).height(34.dp),
+                                shape = RoundedCornerShape(17.dp),
+                                color = if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "${m}分钟",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (active) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                     Button(
@@ -591,19 +632,19 @@ fun FocusScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(24.dp)
                     ) {
                         Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("专注 ${scoutMinutes} 分钟", style = MaterialTheme.typography.titleSmall)
+                        Text("专注 ${scoutMinutes} 分钟", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val pomoBtn: @Composable RowScope.() -> Unit = {
-                            OutlinedButton(
+                            Surface(
                                 onClick = {
                                     startTimer(
                                         FocusLaunchTarget(
@@ -614,12 +655,17 @@ fun FocusScreen(
                                         )
                                     )
                                 },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) { Text("25 分钟番茄", maxLines = 1) }
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("25 分钟番茄", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                            }
                         }
                         val swBtn: @Composable RowScope.() -> Unit = {
-                            OutlinedButton(
+                            Surface(
                                 onClick = {
                                     startTimer(
                                         FocusLaunchTarget(
@@ -630,9 +676,14 @@ fun FocusScreen(
                                         )
                                     )
                                 },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) { Text("正计时", maxLines = 1) }
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("正计时", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                            }
                         }
                         if (isLeftHand) {
                             swBtn()

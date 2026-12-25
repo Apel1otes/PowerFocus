@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import dev.powerfulcalendar.ui.v2.ClearCard
+import dev.powerfulcalendar.ui.v2.clearGroupedBackground
 import dev.powerfocus.ergonomics.ErgonomicsPrefs
 import dev.powerfocus.theme.Handedness
 import dev.powerfocus.theme.PowerFocusThemeController
@@ -221,58 +223,102 @@ fun BookkeepingScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(clearGroupedBackground())
             .statusBarsPadding()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Month Selector Header
+        // Clear Editorial Header: crisp single-line title + compact month pill + stats/settings
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(onClick = { pulse(); currentMonth = currentMonth.minusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上个月")
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "${currentMonth.year} 年 ${currentMonth.monthValue} 月",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "本地记账 · 微信/支付宝 CSV/XLSX 去重导入",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = { pulse(); currentMonth = currentMonth.plusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月")
-            }
-            if (onOpenStats != null) {
-                IconButton(onClick = { pulse(); onOpenStats() }) {
-                    Icon(Icons.Default.Insights, "全局统计")
+            Text(
+                "记账",
+                fontSize = 28.sp,
+                lineHeight = 33.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                maxLines = 1,
+                softWrap = false
+            )
+            Spacer(Modifier.weight(1f))
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                modifier = Modifier.height(34.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                ) {
+                    IconButton(
+                        onClick = { pulse(); currentMonth = currentMonth.minusMonths(1) },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上个月", modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        "${currentMonth.year}年${currentMonth.monthValue}月",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    IconButton(
+                        onClick = { pulse(); currentMonth = currentMonth.plusMonths(1) },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月", modifier = Modifier.size(18.dp))
+                    }
                 }
             }
-            IconButton(onClick = {
-                pulse()
-                notifPermissionGranted = PaymentNotificationPrefs.isNotificationAccessGranted(appContext)
-                notifConfig = PaymentNotificationPrefs.load(appContext)
-                notifSettingsOpen = true
-            }) {
-                BadgedBox(badge = {
-                    if (notifConfig.enabled && notifPermissionGranted) {
-                        Badge()
+            if (onOpenStats != null) {
+                Surface(
+                    onClick = { pulse(); onOpenStats() },
+                    shape = RoundedCornerShape(17.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Insights, "全局统计", modifier = Modifier.size(18.dp))
                     }
-                }) {
-                    Icon(Icons.Default.Settings, "记账设置")
+                }
+            }
+            Surface(
+                onClick = {
+                    pulse()
+                    notifPermissionGranted = PaymentNotificationPrefs.isNotificationAccessGranted(appContext)
+                    notifConfig = PaymentNotificationPrefs.load(appContext)
+                    notifSettingsOpen = true
+                },
+                shape = RoundedCornerShape(17.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    BadgedBox(badge = {
+                        if (notifConfig.enabled && notifPermissionGranted) {
+                            Badge()
+                        }
+                    }) {
+                        Icon(Icons.Default.Settings, "记账设置", modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
             // 1. Monthly Summary & Collapsible Category Report
@@ -284,20 +330,21 @@ fun BookkeepingScreen(
                     ratio >= 0.8f -> MaterialTheme.colorScheme.tertiary
                     else -> MaterialTheme.colorScheme.primary
                 }
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                ClearCard(
+                    shape = RoundedCornerShape(22.dp),
+                    contentPadding = PaddingValues(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text("本月净支出", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("本月净支出", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
                                     MoneyFormat.formatYuan(sum.netExpenseCents),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = 30.sp,
                                         fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-0.6).sp,
                                         fontFeatureSettings = "tnum"
                                     )
                                 )
@@ -387,16 +434,19 @@ fun BookkeepingScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(accounts, key = { it.id }) { acc ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            shadowElevation = 0.5.dp
                         ) {
-                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                Text(acc.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                Text(acc.name, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(2.dp))
                                 Text(
                                     MoneyFormat.formatYuan(acc.balanceCents),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum"
                                     )
                                 )
@@ -622,15 +672,14 @@ fun BookkeepingScreen(
             }
         }
 
-        // Ergonomic Thumb-Zone Dock (Handedness-aware)
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        // Clear Thumb-Zone Dock (Handedness-aware, full-pill buttons with centered text)
+        ClearCard(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(10.dp)
         ) {
             Row(
-                Modifier.padding(10.dp),
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -641,16 +690,17 @@ fun BookkeepingScreen(
                             selectedAttachments = emptyList()
                             addEntryOpen = true
                         },
-                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.weight(1.25f).height(44.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                     ) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("记一笔")
+                        Text("记一笔", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                 }
                 val csvBtn: @Composable RowScope.() -> Unit = {
-                    OutlinedButton(
+                    Surface(
                         onClick = {
                             csvPicker.launch(
                                 arrayOf(
@@ -662,18 +712,26 @@ fun BookkeepingScreen(
                                 )
                             )
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) { Text("导入账单", maxLines = 1) }
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                            Text("导入账单", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
                 val ocrBtn: @Composable RowScope.() -> Unit = {
-                    OutlinedButton(
+                    Surface(
                         onClick = { quickDraftDialogOpen = true },
-                        modifier = Modifier.weight(0.95f).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) { Text("识图/文本", maxLines = 1) }
+                        modifier = Modifier.weight(0.95f).height(44.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                            Text("识图/文", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
                 if (isLeftHand) {
                     primaryAdd()

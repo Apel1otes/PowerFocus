@@ -3,7 +3,9 @@ package dev.powerfulcalendar.ui.v2
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +13,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -20,9 +24,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.powerfulcalendar.ai.AiBatchRunner
 import dev.powerfulcalendar.ai.AiChatMessage
 import dev.powerfulcalendar.ai.AiInterpretation
@@ -74,21 +82,66 @@ fun NativeAiChatScreen(
         }
     }
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Column(Modifier.weight(1f)) {
-                Text("AI 助手", style = MaterialTheme.typography.titleLarge)
-                Text("全板块助手 · 日程 / 专注 / 记账 / 监控 / 统计",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "AI 助手",
+                    fontSize = 28.sp,
+                    lineHeight = 33.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp
+                )
+                Text(
+                    "全板块协作 · 日程 / 专注 / 记账 / 监控 / 统计",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            TextButton(onClick = onSettings) { Text("配置") }
+            Surface(
+                onClick = onSettings,
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.height(32.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text("配置", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
             Box {
-                TextButton(onClick = { pendingMenu = true }) {
-                    Text("待处理 " + pendingCount)
-                    Icon(Icons.Default.MoreVert, null)
+                Surface(
+                    onClick = { pendingMenu = true },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (pendingCount > 0) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Row(
+                        Modifier.padding(start = 11.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            "待处理 $pendingCount",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (pendingCount > 0) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                        Icon(Icons.Default.MoreVert, null, modifier = Modifier.size(16.dp))
+                    }
                 }
                 DropdownMenu(expanded = pendingMenu, onDismissRequest = { pendingMenu = false }) {
                     DropdownMenuItem(text = { Text("处理事件") }, onClick = {
@@ -116,30 +169,57 @@ fun NativeAiChatScreen(
             }
         }
 
-        if (messages.isEmpty()) {
-            Column(
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "我可以帮你处理时间轴（闹钟 / 事件 / DDL）、启动或补录专注、快捷记账、切换应用监控、总结全局统计，也支持上传图片和课表文件。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val quickPrompts = listOf(
-                    "总结今日状态",
-                    "午饭花了 25 元",
-                    "帮我专注高数 25 分钟",
-                    "开启考前冲刺",
-                    "时间轴三种事件怎么看"
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(quickPrompts) { prompt ->
-                        AssistChip(
-                            onClick = { if (!busy) onSend(prompt) },
-                            label = { Text(prompt, maxLines = 1) }
+        // Clear pill quick prompts row
+        val quickPrompts = remember {
+            listOf(
+                "总结今日状态",
+                "午饭花了 25 元",
+                "帮我专注高数 25 分钟",
+                "开启考前冲刺",
+                "时间轴三种事件怎么看"
+            )
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(quickPrompts) { prompt ->
+                Surface(
+                    onClick = { if (!busy) onSend(prompt) },
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
+                    modifier = Modifier.height(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                        Text(
+                            prompt,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
+                }
+            }
+        }
+
+        if (messages.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.92f).padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "PowerFocus AI",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "你好！我可以帮你处理时间轴（闹钟 / 事件 / DDL）、启动或补录专注、快捷记账、切换应用监控、总结全局统计，也支持上传图片和课表文件。点上方快捷胶囊或直接输入试试吧！",
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         }
@@ -289,46 +369,83 @@ fun NativeAiChatScreen(
         if (busy && streamingReply.isNullOrEmpty()) Text("正在处理…", style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        // Clear sunken rounded composer pill matching powerfocus-clear-demo.html
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            Box {
-                IconButton(onClick = { attachmentMenu = true }, enabled = !busy) {
-                    Icon(Icons.Default.Add, "添加图片或文件")
+            Row(
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box {
+                    Surface(
+                        onClick = { attachmentMenu = true },
+                        enabled = !busy,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Add, "添加图片或文件", modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    DropdownMenu(expanded = attachmentMenu, onDismissRequest = { attachmentMenu = false }) {
+                        DropdownMenuItem(text = { Text("添加图片 · 智能识别") }, onClick = {
+                            attachmentMenu = false
+                            onPickImage()
+                        })
+                        DropdownMenuItem(text = { Text("添加 ICS / 文档 / 表格") }, onClick = {
+                            attachmentMenu = false
+                            onPickFile()
+                        })
+                    }
                 }
-                DropdownMenu(expanded = attachmentMenu, onDismissRequest = { attachmentMenu = false }) {
-                    DropdownMenuItem(text = { Text("添加图片 · 智能识别") }, onClick = {
-                        attachmentMenu = false
-                        onPickImage()
-                    })
-                    DropdownMenuItem(text = { Text("添加 ICS / 文档 / 表格") }, onClick = {
-                        attachmentMenu = false
-                        onPickFile()
-                    })
+                BasicTextField(
+                    value = composer,
+                    onValueChange = { if (it.length <= 6000) composer = it },
+                    enabled = !busy,
+                    maxLines = 4,
+                    textStyle = TextStyle(
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (composer.isEmpty()) {
+                                Text(
+                                    "发送消息…",
+                                    fontSize = 14.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+                Button(
+                    onClick = {
+                        if (composer.isNotBlank()) {
+                            onSend(composer.trim())
+                            composer = ""
+                        }
+                    },
+                    enabled = !busy && composer.isNotBlank(),
+                    shape = RoundedCornerShape(21.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    modifier = Modifier.height(42.dp)
+                ) {
+                    Text("发送", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            OutlinedTextField(
-                value = composer,
-                onValueChange = { if (it.length <= 6000) composer = it },
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                maxLines = 4,
-                placeholder = { Text("发送消息…") },
-                enabled = !busy,
-                shape = RoundedCornerShape(19.dp)
-            )
-            Button(
-                onClick = {
-                    if (composer.isNotBlank()) {
-                        onSend(composer.trim())
-                        composer = ""
-                    }
-                },
-                enabled = !busy && composer.isNotBlank(),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.heightIn(min = 52.dp)
-            ) { Text("发送") }
         }
     }
 }

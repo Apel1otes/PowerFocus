@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -220,64 +221,132 @@ fun TimelineScreen(
     Column(modifier.fillMaxSize().background(axisBackground()).skinBackdrop(SkinSlot.TIMELINE_BACKGROUND)) {
         // Clear Liquid Glass editorial date header + floating pill toolbar (今日 · 日历 · 待办 · ＋)
         var createMenu by remember { mutableStateOf(false) }
-        val glassPalette = LocalAxisPalette.current
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     day.format(HERO_DAY_FORMAT),
-                    fontSize = 26.sp,
-                    lineHeight = 30.sp,
+                    fontSize = 28.sp,
+                    lineHeight = 33.sp,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     day.format(HERO_SUB_FORMAT),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = glassPalette.glassFill,
-                border = BorderStroke(0.8.dp, glassPalette.glassBorder),
-                shadowElevation = 3.dp
+            ClearGlassSurface(
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 5.dp
             ) {
                 Row(
-                    Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    Modifier.height(44.dp).padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    IconButton(onClick = { inertia?.cancel(); onToday() }, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Default.Today, "今日 · 复位为全天", modifier = Modifier.size(20.dp))
+                    TextButton(
+                        onClick = { inertia?.cancel(); onToday() },
+                        modifier = Modifier.height(36.dp).semantics { contentDescription = "今日 · 复位为全天" },
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            "今日",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                    IconButton(onClick = { inertia?.cancel(); onOpenMonth() }, modifier = Modifier.size(44.dp).testTag("timeline-open-calendar")) {
-                        Icon(Icons.Default.CalendarMonth, "日历", modifier = Modifier.size(20.dp))
+                    TextButton(
+                        onClick = { inertia?.cancel(); onOpenMonth() },
+                        modifier = Modifier.height(36.dp).testTag("timeline-open-calendar")
+                            .semantics { contentDescription = "日历" },
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            "日历",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     val totalTodo = pendingCount + memoCount
-                    IconButton(
+                    TextButton(
                         onClick = {
                             inertia?.cancel()
                             if (pendingCount > 0) onOpenDeck() else onOpenMemo()
                         },
-                        modifier = Modifier.size(44.dp).testTag("timeline-open-todo")
+                        modifier = Modifier.height(36.dp).testTag("timeline-open-todo")
+                            .semantics { contentDescription = "待办 $totalTodo" },
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp)
                     ) {
-                        BadgedBox(badge = {
-                            if (totalTodo > 0) Badge { Text(if (totalTodo > 999) "999+" else totalTodo.toString()) }
-                        }) {
-                            Icon(
-                                if (aiLocked) Icons.Default.Lock else Icons.Default.Checklist,
-                                "待办 $totalTodo",
-                                modifier = Modifier.size(20.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (aiLocked) {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Text(
+                                "待办",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false
                             )
+                            if (totalTodo > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .padding(horizontal = 5.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (totalTodo > 99) "99+" else totalTodo.toString(),
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                     Box {
-                        IconButton(onClick = { createMenu = true }, enabled = !aiLocked, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Default.Add, "新建事件", modifier = Modifier.size(21.dp))
+                        IconButton(
+                            onClick = { createMenu = true },
+                            enabled = !aiLocked,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                "新建事件",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                         DropdownMenu(expanded = createMenu, onDismissRequest = { createMenu = false }) {
                             val menuLabels = mapOf(
@@ -306,48 +375,92 @@ fun TimelineScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = { changeCamera(camera.copy(hours = stepZoomOutHours(camera.hours))) },
-                enabled = camera.hours < TIMELINE_ZOOM_PRESETS_HOURS.last() - 0.05
-            ) {
-                Icon(Icons.Default.Remove, "缩小，显示更长时间")
-            }
+        // Clear sub-bar: restrained left caption + 3 outlined pill zoom buttons (− / ＋ / 12h)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 2.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                "${if (camera.hours % 1.0 == 0.0) camera.hours.toInt().toString() else String.format(java.util.Locale.US, "%.1f", camera.hours)} 小时 / 屏",
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.semantics { stateDescription = "时间轴缩放 ${camera.hours} 小时" }
+                if (aiLocked) "AI 处理中" else "时间轴",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.outline
             )
-            IconButton(
-                onClick = { changeCamera(camera.copy(hours = stepZoomInHours(camera.hours))) },
-                enabled = camera.hours > TIMELINE_ZOOM_PRESETS_HOURS.first() + 0.05
-            ) {
-                Icon(Icons.Default.Add, "放大，显示更短时间")
-            }
             Spacer(Modifier.weight(1f))
-            if (aiLocked) {
-                Text("AI 处理中", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+            val hoursLabel = if (camera.hours % 1.0 == 0.0) {
+                "${camera.hours.toInt()}h"
             } else {
-                val nearNow = abs(camera.anchorMillis - nowMillis) <= (TimelineCoordinate.spanMillis(camera.hours) * 0.08).toLong()
-                FilledTonalButton(
-                    onClick = { jumpToNow() },
-                    modifier = Modifier
-                        .heightIn(min = 36.dp)
-                        .padding(end = 4.dp)
-                        .testTag("timeline-jump-now"),
-                    shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (nearNow) MaterialTheme.colorScheme.surfaceContainerHigh
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = if (nearNow) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                String.format(java.util.Locale.US, "%.1fh", camera.hours)
+            }
+            val pillBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    onClick = { changeCamera(camera.copy(hours = stepZoomOutHours(camera.hours))) },
+                    enabled = camera.hours < TIMELINE_ZOOM_PRESETS_HOURS.last() - 0.05,
+                    shape = RoundedCornerShape(17.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = pillBorder,
+                    modifier = Modifier.height(34.dp).widthIn(min = 38.dp)
+                        .semantics { contentDescription = "缩小，显示更长时间" }
                 ) {
-                    Icon(Icons.Default.MyLocation, null, Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("回到当前", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                        Text(
+                            "−",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (camera.hours < TIMELINE_ZOOM_PRESETS_HOURS.last() - 0.05)
+                                MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                        )
+                    }
+                }
+                Surface(
+                    onClick = { changeCamera(camera.copy(hours = stepZoomInHours(camera.hours))) },
+                    enabled = camera.hours > TIMELINE_ZOOM_PRESETS_HOURS.first() + 0.05,
+                    shape = RoundedCornerShape(17.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = pillBorder,
+                    modifier = Modifier.height(34.dp).widthIn(min = 38.dp)
+                        .semantics { contentDescription = "放大，显示更短时间" }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                        Text(
+                            "＋",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (camera.hours > TIMELINE_ZOOM_PRESETS_HOURS.first() + 0.05)
+                                MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        val nextHours = if (camera.hours >= 23.5) 12.0 else 24.0
+                        changeCamera(camera.copy(hours = nextHours))
+                    },
+                    shape = RoundedCornerShape(17.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = pillBorder,
+                    modifier = Modifier.height(34.dp).widthIn(min = 48.dp)
+                        .semantics { stateDescription = "时间轴缩放 ${camera.hours} 小时" }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(
+                            hoursLabel,
+                            style = TextStyle(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
@@ -858,44 +971,105 @@ fun TimelineScreen(
                         Text("${Instant.ofEpochMilli(target).atZone(zone).format(CLOCK_FORMAT)} · 松开后确认草稿", Modifier.padding(10.dp), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                if (records.isEmpty() && viewportHeight >= 480.dp && density.fontScale <= 1.3f) Text(
-                    "还没有事件 · 点击右上角 + 开始",
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (records.isEmpty() && viewportHeight >= 480.dp && density.fontScale <= 1.3f) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 20.dp)
+                            .zIndex(3f),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                        shadowElevation = 2.dp
+                    ) {
+                        Text(
+                            "还没有事件 · 点击右上角 ＋ 开始",
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            fontSize = 12.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
-                // Floating ergonomic thumb-zone pill whenever the current time line is scrolled away
-                val awayFromNow = abs(camera.anchorMillis - nowMillis) > (TimelineCoordinate.spanMillis(camera.hours) * 0.28).toLong()
-                if (awayFromNow && !aiLocked) {
-                    val isLeftHand = PowerFocusThemeController.handedness == Handedness.LEFT
-                    val directionArrow = if (nowMillis < camera.anchorMillis) "↑" else "↓"
+                // Floating directional jump-to-now pill when current time is scrolled off-screen
+                val nowYViewport = TimelineCoordinate.yOf(nowMillis, camera.anchorMillis, height, camera.hours)
+                if (!aiLocked && (nowYViewport < 0f || nowYViewport > height)) {
+                    val arrow = if (nowYViewport < 0f) "↑" else "↓"
                     Surface(
                         onClick = { jumpToNow() },
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 4.dp,
                         modifier = Modifier
-                            .align(if (isLeftHand) Alignment.BottomStart else Alignment.BottomEnd)
-                            .padding(horizontal = 14.dp, vertical = 14.dp)
-                            .heightIn(min = 44.dp)
+                            .align(if (nowYViewport < 0f) Alignment.TopCenter else Alignment.BottomCenter)
+                            .padding(
+                                top = if (nowYViewport < 0f) 10.dp else 0.dp,
+                                bottom = if (nowYViewport < 0f) 0.dp else 58.dp
+                            )
+                            .zIndex(6f)
+                            .testTag("timeline-floating-now"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 5.dp
+                    ) {
+                        Text(
+                            "$arrow 回到当前",
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+
+                // Clear floating glass quick-pan pill matching demo: 较早 | 回到当前 | 稍后
+                if (!aiLocked) {
+                    ClearGlassSurface(
+                        shape = RoundedCornerShape(19.dp),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 12.dp)
+                            .height(38.dp)
                             .zIndex(5f)
-                            .testTag("timeline-floating-now")
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Modifier.padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.MyLocation, null, Modifier.size(16.dp))
-                            Text(
-                                "$directionArrow 回到当前",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
+                            TextButton(
+                                onClick = { changeCamera(camera.copy(anchorMillis = camera.anchorMillis - 3L * 3_600_000L)) },
+                                modifier = Modifier.height(32.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                            ) {
+                                Text("较早", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Box(
+                                Modifier
+                                    .width(1.dp)
+                                    .height(14.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f))
                             )
+                            TextButton(
+                                onClick = { jumpToNow() },
+                                modifier = Modifier.height(32.dp).testTag("timeline-jump-now"),
+                                shape = RoundedCornerShape(16.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                            ) {
+                                Text("回到当前", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Box(
+                                Modifier
+                                    .width(1.dp)
+                                    .height(14.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f))
+                            )
+                            TextButton(
+                                onClick = { changeCamera(camera.copy(anchorMillis = camera.anchorMillis + 3L * 3_600_000L)) },
+                                modifier = Modifier.height(32.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                            ) {
+                                Text("稍后", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }
@@ -1109,9 +1283,18 @@ private fun TimelineCanvas(
     val palette = LocalAxisPalette.current
     val scheme = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val tickStyle = TextStyle(color = scheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    val dayStyle = TextStyle(color = scheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val tickStyle = TextStyle(
+        color = scheme.outline,
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum"
+    )
+    val dayStyle = TextStyle(
+        color = scheme.onSurfaceVariant,
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = "tnum"
+    )
     val centerX = centerXPx
     val spanMillis = TimelineCoordinate.spanMillis(hours)
     val from = anchor - spanMillis / 2
@@ -1130,175 +1313,157 @@ private fun TimelineCanvas(
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        if (!nowOnly) {
-        // The central vertical time ruler is a required part of the timeline.
-        // Do not confuse it with the separate unwanted horizontal grey decoration.
-        drawLine(
-            brush = Brush.verticalGradient(
-                listOf(
-                    palette.glassBorder.copy(alpha = 0f),
-                    palette.glassBorder.copy(alpha = 0.92f),
-                    palette.glassBorder.copy(alpha = 0.92f),
-                    palette.glassBorder.copy(alpha = 0f)
-                )
-            ),
-            start = Offset(centerX, 0f),
-            end = Offset(centerX, size.height),
-            strokeWidth = 2.dp.toPx()
-        )
-
-        // Precision ruler graduation notches on the central axis (major hour + half-hour minor ticks)
-        val majorNotchHalf = 6.dp.toPx()
-        val minorNotchHalf = 4.dp.toPx()
-        val tickNotchColor = palette.glassBorder.copy(alpha = 0.78f)
-        val minorNotchColor = palette.glassBorder.copy(alpha = 0.45f)
-        tickLabels.forEach { tick ->
-            val y = TimelineCoordinate.yOf(tick.instantMillis, anchor, heightPx, hours)
-            if (y in 8f..(size.height - 8f)) {
-                drawLine(
-                    color = tickNotchColor,
-                    start = Offset(centerX - majorNotchHalf, y),
-                    end = Offset(centerX + majorNotchHalf, y),
-                    strokeWidth = 1.5.dp.toPx()
-                )
-            }
-            if (hours <= 12.0 && tickMinutes == 60L) {
-                val halfY = TimelineCoordinate.yOf(tick.instantMillis + 30L * 60_000L, anchor, heightPx, hours)
-                if (halfY in 8f..(size.height - 8f)) {
-                    drawLine(
-                        color = minorNotchColor,
-                        start = Offset(centerX - minorNotchHalf, halfY),
-                        end = Offset(centerX + minorNotchHalf, halfY),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
-            }
-        }
-
-        // Day separators follow local midnight, so DST days stay honest.
-        val startDay = Instant.ofEpochMilli(from.toLong()).atZone(zone).toLocalDate()
-        val endDay = Instant.ofEpochMilli(to.toLong()).atZone(zone).toLocalDate()
-        var day = startDay
-        var guard = 0
-        while (!day.isAfter(endDay) && guard < 400) {
-            val dayStart = day.atStartOfDay(zone).toInstant().toEpochMilli()
-            val y = TimelineCoordinate.yOf(dayStart, anchor, heightPx, hours)
-            if (y > -30f && y < size.height + 30f) {
-                drawLine(
-                    color = palette.gridLine.copy(alpha = 0.5f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
-                )
-                val measured = measurer.measure(day.format(DAY_FORMAT), dayStyle)
-                drawText(measured, topLeft = Offset(12.dp.toPx(), y + 4.dp.toPx()))
-            }
-            day = day.plusDays(1)
-            guard++
-        }
-
-        // Hour ticks computed in wall-clock minutes so labels match the ruler through DST.
-        var lastTickLabelBottom = Float.NEGATIVE_INFINITY
-        tickLabels.forEach { tick ->
-            val y = TimelineCoordinate.yOf(tick.instantMillis, anchor, heightPx, hours)
-            if (y > -20f && y < size.height + 20f) {
-                drawLine(
-                    color = palette.gridLine,
-                    start = Offset(centerX - 8f, y),
-                    end = Offset(centerX - 2f, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-                drawLine(
-                    color = palette.gridLine,
-                    start = Offset(centerX + 2f, y),
-                    end = Offset(centerX + 8f, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-                val measured = measurer.measure(tick.text, tickStyle)
-                val labelTop = y - measured.size.height / 2f
-                val labelBottom = y + measured.size.height / 2f
-                if (y > measured.size.height / 2 &&
-                    y < size.height - measured.size.height / 2 &&
-                    labelTop >= lastTickLabelBottom + 4.dp.toPx()
-                ) {
-                    drawText(
-                        measured,
-                        topLeft = Offset(centerX - measured.size.width / 2f, labelTop)
-                    )
-                    lastTickLabelBottom = labelBottom
-                }
-            }
-        }
-
-        }
-        // NOW at its true position, never pinned to the centre.
         val nowY = TimelineCoordinate.yOf(nowMillis, anchor, heightPx, hours)
-        if (nowOnly && nowY in 0f..size.height) {
+        val nowAvoidPx = 17.dp.toPx()
+
+        if (!nowOnly) {
+            // Subtle 1dp vertical central spine fading cleanly at top & bottom (Clear Design)
+            val spineColor = scheme.onBackground.copy(alpha = 0.15f)
             drawLine(
-                brush = Brush.horizontalGradient(
-                    listOf(
-                        palette.nowLine.copy(alpha = 0f),
-                        palette.nowLine.copy(alpha = 0.85f),
-                        palette.nowLine.copy(alpha = 0.85f),
-                        palette.nowLine.copy(alpha = 0f)
-                    )
+                brush = Brush.verticalGradient(
+                    0.0f to spineColor.copy(alpha = 0f),
+                    0.10f to spineColor,
+                    0.90f to spineColor,
+                    1.0f to spineColor.copy(alpha = 0f)
                 ),
-                start = Offset(0f, nowY),
-                end = Offset(size.width, nowY),
-                strokeWidth = 1.6.dp.toPx()
+                start = Offset(centerX, 0f),
+                end = Offset(centerX, size.height),
+                strokeWidth = 1.dp.toPx()
             )
-            drawCircle(palette.nowLine, radius = 4.dp.toPx(), center = Offset(centerX, nowY))
-            drawCircle(
-                palette.nowLine.copy(alpha = 0.2f),
-                radius = 9.dp.toPx(),
-                center = Offset(centerX, nowY)
+
+            // Day separators follow local midnight, so DST days stay honest.
+            val startDay = Instant.ofEpochMilli(from.toLong()).atZone(zone).toLocalDate()
+            val endDay = Instant.ofEpochMilli(to.toLong()).atZone(zone).toLocalDate()
+            var day = startDay
+            var guard = 0
+            while (!day.isAfter(endDay) && guard < 400) {
+                val dayStart = day.atStartOfDay(zone).toInstant().toEpochMilli()
+                val y = TimelineCoordinate.yOf(dayStart, anchor, heightPx, hours)
+                if (y > -30f && y < size.height + 30f) {
+                    drawLine(
+                        color = scheme.outline.copy(alpha = 0.35f),
+                        start = Offset(12.dp.toPx(), y),
+                        end = Offset(size.width - 12.dp.toPx(), y),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+                    )
+                    val measured = measurer.measure(day.format(DAY_FORMAT), dayStyle)
+                    val tagLeft = 14.dp.toPx()
+                    val tagTop = y + 4.dp.toPx()
+                    drawRoundRect(
+                        color = scheme.background,
+                        topLeft = Offset(tagLeft - 4.dp.toPx(), tagTop - 1.dp.toPx()),
+                        size = Size(measured.size.width + 8.dp.toPx(), measured.size.height + 2.dp.toPx()),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                    )
+                    drawText(measured, topLeft = Offset(tagLeft, tagTop))
+                }
+                day = day.plusDays(1)
+                guard++
+            }
+
+            // Hour ticks: subtle horizontal gradient rule + crisp canvas-masked center label
+            val ruleEdgeInset = 20.dp.toPx()
+            val labelPadH = 6.dp.toPx()
+            val labelPadV = 1.5.dp.toPx()
+            val ruleColor = scheme.onBackground.copy(alpha = 0.085f)
+            var lastTickLabelBottom = Float.NEGATIVE_INFINITY
+            tickLabels.forEach { tick ->
+                val y = TimelineCoordinate.yOf(tick.instantMillis, anchor, heightPx, hours)
+                if (y > 14.dp.toPx() && y < size.height - 14.dp.toPx()) {
+                    // Suppress hour label when too close to the red NOW pill so they never collide
+                    if (nowY in -20f..(size.height + 20f) && abs(y - nowY) < nowAvoidPx) {
+                        return@forEach
+                    }
+                    val measured = measurer.measure(tick.text, tickStyle)
+                    val labelTop = y - measured.size.height / 2f
+                    val labelBottom = y + measured.size.height / 2f
+                    if (labelTop >= lastTickLabelBottom + 4.dp.toPx()) {
+                        val labelHalfW = measured.size.width / 2f + labelPadH
+                        // Left horizontal fading ruler line
+                        if (centerX - labelHalfW > ruleEdgeInset) {
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color.Transparent, ruleColor, ruleColor),
+                                    startX = ruleEdgeInset,
+                                    endX = centerX - labelHalfW
+                                ),
+                                start = Offset(ruleEdgeInset, y),
+                                end = Offset(centerX - labelHalfW, y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+                        // Right horizontal fading ruler line
+                        if (centerX + labelHalfW < size.width - ruleEdgeInset) {
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(ruleColor, ruleColor, Color.Transparent),
+                                    startX = centerX + labelHalfW,
+                                    endX = size.width - ruleEdgeInset
+                                ),
+                                start = Offset(centerX + labelHalfW, y),
+                                end = Offset(size.width - ruleEdgeInset, y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+                        // Opaque canvas mask cleanly breaks the central spine behind the tick text
+                        drawRect(
+                            color = scheme.background,
+                            topLeft = Offset(centerX - labelHalfW, labelTop - labelPadV),
+                            size = Size(labelHalfW * 2f, measured.size.height + labelPadV * 2f)
+                        )
+                        drawText(
+                            measured,
+                            topLeft = Offset(centerX - measured.size.width / 2f, labelTop)
+                        )
+                        lastTickLabelBottom = labelBottom
+                    }
+                }
+            }
+        }
+
+        // NOW line at its true position: crisp red rule + solid red pill with white text (Clear Design)
+        if (nowOnly && nowY in 0f..size.height) {
+            val lineInset = 10.dp.toPx()
+            drawLine(
+                color = palette.nowLine,
+                start = Offset(lineInset, nowY),
+                end = Offset(size.width - lineInset, nowY),
+                strokeWidth = 1.8.dp.toPx()
             )
             val text = "现在 " + Instant.ofEpochMilli(nowMillis).atZone(zone).format(CLOCK_FORMAT)
             val measured = measurer.measure(
                 text,
-                TextStyle(color = palette.nowLine, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                TextStyle(
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                )
             )
-            val badgeSize = Size(measured.size.width + 18f, measured.size.height + 8f)
-            val tickObstacles = mutableListOf<Rect>()
-            var lastObstacleLabelBottom = Float.NEGATIVE_INFINITY
-            tickLabels.forEach { tick ->
-                val y = TimelineCoordinate.yOf(tick.instantMillis, anchor, heightPx, hours)
-                if (y > -20f && y < size.height + 20f) {
-                    val tickMeasured = measurer.measure(tick.text, tickStyle)
-                    val labelTop = y - tickMeasured.size.height / 2f
-                    val labelBottom = y + tickMeasured.size.height / 2f
-                    if (y > tickMeasured.size.height / 2f &&
-                        y < size.height - tickMeasured.size.height / 2f &&
-                        labelTop >= lastObstacleLabelBottom + 4.dp.toPx()
-                    ) {
-                        tickObstacles += Rect(
-                            left = centerX - tickMeasured.size.width / 2f,
-                            top = labelTop,
-                            right = centerX + tickMeasured.size.width / 2f,
-                            bottom = labelBottom
-                        )
-                        lastObstacleLabelBottom = labelBottom
-                    }
-                }
-            }
-            val badgeTopLeft = findUnblockedLabelTopLeft(
-                preferred = Offset(centerX - badgeSize.width / 2f, nowY - badgeSize.height / 2f),
-                labelSize = badgeSize,
-                canvasSize = size,
-                obstacles = tickObstacles + eventObstacles,
-                stepPx = 4.dp.toPx(),
-                gapPx = 2.dp.toPx()
+            val padH = 8.dp.toPx()
+            val padV = 3.dp.toPx()
+            val badgeSize = Size(measured.size.width + padH * 2f, measured.size.height + padV * 2f)
+            val pillTopLeft = Offset(
+                (centerX - badgeSize.width / 2f).coerceIn(4f, (size.width - badgeSize.width - 4f).coerceAtLeast(4f)),
+                (nowY - badgeSize.height / 2f).coerceIn(2f, (size.height - badgeSize.height - 2f).coerceAtLeast(2f))
+            )
+            // Soft red halo behind the NOW pill
+            drawRoundRect(
+                color = palette.nowLine.copy(alpha = 0.22f),
+                topLeft = pillTopLeft - Offset(2.dp.toPx(), 2.dp.toPx()),
+                size = Size(badgeSize.width + 4.dp.toPx(), badgeSize.height + 4.dp.toPx()),
+                cornerRadius = CornerRadius(11.dp.toPx(), 11.dp.toPx())
             )
             drawRoundRect(
-                color = scheme.surface.copy(alpha = 0.94f),
-                topLeft = badgeTopLeft,
+                color = palette.nowLine,
+                topLeft = pillTopLeft,
                 size = badgeSize,
-                cornerRadius = CornerRadius(10f, 10f)
+                cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx())
             )
             drawText(
                 measured,
-                topLeft = badgeTopLeft + Offset(9f, 4f)
+                topLeft = pillTopLeft + Offset(padH, padV)
             )
         }
     }

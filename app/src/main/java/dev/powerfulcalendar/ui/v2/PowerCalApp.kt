@@ -27,7 +27,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -2846,7 +2851,7 @@ private fun TextDraftDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) 
 }
 
 private enum class SettingsCategory(val title: String, val subtitle: String) {
-    APPEARANCE("外观、皮肤与底栏", "6 套精选皮肤 · 拖动自定义底栏 · 单手手感 · .pcskin"),
+    APPEARANCE("外观、皮肤与底栏", "7 套精选皮肤 · 拖动自定义底栏 · 单手手感 · .pcskin"),
     SCHEDULE("日程、课表与强提醒", "五格式课表导入 · 闹钟大卡/TTS · Canvas · 提醒权限"),
     BOOKKEEPING("记账与支付通知", "支付通知自动记账 · 监听渠道与权限"),
     AI_PROFILE("AI 助手与个人资料", "模型端点与 API Key · 上下文隐私 · 本机资料"),
@@ -2909,55 +2914,72 @@ internal fun NativeToolsPage(
     Column(
         Modifier
             .fillMaxSize()
+            .background(clearGroupedBackground())
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = {
-                if (activeCategory != null) activeCategoryName = null else onBack()
-            }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    if (activeCategory != null) "返回设置列表" else "返回时间轴"
+            if (activeCategory != null) {
+                IconButton(onClick = { activeCategoryName = null }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        "返回设置列表"
+                    )
+                }
+                Text(
+                    activeCategory.title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            } else {
+                Text(
+                    "设置",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    modifier = Modifier.padding(start = 2.dp)
                 )
             }
-            Text(
-                activeCategory?.title ?: "设置",
-                style = MaterialTheme.typography.headlineSmall
-            )
         }
 
         if (activeCategory == null) {
-            // Quick-access strip for modules tucked in drawer (Stats / Monitor / Memo)
+            // Clear 3-column quick-access cards for secondary modules
             Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                androidx.compose.material3.FilledTonalButton(
+                SettingsQuickTile(
+                    title = "全局统计",
+                    subtitle = "时长与支出",
+                    accent = MaterialTheme.colorScheme.primary,
                     onClick = { onOpenModule(NavModuleId.STATS) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) { Text("全局统计", maxLines = 1) }
-                androidx.compose.material3.FilledTonalButton(
+                    modifier = Modifier.weight(1f)
+                )
+                SettingsQuickTile(
+                    title = "应用监控",
+                    subtitle = "习惯守护",
+                    accent = Color(0xFFFF9500),
                     onClick = { onOpenModule(NavModuleId.MONITOR) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) { Text("应用监控", maxLines = 1) }
-                androidx.compose.material3.FilledTonalButton(
+                    modifier = Modifier.weight(1f)
+                )
+                SettingsQuickTile(
+                    title = "统一备忘",
+                    subtitle = "跨模块清单",
+                    accent = Color(0xFF34C759),
                     onClick = { onOpenModule(NavModuleId.MEMO) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) { Text("统一备忘", maxLines = 1) }
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             SettingsGroupLabel("个性化与界面")
             SettingsMenuGroupCard {
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.AutoAwesome,
+                    iconBg = Color(0xFF007AFF),
                     title = SettingsCategory.APPEARANCE.title,
                     subtitle = SettingsCategory.APPEARANCE.subtitle,
                     onClick = { activeCategoryName = SettingsCategory.APPEARANCE.name }
@@ -2968,20 +2990,23 @@ internal fun NativeToolsPage(
             SettingsMenuGroupCard {
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.Notifications,
+                    iconBg = Color(0xFFFF3B30),
                     title = SettingsCategory.SCHEDULE.title,
                     subtitle = SettingsCategory.SCHEDULE.subtitle,
                     onClick = { activeCategoryName = SettingsCategory.SCHEDULE.name }
                 )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(Modifier.padding(start = 62.dp, end = 16.dp), thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.AccountBalanceWallet,
+                    iconBg = Color(0xFF34C759),
                     title = SettingsCategory.BOOKKEEPING.title,
                     subtitle = SettingsCategory.BOOKKEEPING.subtitle,
                     onClick = { activeCategoryName = SettingsCategory.BOOKKEEPING.name }
                 )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(Modifier.padding(start = 62.dp, end = 16.dp), thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.Tune,
+                    iconBg = Color(0xFFAF52DE),
                     title = SettingsCategory.AI_PROFILE.title,
                     subtitle = SettingsCategory.AI_PROFILE.subtitle,
                     onClick = { activeCategoryName = SettingsCategory.AI_PROFILE.name }
@@ -2992,13 +3017,15 @@ internal fun NativeToolsPage(
             SettingsMenuGroupCard {
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.Save,
+                    iconBg = Color(0xFFFF9500),
                     title = SettingsCategory.BACKUP.title,
                     subtitle = SettingsCategory.BACKUP.subtitle,
                     onClick = { activeCategoryName = SettingsCategory.BACKUP.name }
                 )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(Modifier.padding(start = 62.dp, end = 16.dp), thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 SettingsMenuRow(
                     icon = androidx.compose.material.icons.Icons.Default.Info,
+                    iconBg = Color(0xFF5856D6),
                     title = SettingsCategory.SYSTEM.title,
                     subtitle = "当前 v${dev.powerfulcalendar.BuildConfig.VERSION_NAME} · 更新检查 · 引导协议 · 诊断",
                     onClick = { activeCategoryName = SettingsCategory.SYSTEM.name }
@@ -3156,7 +3183,45 @@ internal fun NativeToolsPage(
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(104.dp))
+    }
+}
+
+@Composable
+private fun SettingsQuickTile(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        shadowElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                title,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1
+            )
+            Text(
+                subtitle,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -3164,19 +3229,21 @@ internal fun NativeToolsPage(
 private fun SettingsGroupLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 6.dp)
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 6.dp)
     )
 }
 
 @Composable
 private fun SettingsMenuGroupCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = skinCardShape(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        shadowElevation = 1.dp
     ) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
@@ -3187,27 +3254,42 @@ private fun SettingsMenuRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconBg: Color = MaterialTheme.colorScheme.primary
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
             Text(
                 subtitle,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -3216,7 +3298,8 @@ private fun SettingsMenuRow(
         Icon(
             imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = "进入$title",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
