@@ -60,6 +60,7 @@ import java.time.format.DateTimeFormatter
 fun BookkeepingScreen(
     store: BookkeepingStore,
     onShowUndoNotice: (String, (() -> Unit)?) -> Unit,
+    onOpenStats: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -143,9 +144,8 @@ fun BookkeepingScreen(
                     withContext(Dispatchers.IO) {
                         val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                             ?: error("无法读取账单文件")
-                        val decoded = BillCsvImporter.decodeCsvBytes(bytes)
-                        val parsed = BillCsvImporter.parseCsv(decoded, zone)
-                        require(parsed.rows.isNotEmpty()) { "未解析到有效账单记录，请确认为微信或支付宝导出的 CSV" }
+                        val parsed = BillCsvImporter.parseBillFile(bytes, zone)
+                        require(parsed.rows.isNotEmpty()) { "未解析到有效账单记录，请确认为微信或支付宝导出的 CSV 或 XLSX 文件" }
                         val targetAccount = if (parsed.detectedSource.contains("支付宝")) "acc_alipay" else "acc_wechat"
                         store.importCsvBatch(parsed.detectedSource, parsed.rows, targetAccount)
                     }
@@ -241,13 +241,18 @@ fun BookkeepingScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "本地记账 · 微信/支付宝 CSV 去重导入",
+                    "本地记账 · 微信/支付宝 CSV/XLSX 去重导入",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = { pulse(); currentMonth = currentMonth.plusMonths(1) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月")
+            }
+            if (onOpenStats != null) {
+                IconButton(onClick = { pulse(); onOpenStats() }) {
+                    Icon(Icons.Default.Insights, "全局统计")
+                }
             }
             IconButton(onClick = {
                 pulse()
@@ -646,11 +651,21 @@ fun BookkeepingScreen(
                 }
                 val csvBtn: @Composable RowScope.() -> Unit = {
                     OutlinedButton(
-                        onClick = { csvPicker.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*", "*/*")) },
+                        onClick = {
+                            csvPicker.launch(
+                                arrayOf(
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    "text/*",
+                                    "*/*"
+                                )
+                            )
+                        },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) { Text("账单 CSV", maxLines = 1) }
+                    ) { Text("导入账单", maxLines = 1) }
                 }
                 val ocrBtn: @Composable RowScope.() -> Unit = {
                     OutlinedButton(

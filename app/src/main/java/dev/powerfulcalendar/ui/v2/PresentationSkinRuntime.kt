@@ -228,7 +228,8 @@ internal class SettingsVisualContext internal constructor(
     val onReconcile: () -> Unit,
     val onAiDraft: (String, Boolean) -> Unit,
     val aiBusy: Boolean,
-    val onReleaseStuck: () -> Unit
+    val onReleaseStuck: () -> Unit,
+    val onOpenModule: (dev.powerfocus.ergonomics.NavModuleId) -> Unit = {}
 ) {
     @Composable fun ProtectedProfile() = ProtectedProfileSection()
     @Composable fun ProtectedAiCredentials() = ProtectedAiSettingsSection()
@@ -239,7 +240,7 @@ internal class SettingsVisualContext internal constructor(
             onBack, onOpenDeck, onImportIcs, onExportIcs, onImportSystem, onMigrateLegacy,
             onPickImage, onTextDraft, onExportBackup, onRestoreBackup,
             onRequestNotificationPermission, onOpenExactAlarmSettings, onRunBatch,
-            onCancelBatch, onReconcile, onAiDraft, aiBusy, onReleaseStuck
+            onCancelBatch, onReconcile, onAiDraft, aiBusy, onReleaseStuck, onOpenModule
         )
     }
 }
@@ -275,7 +276,8 @@ internal fun ToolsPage(
     onReconcile: () -> Unit,
     onAiDraft: (String, Boolean) -> Unit,
     aiBusy: Boolean,
-    onReleaseStuck: () -> Unit
+    onReleaseStuck: () -> Unit,
+    onOpenModule: (dev.powerfocus.ergonomics.NavModuleId) -> Unit = {}
 ) {
     val context = SettingsVisualContext(
         diagnostics, records, pendingCount, aiLocked, aiSession, effects, skinChoices,
@@ -283,7 +285,7 @@ internal fun ToolsPage(
         onBack, onOpenDeck, onImportIcs, onExportIcs, onImportSystem, onMigrateLegacy,
         onPickImage, onTextDraft, onExportBackup, onRestoreBackup,
         onRequestNotificationPermission, onOpenExactAlarmSettings, onRunBatch,
-        onCancelBatch, onReconcile, onAiDraft, aiBusy, onReleaseStuck
+        onCancelBatch, onReconcile, onAiDraft, aiBusy, onReleaseStuck, onOpenModule
     )
     val renderer = PresentationSkinRegistry.settings
     if (RuntimeSkinSurfaces.enabled("settings")) RuntimeSkinSurfaces.settings(context)

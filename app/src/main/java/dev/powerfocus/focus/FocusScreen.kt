@@ -74,6 +74,8 @@ fun FocusScreen(
     onJumpToEvent: (Long) -> Unit,
     onShowUndoNotice: (message: String, undoAction: (() -> Unit)?) -> Unit,
     onDataChanged: () -> Unit,
+    onOpenStats: (() -> Unit)? = null,
+    onOpenMonitor: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -92,6 +94,7 @@ fun FocusScreen(
 
     var subTab by rememberSaveable { mutableStateOf(FocusSubTab.CHAIN.name) }
     var activeChain by remember { mutableStateOf<FocusChain?>(null) }
+    var archivedChains by remember { mutableStateOf<List<FocusChain>>(emptyList()) }
     var nodes by remember { mutableStateOf<List<FocusNode>>(emptyList()) }
     var checkIns by remember { mutableStateOf<List<DailyCheckIn>>(emptyList()) }
     var sessions by remember { mutableStateOf<List<FocusSessionRecord>>(emptyList()) }
@@ -100,12 +103,15 @@ fun FocusScreen(
     var collapsedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedNodeId by rememberSaveable { mutableStateOf<String?>(null) }
     var scoutMinutes by rememberSaveable { mutableIntStateOf(ergo.defaultScoutMinutes) }
+    var nudgeDismissedTopic by rememberSaveable { mutableStateOf<String?>(null) }
 
     var timer by remember { mutableStateOf(ActiveTimerState()) }
     var pendingCompletion by remember { mutableStateOf<PendingCompletion?>(null) }
 
     // Dialog states
     var createChainOpen by remember { mutableStateOf(false) }
+    var archivedDialogOpen by remember { mutableStateOf(false) }
+    var manualBackfillOpen by remember { mutableStateOf(false) }
     var addNodeParent by remember { mutableStateOf<FocusNode?>(null) }
     var addRootNodeOpen by remember { mutableStateOf(false) }
     var addStepNode by remember { mutableStateOf<FocusNode?>(null) }
@@ -116,17 +122,23 @@ fun FocusScreen(
         val today = LocalDate.now(zone)
         val loaded = withContext(Dispatchers.IO) {
             val chain = store.activeChain()
+            val archived = store.archivedChains()
             val chainNodes = chain?.let { store.nodesForChain(it.id) }.orEmpty()
             val ci = store.listCheckIns(today)
             val sess = store.recentSessions(30)
             val mins = store.todayFocusMinutes(today, zone)
-            Triple(chain to chainNodes, ci to sess, mins)
+            listOf(chain, archived, chainNodes, ci, sess, mins)
         }
-        activeChain = loaded.first.first
-        nodes = loaded.first.second
-        checkIns = loaded.second.first
-        sessions = loaded.second.second
-        todayMinutes = loaded.third
+        activeChain = loaded[0] as FocusChain?
+        @Suppress("UNCHECKED_CAST")
+        archivedChains = loaded[1] as List<FocusChain>
+        @Suppress("UNCHECKED_CAST")
+        nodes = loaded[2] as List<FocusNode>
+        @Suppress("UNCHECKED_CAST")
+        checkIns = loaded[3] as List<DailyCheckIn>
+        @Suppress("UNCHECKED_CAST")
+        sessions = loaded[4] as List<FocusSessionRecord>
+        todayMinutes = loaded[5] as Int
     }
 
     LaunchedEffect(Unit) { reload() }
@@ -227,12 +239,30 @@ fun FocusScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (onOpenMonitor != null) {
+                IconButton(onClick = { pulse(); onOpenMonitor() }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Default.Shield, "应用监控", modifier = Modifier.size(20.dp))
+                }
+            }
+            if (onOpenStats != null) {
+                IconButton(onClick = { pulse(); onOpenStats() }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Default.Insights, "全局统计", modifier = Modifier.size(20.dp))
+                }
+            }
             if (subTab == FocusSubTab.CHAIN.name) {
-                FilterChip(
-                    selected = hideCompleted,
-                    onClick = { pulse(); hideCompleted = !hideCompleted },
-                    label = { Text(if (hideCompleted) "已藏完成" else "藏已完成", maxLines = 1) }
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (archivedChains.isNotEmpty()) {
+                        TextButton(
+                            onClick = { archivedDialogOpen = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) { Text("归档(${archivedChains.size})", maxLines = 1) }
+                    }
+                    FilterChip(
+                        selected = hideCompleted,
+                        onClick = { pulse(); hideCompleted = !hideCompleted },
+                        label = { Text(if (hideCompleted) "已藏完成" else "藏已完成", maxLines = 1) }
+                    )
+                }
             } else if (subTab == FocusSubTab.CHECKIN.name) {
                 FilledTonalButton(
                     onClick = { createCheckInOpen = true },
@@ -241,6 +271,49 @@ fun FocusScreen(
                     Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("新打卡")
+                }
+            } else if (subTab == FocusSubTab.LOG.name) {
+                FilledTonalButton(
+                    onClick = { manualBackfillOpen = true },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("手动补录")
+                }
+            }
+        }
+
+        // Consecutive same-topic gentle switch nudge (2+ sessions & >= 45m on same subject)
+        val consecutiveTopicNudge = remember(sessions) {
+            if (sessions.size < 2) null else {
+                val head = sessions.first().title.trim()
+                if (head.isBlank()) null else {
+                    val streak = sessions.takeWhile { it.title.trim().equals(head, ignoreCase = true) }
+                    val mins = streak.sumOf { it.durationMinutes }
+                    if (streak.size >= 2 && mins >= 45) head to mins else null
+                }
+            }
+        }
+        if (consecutiveTopicNudge != null && nudgeDismissedTopic != consecutiveTopicNudge.first && !timer.active) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "已连续专注「${consecutiveTopicNudge.first}」${consecutiveTopicNudge.second} 分钟，建议切科或起身休息 5 分钟。",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = { nudgeDismissedTopic = consecutiveTopicNudge.first },
+                        contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) { Text("知道了") }
                 }
             }
         }
@@ -446,7 +519,11 @@ fun FocusScreen(
                 }
 
                 FocusSubTab.LOG.name -> {
-                    FocusSessionLogPane(sessions = sessions, zone = zone)
+                    FocusSessionLogPane(
+                        sessions = sessions,
+                        zone = zone,
+                        onOpenBackfill = { manualBackfillOpen = true }
+                    )
                 }
             }
         }
@@ -788,6 +865,129 @@ fun FocusScreen(
                         onShowUndoNotice("已记录 ${done.elapsedMinutes} 分钟专注", null)
                     }
                 }) { Text("保存记录") }
+            }
+        )
+    }
+
+    if (archivedDialogOpen) {
+        var inspectedChain by remember { mutableStateOf<FocusChain?>(null) }
+        var inspectedNodes by remember { mutableStateOf<List<FocusNode>>(emptyList()) }
+        LaunchedEffect(inspectedChain?.id) {
+            val c = inspectedChain
+            inspectedNodes = if (c != null) withContext(Dispatchers.IO) { store.nodesForChain(c.id) } else emptyList()
+        }
+        AlertDialog(
+            onDismissRequest = { archivedDialogOpen = false },
+            title = { Text(inspectedChain?.let { "归档只读 · ${it.title}" } ?: "已归档专注链（${archivedChains.size}）") },
+            text = {
+                val selected = inspectedChain
+                if (selected == null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        archivedChains.take(12).forEach { c ->
+                            Surface(
+                                onClick = { inspectedChain = c },
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(c.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    Text(
+                                        if (c.status == ChainStatus.COMPLETED) "已结链" else "已放弃",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (inspectedNodes.isEmpty()) {
+                            Text("该归档链暂无节点。", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            inspectedNodes.forEach { n ->
+                                val prefix = "  ".repeat(n.depth) + if (n.completed) "✓ " else "• "
+                                Text(
+                                    "$prefix${n.title}（${n.elapsedMinutes}m）",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (inspectedChain != null) {
+                    TextButton(onClick = { inspectedChain = null }) { Text("返回列表") }
+                } else {
+                    TextButton(onClick = { archivedDialogOpen = false }) { Text("关闭") }
+                }
+            }
+        )
+    }
+
+    if (manualBackfillOpen) {
+        var title by remember { mutableStateOf(selectedNode?.title ?: "") }
+        var minsText by remember { mutableStateOf("25") }
+        var reflection by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { manualBackfillOpen = false },
+            title = { Text("手动补录专注记录") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("专注主题（如：英语阅读）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = minsText,
+                        onValueChange = { minsText = it.filter(Char::isDigit) },
+                        label = { Text("时长（分钟，1–360）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = reflection,
+                        onValueChange = { reflection = it },
+                        label = { Text("一句话回想（可选）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = title.isNotBlank() && (minsText.toIntOrNull() ?: 0) in 1..360,
+                    onClick = {
+                        val mins = (minsText.toIntOrNull() ?: 25).coerceIn(1, 360)
+                        val now = System.currentTimeMillis()
+                        val rec = FocusSessionRecord(
+                            startedAtMillis = now - mins * 60_000L,
+                            endedAtMillis = now,
+                            durationMinutes = mins,
+                            mode = FocusTimerMode.MANUAL,
+                            title = title.trim(),
+                            nodeId = selectedNode?.id,
+                            linkedEventSeq = selectedNode?.linkedEventSeq,
+                            completed = true,
+                            reflection = reflection.trim()
+                        )
+                        scope.launch {
+                            withContext(Dispatchers.IO) { store.recordSession(rec, zone) }
+                            manualBackfillOpen = false
+                            reload()
+                            onDataChanged()
+                            onShowUndoNotice("已补录「${rec.title}」${mins} 分钟", null)
+                        }
+                    }
+                ) { Text("保存补录") }
+            },
+            dismissButton = {
+                TextButton(onClick = { manualBackfillOpen = false }) { Text("取消") }
             }
         )
     }
@@ -1320,15 +1520,25 @@ private fun DailyCheckInPane(
 }
 
 @Composable
-private fun FocusSessionLogPane(sessions: List<FocusSessionRecord>, zone: ZoneId) {
+private fun FocusSessionLogPane(
+    sessions: List<FocusSessionRecord>,
+    zone: ZoneId,
+    onOpenBackfill: () -> Unit = {}
+) {
     val fmt = remember { DateTimeFormatter.ofPattern("M/d HH:mm") }
     if (sessions.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 "完成一次专注后，这里会记录你的时长与一句话回想。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(Modifier.height(10.dp))
+            FilledTonalButton(onClick = onOpenBackfill) { Text("手动补录一条记录") }
         }
         return
     }

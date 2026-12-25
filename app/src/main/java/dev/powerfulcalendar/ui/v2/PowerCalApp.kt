@@ -128,15 +128,20 @@ import dev.powerfocus.ai.StreamChunk
 import dev.powerfocus.bookkeeping.BookkeepingScreen
 import dev.powerfocus.bookkeeping.BookkeepingStore
 import dev.powerfocus.course.CourseImportDialog
+import dev.powerfocus.ergonomics.NavModuleId
+import dev.powerfocus.ergonomics.NavigationLayoutController
+import dev.powerfocus.ergonomics.NavigationLayoutPrefs
 import dev.powerfocus.ergonomics.PowerFocusSettingsSections
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusScreen
 import dev.powerfocus.focus.FocusStore
 import dev.powerfocus.focus.FocusTimerMode
+import dev.powerfocus.monitor.MonitorScreen
 import dev.powerfocus.onboarding.GuidedOnboardingDialog
 import dev.powerfocus.onboarding.OnboardingPrefs
 import dev.powerfocus.onboarding.UsageManualDialog
 import dev.powerfocus.onboarding.UserAgreementDialog
+import dev.powerfocus.stats.StatsScreen
 import dev.powerfocus.theme.Handedness
 import dev.powerfocus.theme.PowerFocusThemeController
 import dev.powerfocus.theme.QuickSkinPickerDialog
@@ -174,7 +179,7 @@ object PowerCalStores {
     }
 }
 
-private enum class Page { TIMELINE, MONTH, FOCUS, LEDGER, MEMO, AI, TOOLS }
+private enum class Page { TIMELINE, MONTH, FOCUS, LEDGER, STATS, MONITOR, MEMO, AI, TOOLS }
 
 private data class BatchReview(val mode: AiBatchRunner.Mode, val cards: List<dev.powerfulcalendar.core.DraftCard>)
 
@@ -1409,6 +1414,10 @@ fun PowerCalApp(
                     page = Page.TIMELINE.name
                     scope.launch { reload() }
                 },
+                onOpenModule = { mod ->
+                    page = mod.name
+                    scope.launch { reload() }
+                },
                 onOpenDeck = { scope.launch { openDeckAt(null) } },
                 onImportIcs = {
                     openIcs.launch(arrayOf("text/calendar", "text/*", "application/octet-stream"))
@@ -1567,12 +1576,26 @@ fun PowerCalApp(
                     }
                 },
                 onShowUndoNotice = { text, undo -> showNotice(text, undo) },
-                onDataChanged = { WidgetRefresher.refreshAllDebounced(appContext) }
+                onDataChanged = { WidgetRefresher.refreshAllDebounced(appContext) },
+                onOpenStats = { page = Page.STATS.name },
+                onOpenMonitor = { page = Page.MONITOR.name }
             )
         } else if (presentedPage == Page.LEDGER.name) {
             BookkeepingScreen(
                 store = ledgerStore,
-                onShowUndoNotice = { text, undo -> showNotice(text, undo) }
+                onShowUndoNotice = { text, undo -> showNotice(text, undo) },
+                onOpenStats = { page = Page.STATS.name }
+            )
+        } else if (presentedPage == Page.STATS.name) {
+            StatsScreen(
+                powerStore = store,
+                onJumpFocus = { page = Page.FOCUS.name },
+                onJumpLedger = { page = Page.LEDGER.name },
+                onJumpMonitor = { page = Page.MONITOR.name }
+            )
+        } else if (presentedPage == Page.MONITOR.name) {
+            MonitorScreen(
+                onShowNotice = { showNotice(it) }
             )
         } else if (presentedPage == Page.MEMO.name) {
             MemoCenterScreen(
@@ -1773,18 +1796,33 @@ fun PowerCalApp(
         } // page content above the persistent bottom navigation
         if (!keyboardVisible && !fullCanvasWeb) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                PowerCalNavigation(
-                    selected = when (page) {
-                        Page.MONTH.name -> VisualTab.MONTH
-                        Page.FOCUS.name -> VisualTab.FOCUS
-                        Page.LEDGER.name -> VisualTab.LEDGER
-                        Page.AI.name -> VisualTab.AI
-                        Page.TOOLS.name -> VisualTab.TOOLS
-                        Page.MEMO.name -> null
-                        else -> VisualTab.TIMELINE
-                    },
-                    onSelect = { tab -> page = tab.name }
-                )
+                val useCustomNativeBar = PresentationSkinRegistry.navigation == null &&
+                    !RuntimeSkinSurfaces.enabled("navigation")
+                if (useCustomNativeBar) {
+                    val navRevision = NavigationLayoutController.revision
+                    val navSlots = remember(navRevision) { NavigationLayoutPrefs.load(appContext) }
+                    val selectedMod = remember(page) {
+                        runCatching { NavModuleId.valueOf(page) }.getOrNull()
+                    }
+                    CustomizablePowerNavigation(
+                        slots = navSlots,
+                        selectedModule = selectedMod,
+                        onSelectModule = { mod -> page = mod.name }
+                    )
+                } else {
+                    PowerCalNavigation(
+                        selected = when (page) {
+                            Page.MONTH.name -> VisualTab.MONTH
+                            Page.FOCUS.name -> VisualTab.FOCUS
+                            Page.LEDGER.name -> VisualTab.LEDGER
+                            Page.AI.name -> VisualTab.AI
+                            Page.TOOLS.name -> VisualTab.TOOLS
+                            Page.MEMO.name, Page.STATS.name, Page.MONITOR.name -> null
+                            else -> VisualTab.TIMELINE
+                        },
+                        onSelect = { tab -> page = tab.name }
+                    )
+                }
             }
         }
 
@@ -2660,7 +2698,8 @@ internal fun NativeToolsPage(
     onReconcile: () -> Unit,
     onAiDraft: (String, Boolean) -> Unit,
     aiBusy: Boolean,
-    onReleaseStuck: () -> Unit
+    onReleaseStuck: () -> Unit,
+    onOpenModule: (NavModuleId) -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -2693,7 +2732,8 @@ internal fun NativeToolsPage(
             onNotice = { /* surfaced inline in settings card */ },
             onReplayOnboarding = { localOnboardOpen = true },
             onOpenManual = { localManualOpen = true },
-            onOpenAgreement = { localAgreementOpen = true }
+            onOpenAgreement = { localAgreementOpen = true },
+            onOpenModule = onOpenModule
         )
         if (localAgreementOpen) {
             UserAgreementDialog(

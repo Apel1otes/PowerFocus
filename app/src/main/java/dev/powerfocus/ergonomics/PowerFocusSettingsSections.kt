@@ -1,10 +1,15 @@
 package dev.powerfocus.ergonomics
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
@@ -21,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.powerfulcalendar.BuildConfig
 import dev.powerfulcalendar.core.PowerStore
 import dev.powerfulcalendar.reminders.ReminderScheduler
+import dev.powerfocus.backup.UnifiedBackupCodec
 import dev.powerfocus.bookkeeping.PaymentNotificationPrefs
 import dev.powerfocus.bookkeeping.PaymentNotificationSettingsBody
 import dev.powerfocus.canvas.CanvasApiClient
@@ -57,11 +63,14 @@ fun PowerFocusSettingsSections(
     onNotice: (String) -> Unit,
     onReplayOnboarding: () -> Unit = {},
     onOpenManual: () -> Unit = {},
-    onOpenAgreement: () -> Unit = {}
+    onOpenAgreement: () -> Unit = {},
+    onOpenModule: (NavModuleId) -> Unit = {}
 ) {
+    NavigationAndModulesCard(onOpenModule = onOpenModule, onNotice = onNotice)
     SkinGalleryCard(onSkinChanged = onNotice)
     CourseScheduleImportSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
     BookkeepingNotificationSettingsCard(onNotice = onNotice)
+    UnifiedBackupSettingsCard(onNotice = onNotice)
     AutoUpdateSettingsCard(onNotice = onNotice)
     CanvasSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
     StrongReminderSettingsCard(onNotice = onNotice)
@@ -71,6 +80,229 @@ fun PowerFocusSettingsSections(
         onOpenManual = onOpenManual,
         onOpenAgreement = onOpenAgreement
     )
+}
+
+@Composable
+private fun NavigationAndModulesCard(
+    onOpenModule: (NavModuleId) -> Unit,
+    onNotice: (String) -> Unit
+) {
+    val appContext = LocalContext.current.applicationContext
+    val navRev = NavigationLayoutController.revision
+    var slots by remember(navRev) { mutableStateOf(NavigationLayoutPrefs.load(appContext)) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    PowerFocusCard(
+        title = "功能模块直达与底栏自定义",
+        subtitle = "保留 Powerful-Calendar 与 FocusReminder 双原作全部模块 · 支持底栏三态（显示/收纳/隐藏）与排序"
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = { onOpenModule(NavModuleId.STATS) },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+            ) { Text("全局统计", maxLines = 1) }
+            FilledTonalButton(
+                onClick = { onOpenModule(NavModuleId.MONITOR) },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+            ) { Text("应用监控", maxLines = 1) }
+            FilledTonalButton(
+                onClick = { onOpenModule(NavModuleId.MEMO) },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+            ) { Text("统一备忘", maxLines = 1) }
+        }
+        TextButton(onClick = { expanded = !expanded }) {
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            Text(if (expanded) "收起底栏自定义" else "自定义底栏显示 / 隐藏与排序")
+        }
+        if (expanded) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        slots = NavigationLayoutPrefs.defaultSlots()
+                        NavigationLayoutPrefs.save(appContext, slots)
+                        onNotice("已恢复默认 6 栏导航")
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 6.dp)
+                ) { Text("默认6栏", maxLines = 1) }
+                OutlinedButton(
+                    onClick = {
+                        val preset = listOf(
+                            NavModuleSlot(NavModuleId.TIMELINE, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.FOCUS, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.LEDGER, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.MONITOR, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.STATS, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.TOOLS, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.MONTH, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.AI, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.MEMO, NavVisibility.DRAWER)
+                        )
+                        slots = NavigationLayoutPrefs.normalize(preset)
+                        NavigationLayoutPrefs.save(appContext, slots)
+                        onNotice("已切换「自律统计 6 栏」底栏布局")
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 6.dp)
+                ) { Text("自律统计", maxLines = 1) }
+                OutlinedButton(
+                    onClick = {
+                        val minimal = listOf(
+                            NavModuleSlot(NavModuleId.TIMELINE, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.FOCUS, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.LEDGER, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.TOOLS, NavVisibility.BAR),
+                            NavModuleSlot(NavModuleId.MONTH, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.STATS, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.MONITOR, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.AI, NavVisibility.DRAWER),
+                            NavModuleSlot(NavModuleId.MEMO, NavVisibility.DRAWER)
+                        )
+                        slots = NavigationLayoutPrefs.normalize(minimal)
+                        NavigationLayoutPrefs.save(appContext, slots)
+                        onNotice("已切换「清爽 4 栏」底栏布局")
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 6.dp)
+                ) { Text("清爽4栏", maxLines = 1) }
+            }
+            Text(
+                "底栏最多保留 ${NavigationLayoutPrefs.MAX_BAR_ITEMS} 项以保证单手触控舒适；「时间轴」与「设置」受保护不可隐藏。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            slots.forEachIndexed { idx, slot ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(slot.id.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                slot.visibility.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilterChip(
+                            selected = slot.visibility == NavVisibility.BAR,
+                            onClick = {
+                                val nextVis = when (slot.visibility) {
+                                    NavVisibility.BAR -> NavVisibility.DRAWER
+                                    NavVisibility.DRAWER -> if (slot.id.protected) NavVisibility.BAR else NavVisibility.HIDDEN
+                                    NavVisibility.HIDDEN -> NavVisibility.BAR
+                                }
+                                slots = NavigationLayoutPrefs.setVisibility(slots, slot.id, nextVis)
+                                NavigationLayoutPrefs.save(appContext, slots)
+                            },
+                            label = { Text(slot.visibility.label, maxLines = 1) }
+                        )
+                        IconButton(
+                            enabled = idx > 0,
+                            onClick = {
+                                slots = NavigationLayoutPrefs.move(slots, slot.id, -1)
+                                NavigationLayoutPrefs.save(appContext, slots)
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) { Icon(Icons.Default.ArrowUpward, "上移", modifier = Modifier.size(16.dp)) }
+                        IconButton(
+                            enabled = idx < slots.lastIndex,
+                            onClick = {
+                                slots = NavigationLayoutPrefs.move(slots, slot.id, 1)
+                                NavigationLayoutPrefs.save(appContext, slots)
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) { Icon(Icons.Default.ArrowDownward, "下移", modifier = Modifier.size(16.dp)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnifiedBackupSettingsCard(onNotice: (String) -> Unit) {
+    val appContext = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var statusText by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val payload = withContext(Dispatchers.IO) { UnifiedBackupCodec.exportJson(appContext) }
+                    withContext(Dispatchers.IO) {
+                        appContext.contentResolver.openOutputStream(uri)?.use {
+                            it.write(payload.toByteArray(Charsets.UTF_8))
+                        } ?: error("无法写入备份文件")
+                    }
+                }.onSuccess {
+                    val msg = "已导出专注、记账、监控与偏好统一备份 JSON"
+                    statusText = msg
+                    onNotice(msg)
+                }.onFailure { err ->
+                    val msg = "导出失败：${err.message ?: "请检查存储权限"}"
+                    statusText = msg
+                    onNotice(msg)
+                }
+            }
+        }
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val raw = withContext(Dispatchers.IO) {
+                        appContext.contentResolver.openInputStream(uri)?.use {
+                            it.readBytes().toString(Charsets.UTF_8)
+                        } ?: error("无法读取备份文件")
+                    }
+                    withContext(Dispatchers.IO) { UnifiedBackupCodec.restoreJson(appContext, raw) }
+                }.onSuccess { report ->
+                    val msg = "已合并恢复：专注 ${report.focusSessions} 条、打卡 ${report.checkIns} 项、账目 ${report.ledgerEntries} 笔、监控规则 ${report.monitorRules} 条"
+                    statusText = msg
+                    onNotice(msg)
+                }.onFailure { err ->
+                    val msg = "恢复失败：${err.message ?: "文件格式无效"}"
+                    statusText = msg
+                    onNotice(msg)
+                }
+            }
+        }
+    }
+
+    PowerFocusCard(
+        title = "统一扩展数据备份（专注 · 记账 · 监控 · 偏好）",
+        subtitle = "与上方日程 Envelope 备份互补；支持导出完整 JSON 并去重合并恢复"
+    ) {
+        statusText?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = { exportLauncher.launch("powerfocus-modules-backup.json") },
+                modifier = Modifier.weight(1f)
+            ) { Text("导出模块备份") }
+            OutlinedButton(
+                onClick = { restoreLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
+                modifier = Modifier.weight(1f)
+            ) { Text("导入恢复") }
+        }
+    }
 }
 
 @Composable

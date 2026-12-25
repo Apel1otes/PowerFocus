@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:label="@string/app_name"
@@ -79,6 +83,27 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- PowerFocus: Opt-in app stay-time monitor overlay & privacy-minimal accessibility service -->
+        <activity
+            android:name="dev.powerfocus.monitor.MonitorOverlayActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.PowerCal" />
+
+        <service
+            android:name="dev.powerfocus.monitor.AppMonitorAccessibilityService"
+            android:exported="false"
+            android:label="PowerFocus 应用停留监控"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/app_monitor_accessibility" />
         </service>
 
         <!-- PowerFocus: FileProvider for verified APK in-place updates -->

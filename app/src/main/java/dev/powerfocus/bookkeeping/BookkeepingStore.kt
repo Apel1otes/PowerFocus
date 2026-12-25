@@ -218,6 +218,18 @@ class BookkeepingStore(
         ).use { c -> if (c.moveToFirst()) readEntry(c, accountMap) else null }
     }
 
+    fun allEntries(limit: Int = 5000): List<LedgerEntry> {
+        val accountMap = accounts().associateBy { it.id }
+        return readableDatabase.rawQuery(
+            """SELECT id,type,amount_cents,category,account_id,merchant,note,occurred_ms,
+                      import_batch_id,dedup_hash,refund_of_entry_id,attachments_json
+               FROM ledger_entries ORDER BY occurred_ms DESC LIMIT ?""",
+            arrayOf(limit.toString())
+        ).use { c ->
+            buildList { while (c.moveToNext()) add(readEntry(c, accountMap)) }
+        }
+    }
+
     fun entriesForMonth(yearMonth: YearMonth, zone: ZoneId = ZoneId.systemDefault()): List<LedgerEntry> {
         val from = yearMonth.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val to = yearMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()

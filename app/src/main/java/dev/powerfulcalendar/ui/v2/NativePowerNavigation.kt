@@ -7,7 +7,10 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.powerfocus.ergonomics.NavModuleId
+import dev.powerfocus.ergonomics.NavModuleSlot
+import dev.powerfocus.ergonomics.NavVisibility
 
 /**
  * First-party fallback. All tabs retain their original host routes.
@@ -69,5 +75,50 @@ internal fun NativePowerNavigation(selected: VisualTab?, onSelect: (VisualTab) -
             },
             label = { Text("设置") }
         )
+    }
+}
+
+/**
+ * Ergonomic customizable bottom navigation bar driven by [NavModuleSlot] visibility & ordering.
+ * Defaults to the exact 6 standard PowerFocus tabs while allowing users to promote Stats, Monitor,
+ * or Memo onto the bottom bar or hide unused modules.
+ */
+@Composable
+internal fun CustomizablePowerNavigation(
+    slots: List<NavModuleSlot>,
+    selectedModule: NavModuleId?,
+    onSelectModule: (NavModuleId) -> Unit
+) {
+    val barItems = slots.filter { it.visibility == NavVisibility.BAR }
+    NavigationBar(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 4.dp
+    ) {
+        barItems.forEach { slot ->
+            val mod = slot.id
+            NavigationBarItem(
+                selected = selectedModule == mod,
+                onClick = { onSelectModule(mod) },
+                icon = {
+                    when (mod) {
+                        NavModuleId.TIMELINE -> Icon(Icons.Default.Timeline, contentDescription = null)
+                        NavModuleId.MONTH -> Icon(Icons.Default.CalendarMonth, contentDescription = null)
+                        NavModuleId.FOCUS -> Icon(Icons.Default.Bolt, contentDescription = null)
+                        NavModuleId.LEDGER -> Icon(Icons.Default.AccountBalanceWallet, contentDescription = null)
+                        NavModuleId.STATS -> Icon(Icons.Default.Insights, contentDescription = null)
+                        NavModuleId.MONITOR -> Icon(Icons.Default.Shield, contentDescription = null)
+                        NavModuleId.MEMO -> Icon(Icons.Default.Checklist, contentDescription = null)
+                        NavModuleId.AI -> Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                        NavModuleId.TOOLS -> {
+                            if (skinPainter(SkinSlot.SETTINGS_ICON) != null)
+                                SkinImage(SkinSlot.SETTINGS_ICON, Modifier.size(24.dp))
+                            else Icon(Icons.Default.Settings, contentDescription = null)
+                        }
+                    }
+                },
+                label = { Text(mod.label, maxLines = 1, softWrap = false) }
+            )
+        }
     }
 }

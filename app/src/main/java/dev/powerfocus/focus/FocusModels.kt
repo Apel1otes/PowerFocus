@@ -71,7 +71,8 @@ enum class FocusTimerMode(val label: String, val defaultMinutes: Int, val isCoun
     SCOUT("5分侦查", 5, false),
     POMODORO("番茄钟", 25, false),
     DEEP("深度专注", 50, false),
-    STOPWATCH("自由正计时", 0, true)
+    STOPWATCH("自由正计时", 0, true),
+    MANUAL("手动补录", 25, false)
 }
 
 data class FocusLaunchTarget(
