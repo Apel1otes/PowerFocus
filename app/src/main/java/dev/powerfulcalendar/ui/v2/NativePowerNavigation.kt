@@ -1,7 +1,12 @@
 package dev.powerfulcalendar.ui.v2
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -15,9 +20,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.powerfocus.ergonomics.NavModuleId
 import dev.powerfocus.ergonomics.NavModuleSlot
@@ -83,34 +90,50 @@ internal fun CustomizablePowerNavigation(
     onSelectModule: (NavModuleId) -> Unit
 ) {
     val barItems = slots.filter { it.visibility == NavVisibility.BAR }
-    NavigationBar(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp
+    val glassPalette = LocalAxisPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        barItems.forEach { slot ->
-            val mod = slot.id
-            NavigationBarItem(
-                selected = selectedModule == mod,
-                onClick = { onSelectModule(mod) },
-                icon = {
-                    when (mod) {
-                        NavModuleId.TIMELINE -> Icon(Icons.Default.Timeline, contentDescription = null)
-                        NavModuleId.FOCUS -> Icon(Icons.Default.Bolt, contentDescription = null)
-                        NavModuleId.LEDGER -> Icon(Icons.Default.AccountBalanceWallet, contentDescription = null)
-                        NavModuleId.STATS -> Icon(Icons.Default.Insights, contentDescription = null)
-                        NavModuleId.MONITOR -> Icon(Icons.Default.Shield, contentDescription = null)
-                        NavModuleId.MEMO -> Icon(Icons.Default.Checklist, contentDescription = null)
-                        NavModuleId.AI -> Icon(Icons.Default.AutoAwesome, contentDescription = null)
-                        NavModuleId.TOOLS -> {
-                            if (skinPainter(SkinSlot.SETTINGS_ICON) != null)
-                                SkinImage(SkinSlot.SETTINGS_ICON, Modifier.size(24.dp))
-                            else Icon(Icons.Default.Settings, contentDescription = null)
-                        }
-                    }
-                },
-                label = { Text(mod.label, maxLines = 1, softWrap = false) }
-            )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = glassPalette.glassFill,
+            border = BorderStroke(0.8.dp, glassPalette.glassBorder),
+            shadowElevation = 6.dp
+        ) {
+            NavigationBar(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp
+            ) {
+                barItems.forEach { slot ->
+                    val mod = slot.id
+                    NavigationBarItem(
+                        selected = selectedModule == mod,
+                        onClick = { onSelectModule(mod) },
+                        icon = {
+                            when (mod) {
+                                NavModuleId.TIMELINE -> Icon(Icons.Default.Timeline, contentDescription = null)
+                                NavModuleId.FOCUS -> Icon(Icons.Default.Bolt, contentDescription = null)
+                                NavModuleId.LEDGER -> Icon(Icons.Default.AccountBalanceWallet, contentDescription = null)
+                                NavModuleId.STATS -> Icon(Icons.Default.Insights, contentDescription = null)
+                                NavModuleId.MONITOR -> Icon(Icons.Default.Shield, contentDescription = null)
+                                NavModuleId.MEMO -> Icon(Icons.Default.Checklist, contentDescription = null)
+                                NavModuleId.AI -> Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                                NavModuleId.TOOLS -> {
+                                    if (skinPainter(SkinSlot.SETTINGS_ICON) != null)
+                                        SkinImage(SkinSlot.SETTINGS_ICON, Modifier.size(24.dp))
+                                    else Icon(Icons.Default.Settings, contentDescription = null)
+                                }
+                            }
+                        },
+                        label = { Text(mod.label, maxLines = 1, softWrap = false) }
+                    )
+                }
+            }
         }
     }
 }

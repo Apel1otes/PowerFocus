@@ -58,6 +58,91 @@ data class CuratedSkin(
  */
 object PowerFocusSkins {
 
+    val ClearGlass = CuratedSkin(
+        id = "clear-glass",
+        name = "Clear 极简玻璃",
+        subtitle = "Apple 极简 × Liquid Glass",
+        cardRadiusDp = 22f,
+        barRadiusDp = 28f,
+        lightColors = lightColorScheme(
+            primary = Color(0xFF2A62E0),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFE3ECFF),
+            onPrimaryContainer = Color(0xFF14368A),
+            secondary = Color(0xFF2A62E0),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFE6EEFF),
+            onSecondaryContainer = Color(0xFF1B46AA),
+            tertiary = Color(0xFF0E8A9E),
+            onTertiary = Color(0xFFFFFFFF),
+            tertiaryContainer = Color(0xFFE0F5F8),
+            onTertiaryContainer = Color(0xFF095C6A),
+            background = Color(0xFFFFFFFF),
+            onBackground = Color(0xFF16171B),
+            surface = Color(0xFFFFFFFF),
+            onSurface = Color(0xFF16171B),
+            surfaceVariant = Color(0xFFEFEFF4),
+            onSurfaceVariant = Color(0xFF6C6D74),
+            surfaceContainerLow = Color(0xFFF8F9FC),
+            surfaceContainer = Color(0xFFF4F5F8),
+            surfaceContainerHigh = Color(0xFFEFEFF4),
+            surfaceContainerHighest = Color(0xFFE5E6EC),
+            outline = Color(0xFF9FA1A9),
+            outlineVariant = Color(0xFFDCDDE4),
+            error = Color(0xFFCA2A20),
+            onError = Color(0xFFFFFFFF)
+        ),
+        darkColors = darkColorScheme(
+            primary = Color(0xFF5D90FF),
+            onPrimary = Color(0xFF081F54),
+            primaryContainer = Color(0xFF1B356E),
+            onPrimaryContainer = Color(0xFFDCE7FF),
+            secondary = Color(0xFF6B9BFF),
+            onSecondary = Color(0xFF081F54),
+            secondaryContainer = Color(0xFF1B3363),
+            onSecondaryContainer = Color(0xFFC4D8FF),
+            tertiary = Color(0xFF3EC6DC),
+            onTertiary = Color(0xFF052B33),
+            tertiaryContainer = Color(0xFF133A42),
+            onTertiaryContainer = Color(0xFFA8EEF9),
+            background = Color(0xFF0C0C0E),
+            onBackground = Color(0xFFF3F3F6),
+            surface = Color(0xFF1A1A1F),
+            onSurface = Color(0xFFF3F3F6),
+            surfaceVariant = Color(0xFF232329),
+            onSurfaceVariant = Color(0xFF9D9EA6),
+            surfaceContainerLow = Color(0xFF141418),
+            surfaceContainer = Color(0xFF1A1A1F),
+            surfaceContainerHigh = Color(0xFF232329),
+            surfaceContainerHighest = Color(0xFF2C2C34),
+            outline = Color(0xFF686972),
+            outlineVariant = Color(0xFF32333B),
+            error = Color(0xFFFF5A4E),
+            onError = Color(0xFF3B0804)
+        ),
+        lightAxis = AxisPalette(
+            alarm = Color(0xFF6E57E6),
+            activity = Color(0xFF1F9E6E),
+            deadline = Color(0xFFE8970C),
+            nowLine = Color(0xFFD93A2E),
+            gridLine = Color(0x16161823),
+            glassFill = Color(0xC8FCFCFF),
+            glassBorder = Color(0x22161823),
+            glassHighlight = Color(0xE8FFFFFF)
+        ),
+        darkAxis = AxisPalette(
+            alarm = Color(0xFF9B88FF),
+            activity = Color(0xFF35C48D),
+            deadline = Color(0xFFF4AE35),
+            nowLine = Color(0xFFFF5C4F),
+            gridLine = Color(0x18FFFFFF),
+            glassFill = Color(0xC0222228),
+            glassBorder = Color(0x28FFFFFF),
+            glassHighlight = Color(0x24FFFFFF)
+        ),
+        previewSwatches = listOf(Color(0xFFFFFFFF), Color(0xFF2A62E0), Color(0xFF6E57E6), Color(0xFFD93A2E))
+    )
+
     val PaperNotebook = CuratedSkin(
         id = "paper-notebook",
         name = "纸白手账",
@@ -569,6 +654,7 @@ object PowerFocusSkins {
     )
 
     val all: List<CuratedSkin> = listOf(
+        ClearGlass,
         PaperNotebook,
         FrostGlass,
         PineInk,
@@ -577,7 +663,7 @@ object PowerFocusSkins {
         HighContrast
     )
 
-    fun byId(id: String): CuratedSkin = all.firstOrNull { it.id == id } ?: PaperNotebook
+    fun byId(id: String): CuratedSkin = all.firstOrNull { it.id == id } ?: ClearGlass
 }
 
 /**
@@ -591,7 +677,7 @@ object PowerFocusThemeController {
     private const val KEY_TEXT_SCALE = "ui_text_scale"
     private const val KEY_HANDEDNESS = "handedness"
 
-    var curatedSkinId by mutableStateOf(PowerFocusSkins.PaperNotebook.id)
+    var curatedSkinId by mutableStateOf(PowerFocusSkins.ClearGlass.id)
         private set
     var appearanceMode by mutableStateOf(AppearanceMode.SYSTEM)
         private set
@@ -605,9 +691,9 @@ object PowerFocusThemeController {
 
     fun restore(context: Context) {
         val sp = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        curatedSkinId = sp.getString(KEY_SKIN, PowerFocusSkins.PaperNotebook.id)
+        curatedSkinId = sp.getString(KEY_SKIN, PowerFocusSkins.ClearGlass.id)
             ?.takeIf { id -> PowerFocusSkins.all.any { it.id == id } }
-            ?: PowerFocusSkins.PaperNotebook.id
+            ?: PowerFocusSkins.ClearGlass.id
         appearanceMode = runCatching {
             AppearanceMode.valueOf(sp.getString(KEY_APPEARANCE, AppearanceMode.SYSTEM.name).orEmpty())
         }.getOrDefault(AppearanceMode.SYSTEM)
@@ -651,7 +737,7 @@ object PowerFocusThemeController {
     }
 
     fun resetForTest() {
-        curatedSkinId = PowerFocusSkins.PaperNotebook.id
+        curatedSkinId = PowerFocusSkins.ClearGlass.id
         appearanceMode = AppearanceMode.SYSTEM
         textScale = UiTextScale.STANDARD
         handedness = Handedness.RIGHT

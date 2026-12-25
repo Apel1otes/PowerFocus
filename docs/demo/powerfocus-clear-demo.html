@@ -1,0 +1,2913 @@
+<!doctype html>
+<html lang="zh-CN" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PowerFocus — Clear Liquid Glass UI Demo</title>
+<style>
+/* ==========================================================================
+   PowerFocus × PowerCal "Clear" Design System (Apple Minimalism × Liquid Glass)
+   Reference: ShakeCrane/Powerful-Calendar clear-design.css & Visual-RC-2026-11-05
+   Single-file offline interactive prototype (1 CSS px == 1 dp)
+   ========================================================================== */
+:root, html.light {
+  color-scheme: light;
+  --bg-outer: #E8EAEF;
+  --bg-canvas: #FFFFFF;
+  --bg-grouped: #F4F5F8;
+  --bg-elevated: #FFFFFF;
+  --bg-sunken: #EFEFF4;
+  --label: #16171B;
+  --label-2: #6C6D74;
+  --label-3: #9FA1A9;
+  --label-4: #C9CACF;
+  --sep: rgba(22, 24, 35, 0.09);
+  --sep-strong: rgba(22, 24, 35, 0.15);
+  --fill-1: rgba(118, 118, 128, 0.12);
+  --fill-2: rgba(118, 118, 128, 0.08);
+  --fill-3: rgba(118, 118, 128, 0.05);
+
+  /* PowerCal Blue */
+  --accent: #2A62E0;
+  --accent-press: #204EC0;
+  --accent-soft: rgba(42, 98, 224, 0.12);
+  --accent-fill: #2A62E0;
+  --on-accent: #FFFFFF;
+
+  /* Signals */
+  --now: #D93A2E;
+  --now-soft: rgba(217, 58, 46, 0.12);
+  --danger: #CA2A20;
+  --success: #1E9E62;
+  --warning: #C77A00;
+
+  /* Three Timeline Primitives + Subcategories */
+  --alarm: #6E57E6;    --alarm-ink: #4731BA;    --alarm-tint: rgba(110, 87, 230, 0.11);
+  --deadline: #E8970C; --deadline-ink: #8C5500; --deadline-tint: rgba(232, 151, 12, 0.14);
+  --activity: #1F9E6E; --activity-ink: #0D6846; --activity-tint: rgba(31, 158, 110, 0.12);
+  --course: #2A62E0;   --course-ink: #1B46AA;   --course-tint: rgba(42, 98, 224, 0.11);
+  --focus: #0E8A9E;    --focus-ink: #095C6A;    --focus-tint: rgba(14, 138, 158, 0.12);
+
+  /* Liquid Glass */
+  --glass-fill: rgba(252, 252, 255, 0.72);
+  --glass-fill-strong: rgba(252, 252, 255, 0.90);
+  --glass-blur: 22px;
+  --glass-sat: 185%;
+  --glass-rim-hi: rgba(255, 255, 255, 0.96);
+  --glass-rim-lo: rgba(255, 255, 255, 0.36);
+  --glass-hairline: rgba(18, 20, 38, 0.075);
+  --glass-shadow: 0 10px 28px rgba(20, 24, 48, 0.09), 0 2px 6px rgba(20, 24, 48, 0.05);
+  --glass-select: rgba(118, 118, 128, 0.14);
+
+  --shadow-card: 0 1px 2px rgba(20, 24, 48, 0.04), 0 6px 18px rgba(20, 24, 48, 0.05);
+  --shadow-lift: 0 4px 12px rgba(20, 24, 48, 0.10), 0 20px 44px rgba(20, 24, 48, 0.16);
+  --scrim: rgba(12, 14, 24, 0.32);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-outer: #050507;
+  --bg-canvas: #0C0C0E;
+  --bg-grouped: #0C0C0E;
+  --bg-elevated: #1A1A1F;
+  --bg-sunken: #232329;
+  --label: #F3F3F6;
+  --label-2: #9D9EA6;
+  --label-3: #686972;
+  --label-4: #44454D;
+  --sep: rgba(255, 255, 255, 0.09);
+  --sep-strong: rgba(255, 255, 255, 0.15);
+  --fill-1: rgba(120, 120, 128, 0.28);
+  --fill-2: rgba(120, 120, 128, 0.19);
+  --fill-3: rgba(120, 120, 128, 0.11);
+
+  --accent: #5D90FF;
+  --accent-press: #7CA5FF;
+  --accent-soft: rgba(93, 144, 255, 0.18);
+  --accent-fill: #356BEA;
+  --on-accent: #FFFFFF;
+
+  --now: #FF5C4F;
+  --now-soft: rgba(255, 92, 79, 0.18);
+  --danger: #FF5A4E;
+  --success: #34C27F;
+  --warning: #F0A630;
+
+  --alarm: #9B88FF;    --alarm-ink: #CEC4FF;    --alarm-tint: rgba(155, 136, 255, 0.20);
+  --deadline: #F4AE35; --deadline-ink: #FFD996; --deadline-tint: rgba(244, 174, 53, 0.20);
+  --activity: #35C48D; --activity-ink: #97EBC8; --activity-tint: rgba(53, 196, 141, 0.18);
+  --course: #6B9BFF;   --course-ink: #C4D8FF;   --course-tint: rgba(107, 155, 255, 0.19);
+  --focus: #3EC6DC;    --focus-ink: #A8EEF9;    --focus-tint: rgba(62, 198, 220, 0.19);
+
+  --glass-fill: rgba(34, 34, 40, 0.66);
+  --glass-fill-strong: rgba(36, 36, 43, 0.88);
+  --glass-rim-hi: rgba(255, 255, 255, 0.20);
+  --glass-rim-lo: rgba(255, 255, 255, 0.06);
+  --glass-hairline: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.32);
+  --glass-select: rgba(255, 255, 255, 0.13);
+
+  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.45), 0 22px 50px rgba(0, 0, 0, 0.62);
+  --scrim: rgba(0, 0, 0, 0.56);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  min-height: 100%;
+  background: var(--bg-outer);
+  color: var(--label);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: transparent; }
+.tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+/* ---------- Desktop Showcase Layout (collapses cleanly on mobile) ---------- */
+.stage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 20px;
+}
+.demo-aside {
+  width: 310px;
+  background: var(--bg-elevated);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.demo-aside h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+.demo-aside p { font-size: 13px; line-height: 1.55; color: var(--label-2); }
+.demo-aside .spec-list { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--label-2); }
+.demo-aside .spec-item { padding: 9px 11px; border-radius: 14px; background: var(--bg-grouped); line-height: 1.45; }
+.demo-aside .spec-item strong { color: var(--label); }
+
+/* ---------- Phone Shell ---------- */
+.device {
+  position: relative;
+  width: 402px;
+  height: 864px;
+  background: var(--bg-canvas);
+  border-radius: 46px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(15, 18, 32, 0.18), 0 0 0 8px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(18, 20, 38, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+html.dark .device {
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65), 0 0 0 8px #1D1E24, 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+@media (max-width: 820px) {
+  .demo-aside { display: none; }
+  .stage { padding: 0; }
+  .device { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- Liquid Glass Surface ---------- */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow), 0 0 0 0.5px var(--glass-hairline);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(150deg, var(--glass-rim-hi) 0%, var(--glass-rim-lo) 30%, transparent 54%, var(--glass-rim-lo) 82%, var(--glass-rim-hi) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.glass > * { position: relative; z-index: 3; }
+
+/* ---------- Status Bar & Persistent Clear Date Header ---------- */
+.statusbar {
+  height: 34px;
+  padding: 4px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  user-select: none;
+}
+.statusbar .sys-icons { display: flex; align-items: center; gap: 6px; color: var(--label); }
+
+.top-bar {
+  padding: 6px 16px 8px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  z-index: 25;
+}
+.date-hero h1 {
+  font-size: 29px;
+  line-height: 34px;
+  font-weight: 750;
+  letter-spacing: -0.6px;
+}
+.date-hero p {
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--label-2);
+  margin-top: 1px;
+}
+.top-pill {
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.top-pill button {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--label);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background .15s;
+}
+.top-pill button:hover, .top-pill button:active { background: var(--glass-select); }
+.top-pill button.plus-btn { width: 36px; padding: 0; justify-content: center; font-size: 20px; font-weight: 450; }
+.pill-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.pill-badge:empty { display: none; }
+
+/* ---------- Main View Container ---------- */
+.views {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.view {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.view.active { display: flex; }
+.scroll-page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px 104px;
+  scrollbar-width: none;
+}
+.scroll-page::-webkit-scrollbar { display: none; }
+.page-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 12px;
+  gap: 8px;
+}
+.page-title-row h2 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+/* ---------- Page 1: TIMELINE (Clear Design + 3 Distinct Shapes) ---------- */
+.tl-subbar {
+  padding: 0 18px 6px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.tl-subbar .meta-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tl-subbar .meta-caption { font-size: 12.5px; color: var(--label-3); font-weight: 500; }
+.tl-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--label-2);
+}
+.tl-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.tl-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.circle-outline-btn {
+  min-width: 40px;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 19px;
+  border: 1px solid var(--sep-strong);
+  background: var(--bg-elevated);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent);
+  transition: transform .12s, background .15s;
+}
+.circle-outline-btn:active { transform: scale(0.95); background: var(--fill-2); }
+.circle-outline-btn.zoom-readout { font-size: 13.5px; min-width: 48px; }
+
+.date-ddl-strip {
+  padding: 0 16px 6px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.date-ddl-strip::-webkit-scrollbar { display: none; }
+.date-ddl-strip:empty { display: none; }
+.date-ddl-chip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--deadline-tint);
+  color: var(--deadline-ink);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tl-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 78px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+.tl-viewport.dragging { cursor: grabbing; }
+.tl-canvas {
+  position: absolute;
+  inset: 0;
+}
+/* Central spine + subtle horizontalClear ruler lines */
+.tl-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-0.5px);
+  background: linear-gradient(to bottom, transparent 0%, var(--sep-strong) 10%, var(--sep-strong) 90%, transparent 100%);
+  pointer-events: none;
+}
+.tl-tick-row {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  transform: translateY(-0.5px);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tl-tick-row::before, .tl-tick-row::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+.tl-tick-row::before {
+  background: linear-gradient(to right, transparent 0%, var(--sep) 45%, var(--sep) 100%);
+  margin-right: 8px;
+}
+.tl-tick-row::after {
+  background: linear-gradient(to left, transparent 0%, var(--sep) 45%, var(--sep) 100%);
+  margin-left: 8px;
+}
+.tl-tick-label {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--label-3);
+  background: var(--bg-canvas);
+  padding: 0 5px;
+  line-height: 1;
+}
+
+/* Red "Now" Line matching Timeline.png */
+.tl-now-line {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 0;
+  border-top: 1.8px solid var(--now);
+  z-index: 14;
+  pointer-events: none;
+}
+.tl-now-dot {
+  position: absolute;
+  left: 50%;
+  top: -4.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--now);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 4px var(--now-soft);
+}
+.tl-now-pill {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  transform: translateX(-50%);
+  background: var(--now);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 9px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(217, 58, 46, 0.28);
+}
+
+/* Wings */
+.tl-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% - 36px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  z-index: 10;
+}
+.tl-wing::-webkit-scrollbar { display: none; }
+.tl-wing.left { left: 10px; }
+.tl-wing.right { right: 10px; }
+.tl-lanes-inner { position: relative; height: 100%; min-width: 100%; }
+
+/* === SHAPE 1: ALARM (Left side, start-time only -> Smooth Capsule Pill) === */
+.ev-alarm {
+  position: absolute;
+  min-height: 38px;
+  border-radius: 19px 5px 19px 19px;
+  background: var(--bg-elevated);
+  border: 1.2px solid color-mix(in srgb, var(--alarm) 55%, transparent);
+  box-shadow: var(--shadow-card);
+  padding: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .12s;
+}
+.ev-alarm::before {
+  content: "";
+  position: absolute;
+  top: -1.2px;
+  left: 12px;
+  right: 0;
+  height: 2.2px;
+  background: var(--alarm);
+  border-radius: 2px;
+}
+.ev-alarm:active { transform: scale(0.98); }
+.ev-alarm .ev-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10.5px; font-weight: 700; color: var(--alarm); }
+.ev-alarm .ev-title { font-size: 12px; line-height: 15px; font-weight: 600; color: var(--label); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* === SHAPE 3: DDL (Left side, end-time only -> Pointed Chevron Flag Ribbon) === */
+.ev-ddl-wrap {
+  position: absolute;
+  min-height: 40px;
+  filter: drop-shadow(0 2px 5px rgba(20, 24, 48, 0.07));
+  cursor: pointer;
+}
+.ev-ddl {
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
+  background: color-mix(in srgb, var(--deadline) 16%, var(--bg-elevated));
+  clip-path: polygon(0% 0%, calc(100% - 11px) 0%, 100% 50%, calc(100% - 11px) 100%, 0% 100%, 7px 50%);
+  padding: 5px 14px 5px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: 2.2px solid var(--deadline);
+}
+.ev-ddl .ev-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10.5px; font-weight: 700; color: var(--deadline-ink); }
+.ev-ddl .ev-title { font-size: 12px; line-height: 15px; font-weight: 650; color: var(--deadline-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* === SHAPE 2: EVENT (Right side, start..end period -> Structured Interval Block) === */
+.ev-block {
+  position: absolute;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ev-color, var(--activity)) 11%, var(--bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--ev-color, var(--activity)) 38%, transparent);
+  border-left: 3.5px solid var(--ev-color, var(--activity));
+  padding: 4px 7px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: box-shadow .15s;
+}
+.ev-block.cat-course { --ev-color: var(--course); --ev-ink: var(--course-ink); }
+.ev-block.cat-focus { --ev-color: var(--focus); --ev-ink: var(--focus-ink); }
+.ev-block.cat-event { --ev-color: var(--activity); --ev-ink: var(--activity-ink); }
+.ev-block .ev-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--ev-ink, var(--activity-ink));
+  white-space: nowrap;
+}
+.ev-tag {
+  padding: 0 5px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ev-color) 18%, transparent);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+.ev-block .ev-title {
+  font-size: 12px;
+  line-height: 14.5px;
+  font-weight: 600;
+  color: var(--label);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ev-block .ev-loc {
+  font-size: 10px;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ev-outside-label {
+  position: absolute;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--ev-ink, var(--activity-ink));
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Floating "较早 | 回到现在 | 稍后" Glass Pill matching Timeline.png */
+.tl-float-nav {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 38px;
+  border-radius: 19px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 25;
+}
+.tl-float-nav button {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.tl-float-nav button:active { background: var(--glass-select); }
+.tl-float-nav .sep-dot { width: 1px; height: 14px; background: var(--sep-strong); }
+
+/* ---------- Floating Liquid Glass Bottom Tab Bar (5 Default Tabs, No Calendar) ---------- */
+.tabbar-wrap {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 40;
+}
+.tabbar {
+  height: 62px;
+  border-radius: 31px;
+  padding: 4px;
+  display: grid;
+  align-items: center;
+}
+.tab-btn {
+  height: 54px;
+  border-radius: 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--label-2);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background .18s, color .18s;
+}
+.tab-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab-btn.active {
+  background: var(--glass-select);
+  color: var(--accent);
+}
+
+/* ---------- Shared Clear Grouped Cards & Controls ---------- */
+.card {
+  background: var(--bg-elevated);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  border: 0.5px solid var(--sep);
+  margin-bottom: 12px;
+}
+.grouped-bg { background: var(--bg-grouped); }
+.section-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--label-2);
+  padding: 12px 12px 6px;
+}
+.pill-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform .12s, opacity .15s;
+}
+.pill-btn:active { transform: scale(0.97); }
+.pill-btn.primary { background: var(--accent-fill); color: #fff; }
+.pill-btn.soft { background: var(--fill-2); color: var(--label); }
+.pill-btn.tonal { background: var(--accent-soft); color: var(--accent); }
+.pill-btn.outline { border: 1px solid var(--sep-strong); background: var(--bg-elevated); color: var(--label); }
+.pill-btn.sm { height: 32px; padding: 0 12px; border-radius: 16px; font-size: 12.5px; }
+
+.chip-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.chip {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip.on { background: var(--accent-fill); color: #fff; }
+
+.list-group {
+  background: var(--bg-elevated);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 0.5px solid var(--sep);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 12px;
+}
+.list-row {
+  min-height: 54px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+.list-row + .list-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep-strong);
+}
+.list-row .grow { flex: 1; min-width: 0; }
+.list-row .r-title { font-size: 15px; font-weight: 550; color: var(--label); }
+.list-row .r-sub { font-size: 12.5px; color: var(--label-2); margin-top: 2px; }
+.icon-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.toggle {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--fill-1);
+  position: relative;
+  flex-shrink: 0;
+  transition: background .18s;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+  transition: left .18s;
+}
+.toggle.on { background: var(--success); }
+.toggle.on::after { left: 22px; }
+
+/* ---------- Page 2: FOCUS ---------- */
+.focus-clock-card {
+  text-align: center;
+  padding: 22px 16px 18px;
+}
+.focus-task-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 13px;
+  border: 0;
+  background: var(--bg-sunken);
+  padding: 0 14px;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.focus-digits {
+  font-size: 54px;
+  line-height: 60px;
+  font-weight: 750;
+  letter-spacing: -1.5px;
+  margin: 8px 0 14px;
+}
+
+/* ---------- Page 3: BOOKKEEPING ---------- */
+.budget-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fill-2);
+  overflow: hidden;
+  margin-top: 10px;
+}
+.budget-bar > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent-fill);
+  transition: width .25s;
+}
+.sunken-input {
+  height: 42px;
+  border-radius: 13px;
+  border: 0;
+  background: var(--bg-sunken);
+  padding: 0 12px;
+  font-size: 14px;
+  width: 100%;
+}
+
+/* ---------- Page 4: AI ASSISTANT (Matches AI.png Clear Design) ---------- */
+.ai-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px 94px;
+}
+.ai-quick-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.ai-quick-scroll::-webkit-scrollbar { display: none; }
+.ai-outline-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid var(--sep-strong);
+  background: var(--bg-elevated);
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ai-outline-pill:active { background: var(--fill-2); }
+.chat-stream {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: none;
+}
+.chat-stream::-webkit-scrollbar { display: none; }
+.bubble {
+  max-width: 88%;
+  padding: 11px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bubble.user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  color: var(--label);
+  border-bottom-right-radius: 5px;
+}
+.bubble.ai {
+  align-self: flex-start;
+  background: var(--bg-sunken);
+  color: var(--label);
+  border-bottom-left-radius: 5px;
+}
+.bubble .role-cap {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--label-2);
+  margin-bottom: 3px;
+}
+.ai-composer-label {
+  font-size: 12px;
+  color: var(--label-2);
+  padding: 4px 4px 6px;
+}
+.ai-composer-box {
+  background: var(--bg-sunken);
+  border-radius: 24px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.ai-composer-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  outline: none;
+  padding: 6px 4px;
+}
+.ai-mini-stack { display: flex; flex-direction: column; gap: 5px; }
+.ai-mini-pill {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  border: 0.5px solid var(--sep-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
+}
+.ai-send-btn {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+/* ---------- Page 5: SETTINGS & Drag-and-Drop Nav Editor ---------- */
+.nav-zone-header {
+  padding: 8px 12px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  justify-content: space-between;
+}
+.drag-item {
+  height: 52px;
+  margin: 4px 0;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--sep);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+.drag-item.dragging-row {
+  box-shadow: var(--shadow-lift);
+  border-color: var(--accent);
+  z-index: 20;
+  position: relative;
+}
+.drag-handle {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--label-2);
+  font-size: 18px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+/* ---------- Modals / Sheets & Toast ---------- */
+/* ---------- Clear Month Calendar & Midnight Day Separator ---------- */
+.tl-day-sep {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 0;
+  border-top: 1px dashed var(--label-4);
+  z-index: 6;
+  pointer-events: none;
+}
+.tl-day-sep span {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--label-2);
+  background: var(--bg-canvas);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.cal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 12px;
+}
+.cal-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: var(--fill-2);
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+.cal-month-pill {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 19px;
+  background: var(--fill-2);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+}
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  color: var(--label-3);
+  padding-bottom: 8px;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-top: 0.5px solid var(--sep);
+}
+.cal-cell {
+  height: 52px;
+  border-bottom: 0.5px solid var(--sep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 14px;
+  position: relative;
+}
+.cal-cell.muted { color: var(--label-4); pointer-events: none; }
+.cal-cell.today { color: var(--now); font-weight: 750; }
+.cal-cell.selected { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.cal-cell.today.selected { color: var(--now); }
+.cal-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.seg-bar {
+  display: flex;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--fill-2);
+  margin-bottom: 12px;
+}
+.seg-bar button {
+  flex: 1;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.seg-bar button.on {
+  background: var(--bg-elevated);
+  color: var(--label);
+  box-shadow: var(--shadow-card);
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+.sheet {
+  width: 100%;
+  max-height: 84%;
+  background: var(--bg-grouped);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 18px 24px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lift);
+}
+.grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--label-4);
+  margin: 0 auto 12px;
+}
+.toast {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 75;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.toast.show { display: inline-flex; }
+.toast button { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- Desktop Reference Guide -->
+  <aside class="demo-aside">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <h2>PowerFocus · Clear UI</h2>
+      <button class="pill-btn sm tonal" onclick="toggleTheme()" id="asideThemeBtn">深色模式</button>
+    </div>
+    <p>基于 <strong>Powerful-Calendar Clear</strong>（Apple 极简 × Liquid Glass）视觉语言重构的单文件交互原型，融合两仓库全部核心能力。</p>
+    <div class="spec-list">
+      <div class="spec-item"><strong>1. 无限延伸时间轴 + 三类形状</strong><br>上下拖动可无限跨天浏览（含午夜虚线与顶部日期联动）；左胶囊＝<strong>闹钟</strong>，左尖旗＝<strong>DDL</strong>，右区间块＝<strong>事件 / 课表 / 专注</strong>。</div>
+      <div class="spec-item"><strong>2. 顶栏胶囊：今日 · 日历 · 待办 · ＋</strong><br>点击<strong>日历</strong>查看月视图并跳转任意日期；<strong>待办</strong>与 Memo 统一合流（含无时刻待办与 AI 待确认提案）。</div>
+      <div class="spec-item"><strong>3. 全板块 AI 助手</strong><br>支持日程提案、快捷记账、启动专注、切换监控与全局汇总。</div>
+      <div class="spec-item"><strong>4. 精简 5 栏悬浮玻璃底栏</strong><br>可在「设置 → 底栏拖动定制」按住 <code>≡</code> 上下拖动调序或增减板块。</div>
+    </div>
+  </aside>
+
+  <!-- Mobile App Frame -->
+  <main class="device" id="appDevice">
+    <div class="statusbar tnum">
+      <span>12:00</span>
+      <div class="sys-icons">
+        <span>5G</span>
+        <span>100%</span>
+      </div>
+    </div>
+
+    <!-- Top Editorial Date Header + Floating Liquid Glass Pill (matches Visual-RC Timeline.png / AI.png) -->
+    <header class="top-bar">
+      <div class="date-hero">
+        <h1 id="heroDateTitle">12月25日</h1>
+        <p id="heroDateSub">2026年 星期五</p>
+      </div>
+      <div class="top-pill glass" role="toolbar" aria-label="快捷工具栏">
+        <button type="button" onclick="jumpToNow()" title="回到今日当前时刻">今日</button>
+        <button type="button" onclick="switchTab('MONTH')" id="topCalBtn" title="打开日历视图">日历</button>
+        <button type="button" onclick="openTodoCenter()" title="统一待办（含待办事项与 AI 待确认草稿）">待办 <span class="pill-badge" id="todoBadge">3</span></button>
+        <button type="button" class="plus-btn" onclick="openCreateModal()" aria-label="新建时间轴事项">＋</button>
+      </div>
+    </header>
+
+    <!-- Floating Glass Toast -->
+    <div class="toast glass strong" id="toastBar" role="status" aria-live="polite">
+      <span id="toastText"></span>
+      <button type="button" id="toastUndoBtn" hidden>撤销</button>
+    </div>
+
+    <div class="views">
+      <!-- ==================== 1. TIMELINE VIEW ==================== -->
+      <section class="view active" id="view-TIMELINE" aria-label="时间轴">
+        <div class="tl-subbar">
+          <div class="meta-left">
+            <span class="meta-caption">时间轴</span>
+          </div>
+          <div class="tl-zoom-group tnum">
+            <button type="button" class="circle-outline-btn" onclick="stepZoom(1)" aria-label="缩小显示更多小时">−</button>
+            <button type="button" class="circle-outline-btn" onclick="stepZoom(-1)" aria-label="放大显示更少小时">＋</button>
+            <button type="button" class="circle-outline-btn zoom-readout" id="zoomReadoutBtn" onclick="resetZoom24()" title="点击切换 12h / 24h">12h</button>
+          </div>
+        </div>
+
+        <div class="date-ddl-strip" id="dateDdlStrip"></div>
+
+        <div class="tl-viewport" id="tlViewport">
+          <div class="tl-canvas" id="tlCanvas">
+            <div class="tl-spine"></div>
+            <div id="tlTicksLayer"></div>
+            <div class="tl-wing left" id="tlLeftWing"><div class="tl-lanes-inner" id="tlLeftLanes"></div></div>
+            <div class="tl-wing right" id="tlRightWing"><div class="tl-lanes-inner" id="tlRightLanes"></div></div>
+            <div id="tlNowLayer"></div>
+          </div>
+        </div>
+
+        <div class="tl-float-nav glass">
+          <button type="button" onclick="panHours(-3)">较早</button>
+          <span class="sep-dot"></span>
+          <button type="button" onclick="jumpToNow()">回到当前</button>
+          <span class="sep-dot"></span>
+          <button type="button" onclick="panHours(3)">稍后</button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. FOCUS VIEW ==================== -->
+      <section class="view grouped-bg" id="view-FOCUS" aria-label="专注">
+        <div class="scroll-page">
+          <div class="page-title-row">
+            <h2>专注</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="pill-btn sm outline" onclick="openSubModal('stats')">统计</button>
+              <button class="pill-btn sm outline" onclick="openSubModal('monitor')">监控</button>
+              <button class="pill-btn sm tonal" onclick="openBackfillModal()">＋ 补录</button>
+            </div>
+          </div>
+
+          <div class="card focus-clock-card">
+            <input class="focus-task-input" id="focusTaskInput" value="高等数学 · 级数收敛证明" aria-label="当前专注主题">
+            <div class="chip-row" style="justify-content:center;" id="focusDurationChips">
+              <button class="chip" data-mins="5" onclick="selectFocusMins(5)">5分侦查</button>
+              <button class="chip on" data-mins="25" onclick="selectFocusMins(25)">25分番茄</button>
+              <button class="chip" data-mins="50" onclick="selectFocusMins(50)">50分深度</button>
+              <button class="chip" data-mins="0" onclick="selectFocusMins(0)">正计时</button>
+            </div>
+            <div class="focus-digits tnum" id="focusClockDigits">25:00</div>
+            <p style="font-size:12.5px;color:var(--label-2);margin-bottom:14px;" id="focusSyncHint">启动或完成后，专注时段将自动作为「事件」显示在时间轴右侧</p>
+            <div style="display:flex;justify-content:center;gap:10px;" id="focusControlsRow">
+              <button class="pill-btn primary" style="min-width:168px;" onclick="toggleFocusTimer()" id="focusPrimaryBtn">专注 25 分钟</button>
+              <button class="pill-btn soft" onclick="finishFocusNow()" id="focusFinishBtn" hidden>结束并记录</button>
+              <button class="pill-btn outline" onclick="cancelFocusTimer()" id="focusCancelBtn" hidden>取消</button>
+            </div>
+          </div>
+
+          <div class="section-label">当前专注链 · 期末冲刺（今日已专注 <span id="todayFocusMinsLabel" class="tnum">50</span> 分钟）</div>
+          <div class="list-group" id="focusChainList"></div>
+
+          <div class="section-label">每日打卡连胜</div>
+          <div class="list-group" id="checkInList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. BOOKKEEPING VIEW ==================== -->
+      <section class="view grouped-bg" id="view-LEDGER" aria-label="记账">
+        <div class="scroll-page">
+          <div class="page-title-row">
+            <h2>记账</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="pill-btn sm outline" onclick="simulatePaymentNotification()">模拟支付通知</button>
+              <button class="pill-btn sm tonal" onclick="openSubModal('stats')">月度报表</button>
+            </div>
+          </div>
+
+          <div class="card tnum">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <div>
+                <div style="font-size:12.5px;color:var(--label-2);">12 月净支出</div>
+                <div style="font-size:30px;font-weight:750;letter-spacing:-0.6px;margin-top:2px;" id="ledgerNetExpense">¥428.50</div>
+              </div>
+              <div style="text-align:right;font-size:12.5px;color:var(--label-2);">
+                <div>收入 <strong style="color:var(--success)" id="ledgerIncome">¥1,200.00</strong></div>
+                <div style="margin-top:2px;">预算 ¥1,500.00</div>
+              </div>
+            </div>
+            <div class="budget-bar"><div id="ledgerBudgetFill" style="width:28.5%;"></div></div>
+          </div>
+
+          <div id="paymentDraftBox"></div>
+
+          <div class="card">
+            <div style="font-size:13.5px;font-weight:650;margin-bottom:10px;">快捷记一笔</div>
+            <div style="display:grid;grid-template-columns:92px 1fr;gap:8px;margin-bottom:8px;">
+              <input class="sunken-input tnum" id="quickLedgerAmount" type="number" step="0.01" placeholder="金额 ¥">
+              <input class="sunken-input" id="quickLedgerNote" placeholder="备注（如：一食堂午饭）">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="chip-row" id="ledgerCatChips">
+                <button class="chip on" onclick="pickLedgerCat(this,'餐饮','EXPENSE')">餐饮</button>
+                <button class="chip" onclick="pickLedgerCat(this,'学习','EXPENSE')">学习</button>
+                <button class="chip" onclick="pickLedgerCat(this,'交通','EXPENSE')">交通</button>
+                <button class="chip" onclick="pickLedgerCat(this,'收入','INCOME')">＋收入</button>
+              </div>
+              <button class="pill-btn sm primary" onclick="submitQuickLedger()">记入</button>
+            </div>
+          </div>
+
+          <div class="section-label">最近流水</div>
+          <div class="list-group tnum" id="ledgerEntriesList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. AI ASSISTANT VIEW (Matches AI.png) ==================== -->
+      <section class="view" id="view-AI" aria-label="AI 助手">
+        <div class="ai-shell">
+          <div class="page-title-row" style="padding:2px 2px 10px;">
+            <div>
+              <h2>AI 助手</h2>
+              <div style="font-size:12px;color:var(--label-2);">全板块协作 · 日程 / 专注 / 记账 / 监控 / 统计</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="pill-btn sm soft" onclick="clearAiChat()">清空聊天</button>
+              <button class="pill-btn sm soft" onclick="switchTab('TOOLS')">配置</button>
+            </div>
+          </div>
+
+          <div class="ai-quick-scroll">
+            <button class="ai-outline-pill" onclick="sendAiPrompt('总结今日状态')">总结今日状态</button>
+            <button class="ai-outline-pill" onclick="sendAiPrompt('午饭花了 26.5 元')">午饭花了 26.5 元</button>
+            <button class="ai-outline-pill" onclick="sendAiPrompt('帮我专注线性代数 25 分钟')">专注线代 25 分钟</button>
+            <button class="ai-outline-pill" onclick="sendAiPrompt('今天 19:30 提交编译原理实验报告 DDL')">19:30 作业 DDL</button>
+            <button class="ai-outline-pill" onclick="sendAiPrompt('开启考前冲刺')">开启考前冲刺</button>
+          </div>
+
+          <div class="chat-stream" id="aiChatStream"></div>
+
+          <div>
+            <div class="ai-composer-label">向 PowerFocus AI 发送消息（支持跨板块指令）</div>
+            <form class="ai-composer-box" onsubmit="event.preventDefault(); sendComposerAi();">
+              <input id="aiComposerInput" placeholder="描述日程、记账、专注或监控需求…" autocomplete="off">
+              <div class="ai-mini-stack">
+                <button type="button" class="ai-mini-pill" onclick="sendAiPrompt('导入示例课表：今天 15:30-17:05 计算机网络 理教302')">课表</button>
+                <button type="button" class="ai-mini-pill" onclick="openTodoCenter()">待办</button>
+              </div>
+              <button type="submit" class="ai-send-btn">发送</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. SETTINGS VIEW (Matches Settings.png + Grouped + Drag Nav) ==================== -->
+      <section class="view grouped-bg" id="view-TOOLS" aria-label="设置">
+        <div class="scroll-page">
+          <div class="page-title-row">
+            <h2>设置</h2>
+            <button class="pill-btn sm tonal" onclick="toggleTheme()" id="settingsThemeBtn">切换深色</button>
+          </div>
+
+          <!-- Top 3 Quick Pills -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+            <button class="card" style="margin:0;padding:12px;text-align:left;" onclick="openSubModal('stats')">
+              <div style="font-size:12px;color:var(--accent);font-weight:700;">全局统计</div>
+              <div style="font-size:11.5px;color:var(--label-2);margin-top:2px;">7/30天跨模块</div>
+            </button>
+            <button class="card" style="margin:0;padding:12px;text-align:left;" onclick="openSubModal('monitor')">
+              <div style="font-size:12px;color:var(--success);font-weight:700;">应用监控</div>
+              <div style="font-size:11.5px;color:var(--label-2);margin-top:2px;" id="settingsMonitorSub">日常克制</div>
+            </button>
+            <button class="card" style="margin:0;padding:12px;text-align:left;" onclick="openTodoCenter()">
+              <div style="font-size:12px;color:var(--alarm);font-weight:700;">统一待办</div>
+              <div style="font-size:11.5px;color:var(--label-2);margin-top:2px;">待办与待确认</div>
+            </button>
+          </div>
+
+          <div class="section-label">外观与底栏拖动定制（按住右侧 ≡ 上下拖动）</div>
+          <div class="card" style="padding:12px;" id="navDragCard">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:12px;color:var(--label-2);">跨过分区标题即可增减底栏（最多 6 栏，已移除重复日历页）</span>
+              <button class="pill-btn sm soft" onclick="resetDefaultNav()">默认5栏</button>
+            </div>
+            <div id="navDragContainer"></div>
+          </div>
+
+          <div class="section-label">课表、记账与提醒板块</div>
+          <div class="list-group">
+            <div class="list-row" onclick="importSampleCourse()" style="cursor:pointer;">
+              <div class="icon-tile" style="background:var(--course);">课</div>
+              <div class="grow">
+                <div class="r-title">导入课表（ICS / Word / Excel / 图片）</div>
+                <div class="r-sub">课程归属「事件」，自动对齐在时间轴右侧</div>
+              </div>
+              <span style="color:var(--accent);font-size:13px;font-weight:600;">试导一门 ›</span>
+            </div>
+            <div class="list-row">
+              <div class="icon-tile" style="background:var(--success);">账</div>
+              <div class="grow">
+                <div class="r-title">从微信 / 支付宝通知自动生成账目</div>
+                <div class="r-sub">本地解析去重，默认生成待确认草稿</div>
+              </div>
+              <button type="button" class="toggle on" onclick="this.classList.toggle('on')" aria-label="切换支付通知记账"></button>
+            </div>
+            <div class="list-row">
+              <div class="icon-tile" style="background:var(--alarm);">铃</div>
+              <div class="grow">
+                <div class="r-title">精确闹钟与强提醒语音播报</div>
+                <div class="r-sub">闹钟与 DDL 提醒独立调度，不伪造已触发状态</div>
+              </div>
+              <span style="font-size:12.5px;color:var(--success);font-weight:600;">已就绪</span>
+            </div>
+          </div>
+
+          <div class="section-label">备份与 GitHub 官方自动更新</div>
+          <div class="list-group">
+            <div class="list-row" onclick="showToast('已是最新正式版 v1.3.7 (versionCode 1307)')" style="cursor:pointer;">
+              <div class="icon-tile" style="background:var(--label);">↑</div>
+              <div class="grow">
+                <div class="r-title">检查 GitHub Releases 正式版更新</div>
+                <div class="r-sub">Apel1otes/PowerFocus · API 限流自动回退 Web</div>
+              </div>
+              <span style="font-size:13px;color:var(--label-2);">v1.3.7 ›</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CLEAR CALENDAR (MONTH) VIEW (Matches Month.png) ==================== -->
+      <section class="view" id="view-MONTH" aria-label="日历">
+        <div class="scroll-page">
+          <div class="page-title-row">
+            <h2>日历</h2>
+            <div style="display:flex;gap:8px;">
+              <button class="pill-btn sm soft" onclick="switchTab('TIMELINE')">时间轴</button>
+              <button class="pill-btn sm soft" onclick="selectCalendarToday()">今天</button>
+            </div>
+          </div>
+          <div class="cal-bar tnum">
+            <button type="button" class="cal-circle" onclick="shiftCalendarMonth(-1)" aria-label="上个月">‹</button>
+            <div class="cal-month-pill" id="calMonthLabel">2026年 12月</div>
+            <button type="button" class="cal-circle" onclick="shiftCalendarMonth(1)" aria-label="下个月">›</button>
+          </div>
+          <div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="cal-grid tnum" id="calGrid"></div>
+          <div style="margin-top:16px;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:10px;" class="tnum" id="calSelectedDateHeading">2026-12-25</div>
+            <div id="calAgendaList"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
+              <button class="pill-btn soft" onclick="openCreateModal(state.calendar.selectedIso)">为这一天新建事项</button>
+              <button class="pill-btn tonal" onclick="jumpTimelineToDate(state.calendar.selectedIso)">在时间轴查看这一天</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional promoted drawer modules if dragged into bottom bar -->
+      <section class="view grouped-bg" id="view-STATS" aria-label="统计"><div class="scroll-page" id="inlineStatsMount"></div></section>
+      <section class="view grouped-bg" id="view-MONITOR" aria-label="监控"><div class="scroll-page" id="inlineMonitorMount"></div></section>
+      <section class="view" id="view-MEMO" aria-label="待办"><div class="scroll-page" id="inlineMemoMount"></div></section>
+    </div>
+
+    <!-- Floating Liquid Glass Bottom Tab Bar -->
+    <div class="tabbar-wrap">
+      <nav class="tabbar glass" id="bottomTabBar" aria-label="主导航"></nav>
+    </div>
+
+    <!-- Bottom Sheet Modal -->
+    <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+      <div class="sheet" role="dialog" aria-modal="true" id="modalSheet"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ==========================================================================
+   PowerFocus Clear Demo — Unified Reactive State & Interactive Flows
+   ========================================================================== */
+const DEMO_DATE = "2026-12-25";
+const BASE_EPOCH_MS = Date.UTC(2026, 11, 25); // dayIndex 0 == 2026-12-25
+const NOW_MIN = 12 * 60; // 2026-12-25 12:00 noon (continuous absMin = 720)
+const WEEKDAY_CN = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+const WEEKDAY_SHORT = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+function isoToDayIndex(iso) {
+  const [y, m, d] = (iso || DEMO_DATE).split("-").map(Number);
+  return Math.round((Date.UTC(y, (m || 1) - 1, d || 1) - BASE_EPOCH_MS) / 86400000);
+}
+function dayIndexToDate(dayIdx) {
+  const dt = new Date(BASE_EPOCH_MS + dayIdx * 86400000);
+  const y = dt.getUTCFullYear();
+  const m = dt.getUTCMonth() + 1;
+  const d = dt.getUTCDate();
+  const wd = dt.getUTCDay();
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return { y, m, d, wd, iso, heroTitle: `${m}月${d}日`, heroSub: `${y}年 ${WEEKDAY_CN[wd]}`, shortLabel: `${m}月${d}日 ${WEEKDAY_SHORT[wd]}` };
+}
+
+const state = {
+  theme: "light",
+  activeTab: "TIMELINE",
+  cameraCenterMin: 12 * 60, // unbounded continuous minutes across all days!
+  zoomHours: 12, // 6 | 8 | 12 | 24
+  todoFilter: "open", // "open" | "done"
+  calendar: {
+    year: 2026,
+    month: 12, // 1..12
+    selectedIso: DEMO_DATE
+  },
+  events: [
+    // Previous day (2026-12-24) to showcase continuous multi-day scrolling backward
+    { id: "e0a", kind: "ACTIVITY", category: "event", date: "2026-12-24", startMin: 19 * 60, endMin: 20 * 60 + 30, title: "平安夜小组代码走查", location: "线上" },
+    { id: "e0b", kind: "DEADLINE", date: "2026-12-24", endMin: 22 * 60, title: "数据库课程设计选题截止" },
+    // Demo today (2026-12-25)
+    { id: "e1", kind: "ALARM", date: DEMO_DATE, startMin: 7 * 60 + 30, title: "晨间起床闹钟", notes: "仅开始时间 · 左侧胶囊形" },
+    { id: "e2", kind: "ACTIVITY", category: "course", date: DEMO_DATE, startMin: 8 * 60 + 30, endMin: 10 * 60 + 5, title: "高等数学（单周）", location: "理教 204", notes: "课表属于事件 · 右侧区间块" },
+    { id: "e3", kind: "ACTIVITY", category: "focus", date: DEMO_DATE, startMin: 10 * 60 + 30, endMin: 11 * 60 + 20, title: "番茄专注 · 级数收敛", notes: "专注板块历史记录 · 50 分钟" },
+    { id: "e4", kind: "DEADLINE", date: DEMO_DATE, endMin: 13 * 60 + 30, title: "提交算法实验报告", notes: "仅截止时间 DDL · 左侧尖旗形" },
+    { id: "e5", kind: "ACTIVITY", category: "event", date: DEMO_DATE, startMin: 14 * 60, endMin: 15 * 60 + 30, title: "开源项目 UI 评审与走查", location: "线上会议", notes: "起止时间段事件 · 右侧区间块" },
+    { id: "e6", kind: "ACTIVITY", category: "course", date: DEMO_DATE, startMin: 14 * 60 + 20, endMin: 15 * 60 + 55, title: "线性代数习题课", location: "二教 108", notes: "与评审重叠 · 右侧自动并排分列" },
+    { id: "e7", kind: "ALARM", date: DEMO_DATE, startMin: 17 * 60 + 45, title: "取快递提醒闹钟", notes: "菜鸟驿站 18:30 关门" },
+    { id: "e8", kind: "DEADLINE", date: DEMO_DATE, dateOnly: true, title: "校园卡月度账单核对（当日截止）", notes: "日期级 DDL，不虚构 23:59" },
+    // Next day (2026-12-26) to showcase continuous multi-day scrolling forward
+    { id: "e9a", kind: "ALARM", date: "2026-12-26", startMin: 8 * 60, title: "周六图书馆占座闹钟" },
+    { id: "e9b", kind: "ACTIVITY", category: "focus", date: "2026-12-26", startMin: 9 * 60 + 30, endMin: 11 * 60, title: "模拟卷限时专注训练" }
+  ],
+  drafts: [
+    { id: "d1", kind: "DEADLINE", date: DEMO_DATE, endMin: 21 * 60, title: "离散数学作业提交 DDL", checked: true }
+  ],
+  memos: [
+    { id: "m1", title: "买 Type-C 转接头与电池", done: false },
+    { id: "m2", title: "整理期末复习错题本清单", done: false },
+    { id: "m3", title: "备份离线签名证书指纹说明", done: true }
+  ],
+  focus: {
+    selectedMins: 25,
+    running: false,
+    paused: false,
+    remainingSec: 25 * 60,
+    elapsedSec: 0,
+    startMinOnAxis: null,
+    todayMinutes: 50,
+    chainNodes: [
+      { id: "n1", title: "高等数学 · 级数收敛证明", mins: 50, done: false },
+      { id: "n2", title: "编译原理 · 词法分析器实验", mins: 25, done: false },
+      { id: "n3", title: "英语六级阅读真题 2 篇", mins: 30, done: true }
+    ],
+    checkIns: [
+      { id: "c1", title: "每日高数推导", today: 50, target: 45, streak: 12 },
+      { id: "c2", title: "英语听力精听", today: 15, target: 25, streak: 6 }
+    ]
+  },
+  ledger: {
+    incomeCents: 120000,
+    budgetCents: 150000,
+    selectedCat: "餐饮",
+    selectedType: "EXPENSE",
+    entries: [
+      { id: "l1", type: "EXPENSE", cents: 1850, cat: "餐饮", note: "学一食堂牛肉面", time: "12:15" },
+      { id: "l2", type: "EXPENSE", cents: 6800, cat: "学习", note: "编译原理参考书", time: "昨天" },
+      { id: "l3", type: "EXPENSE", cents: 34200, cat: "日常", note: "冬季保暖外套", time: "12-22" }
+    ],
+    paymentDrafts: [
+      { id: "pd1", app: "微信支付", cents: 1400, cat: "餐饮", merchant: "瑞幸咖啡（校园店）" }
+    ]
+  },
+  monitor: {
+    enabled: true,
+    preset: "日常克制",
+    courseGuard: true,
+    todayViolations: 2,
+    todayReturns: 2
+  },
+  aiMessages: [
+    {
+      role: "ai",
+      text: "你好！我是调教升级后的 **PowerFocus 全板块 AI 助手**。\n我现在不仅能帮你创建**闹钟 / 事件 / DDL 草稿**，还能直接处理**快捷记账、启动或补录专注、切换应用监控模式、导入课表与汇总全局统计**。点上方快捷胶囊或直接输入试试吧！"
+    }
+  ],
+  navSlots: [
+    { id: "TIMELINE", label: "时间轴", vis: "BAR", protected: true },
+    { id: "FOCUS", label: "专注", vis: "BAR" },
+    { id: "LEDGER", label: "记账", vis: "BAR" },
+    { id: "AI", label: "AI", vis: "BAR" },
+    { id: "TOOLS", label: "设置", vis: "BAR", protected: true },
+    { id: "STATS", label: "统计", vis: "DRAWER" },
+    { id: "MONITOR", label: "监控", vis: "DRAWER" },
+    { id: "MEMO", label: "待办", vis: "DRAWER" }
+  ]
+};
+
+const NAV_ICONS = {
+  TIMELINE: '<svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h5M5 16h5M14 10h5v5h-5z"/></svg>',
+  FOCUS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 3h6"/></svg>',
+  LEDGER: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/></svg>',
+  AI: '<svg viewBox="0 0 24 24"><path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/></svg>',
+  TOOLS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>',
+  STATS: '<svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-8"/></svg>',
+  MONITOR: '<svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/></svg>',
+  MEMO: '<svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7l1.5 1.5L8 6M4 12l1.5 1.5L8 11"/></svg>'
+};
+
+function fmtClock(min) {
+  const mod = ((Math.round(min) % 1440) + 1440) % 1440;
+  const h = String(Math.floor(mod / 60)).padStart(2, "0");
+  const m = String(mod % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+function updateTodoBadge() {
+  const count = state.memos.filter(m => !m.done).length + state.drafts.length;
+  const el = document.getElementById("todoBadge");
+  if (el) el.textContent = count || "";
+}
+function fmtYuan(cents) {
+  return "¥" + (cents / 100).toFixed(2);
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function showToast(msg, undoFn) {
+  const bar = document.getElementById("toastBar");
+  const txt = document.getElementById("toastText");
+  const btn = document.getElementById("toastUndoBtn");
+  txt.textContent = msg;
+  if (undoFn) {
+    btn.hidden = false;
+    btn.onclick = () => { bar.classList.remove("show"); undoFn(); };
+  } else {
+    btn.hidden = true;
+  }
+  bar.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => bar.classList.remove("show"), 4000);
+}
+
+/* ---------- Theme ---------- */
+function toggleTheme() {
+  state.theme = state.theme === "light" ? "dark" : "light";
+  document.documentElement.className = state.theme;
+  const label = state.theme === "light" ? "深色模式" : "浅色模式";
+  document.getElementById("asideThemeBtn").textContent = label;
+  document.getElementById("settingsThemeBtn").textContent = state.theme === "light" ? "切换深色" : "切换浅色";
+}
+
+/* ---------- Navigation ---------- */
+function renderBottomNav() {
+  const bar = document.getElementById("bottomTabBar");
+  const barSlots = state.navSlots.filter(s => s.vis === "BAR");
+  bar.style.gridTemplateColumns = `repeat(${barSlots.length}, minmax(0, 1fr))`;
+  bar.innerHTML = "";
+  barSlots.forEach(slot => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tab-btn" + (state.activeTab === slot.id ? " active" : "");
+    btn.innerHTML = `${NAV_ICONS[slot.id] || ""}<span>${slot.label}</span>`;
+    btn.onclick = () => switchTab(slot.id);
+    bar.appendChild(btn);
+  });
+}
+
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tabId));
+  renderBottomNav();
+  if (tabId === "TIMELINE") renderTimeline();
+  if (tabId === "MONTH") renderCalendar();
+  if (tabId === "STATS") document.getElementById("inlineStatsMount").innerHTML = buildStatsHtml();
+  if (tabId === "MONITOR") document.getElementById("inlineMonitorMount").innerHTML = buildMonitorHtml();
+  if (tabId === "MEMO") renderInlineMemo();
+}
+
+/* ---------- TIMELINE RENDERER (3 Shapes + True-Time Side-by-Side Lanes) ---------- */
+function assignLanes(items) {
+  const sorted = [...items].sort((a, b) => a.boxTop - b.boxTop || a.id.localeCompare(b.id));
+  const laneEnds = [];
+  sorted.forEach(item => {
+    let placed = -1;
+    for (let i = 0; i < laneEnds.length; i++) {
+      if (item.boxTop >= laneEnds[i] + 2) { placed = i; laneEnds[i] = item.boxBottom; break; }
+    }
+    if (placed === -1) { placed = laneEnds.length; laneEnds.push(item.boxBottom); }
+    item.lane = placed;
+  });
+  return { items: sorted, laneCount: Math.max(1, laneEnds.length) };
+}
+
+function renderTimeline() {
+  const vp = document.getElementById("tlViewport");
+  const H = vp.clientHeight || 520;
+  const spanMin = state.zoomHours * 60;
+  const pxPerMin = H / spanMin;
+  const topMin = state.cameraCenterMin - spanMin / 2;
+  const botMin = state.cameraCenterMin + spanMin / 2;
+  const yOf = (absM) => (absM - topMin) * pxPerMin;
+
+  // Dynamic top-left editorial date header follows the infinite timeline center
+  const centerDayIdx = Math.floor(state.cameraCenterMin / 1440);
+  const centerDayInfo = dayIndexToDate(centerDayIdx);
+  document.getElementById("heroDateTitle").textContent = centerDayInfo.heroTitle;
+  document.getElementById("heroDateSub").textContent = centerDayInfo.heroSub;
+
+  document.getElementById("zoomReadoutBtn").textContent = state.zoomHours + "h";
+  updateTodoBadge();
+
+  // Date-only DDL strip for visible day(s)
+  const startDayIdx = Math.floor(topMin / 1440);
+  const endDayIdx = Math.floor(botMin / 1440);
+  const visibleIsos = new Set();
+  for (let d = startDayIdx; d <= endDayIdx; d++) visibleIsos.add(dayIndexToDate(d).iso);
+
+  const strip = document.getElementById("dateDdlStrip");
+  strip.innerHTML = "";
+  state.events.filter(e => e.kind === "DEADLINE" && e.dateOnly && visibleIsos.has(e.date)).forEach(ev => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "date-ddl-chip";
+    chip.textContent = `⚑ ${ev.date === DEMO_DATE ? "当日截止" : ev.date} · ${ev.title}`;
+    chip.onclick = () => openEventDetail(ev.id);
+    strip.appendChild(chip);
+  });
+
+  // Infinite continuous ticks & dashed midnight day-separators
+  const ticksLayer = document.getElementById("tlTicksLayer");
+  ticksLayer.innerHTML = "";
+  const stepMin = state.zoomHours <= 12 ? 60 : 120;
+  const firstTick = Math.floor(topMin / stepMin) * stepMin;
+  for (let m = firstTick; m <= botMin + stepMin; m += stepMin) {
+    const y = yOf(m);
+    const isMidnight = ((m % 1440) + 1440) % 1440 === 0;
+    if (isMidnight && y >= 2 && y <= H - 10) {
+      const sep = document.createElement("div");
+      sep.className = "tl-day-sep";
+      sep.style.top = y + "px";
+      const dInfo = dayIndexToDate(Math.round(m / 1440));
+      const sp = document.createElement("span");
+      sp.textContent = dInfo.shortLabel;
+      sep.appendChild(sp);
+      ticksLayer.appendChild(sep);
+    }
+    if (y < 14 || y > H - 14) continue;
+    if (Math.abs(m - NOW_MIN) * pxPerMin < 14) continue;
+    const row = document.createElement("div");
+    row.className = "tl-tick-row tnum";
+    row.style.top = y + "px";
+    const lbl = document.createElement("span");
+    lbl.className = "tl-tick-label";
+    lbl.textContent = fmtClock(m);
+    row.appendChild(lbl);
+    ticksLayer.appendChild(row);
+  }
+
+  // Now line (at continuous NOW_MIN on 2026-12-25 12:00)
+  const nowLayer = document.getElementById("tlNowLayer");
+  nowLayer.innerHTML = "";
+  const nowY = yOf(NOW_MIN);
+  if (nowY >= -10 && nowY <= H + 10) {
+    const nl = document.createElement("div");
+    nl.className = "tl-now-line tnum";
+    nl.style.top = nowY + "px";
+    nl.innerHTML = `<div class="tl-now-dot"></div><div class="tl-now-pill">现在 ${fmtClock(NOW_MIN)}</div>`;
+    nowLayer.appendChild(nl);
+  }
+
+  // Collect visible timeline items converted to continuous absolute minutes
+  const allItems = [];
+  state.events.filter(e => !e.dateOnly).forEach(e => {
+    const dayOffset = isoToDayIndex(e.date) * 1440;
+    const absStart = e.startMin !== undefined ? dayOffset + e.startMin : undefined;
+    const absEnd = e.endMin !== undefined ? dayOffset + e.endMin : undefined;
+    const lo = absStart ?? absEnd;
+    const hi = absEnd ?? absStart;
+    if (hi < topMin - 180 || lo > botMin + 180) return;
+    allItems.push({ ...e, absStart, absEnd });
+  });
+  if (state.focus.running || state.focus.paused) {
+    const startM = state.focus.startMinOnAxis ?? NOW_MIN;
+    const durM = Math.max(5, state.focus.selectedMins || Math.ceil(state.focus.elapsedSec / 60) || 15);
+    if (startM + durM >= topMin - 120 && startM <= botMin + 120) {
+      allItems.push({
+        id: "focus-live",
+        kind: "ACTIVITY",
+        category: "focus-live",
+        date: DEMO_DATE,
+        startMin: startM % 1440,
+        endMin: (startM + durM) % 1440,
+        absStart: startM,
+        absEnd: startM + durM,
+        title: document.getElementById("focusTaskInput").value || "进行中的专注",
+        notes: "实时投影自专注板块"
+      });
+    }
+  }
+
+  // LEFT WING: ALARM (Capsule Pill below start line) + DEADLINE/DDL (Pointed Flag above end line)
+  const leftRaw = [];
+  allItems.filter(e => e.kind === "ALARM" || e.kind === "DEADLINE").forEach(e => {
+    const anchor = e.kind === "ALARM" ? e.absStart : e.absEnd;
+    const y = yOf(anchor);
+    const boxH = 42;
+    const boxTop = e.kind === "ALARM" ? y : (y - boxH);
+    leftRaw.push({ ...e, anchor, boxTop, boxBottom: boxTop + boxH, boxH });
+  });
+  const leftLayout = assignLanes(leftRaw);
+  const leftContainer = document.getElementById("tlLeftLanes");
+  leftContainer.innerHTML = "";
+  const leftWingW = document.getElementById("tlLeftWing").clientWidth || 160;
+  const leftLaneW = leftLayout.laneCount === 1 ? leftWingW - 2 : Math.max(106, Math.floor((leftWingW - 6) / Math.min(2, leftLayout.laneCount)));
+  leftContainer.style.width = Math.max(leftWingW, leftLayout.laneCount * (leftLaneW + 5)) + "px";
+
+  leftLayout.items.forEach(item => {
+    if (item.boxBottom < -50 || item.boxTop > H + 50) return;
+    const x = leftContainer.offsetWidth
+      ? Math.max(0, leftContainer.clientWidth - (item.lane + 1) * (leftLaneW + 5) + 5)
+      : item.lane * (leftLaneW + 5);
+    if (item.kind === "ALARM") {
+      const el = document.createElement("div");
+      el.className = "ev-alarm tnum";
+      el.style.top = item.boxTop + "px";
+      el.style.left = x + "px";
+      el.style.width = leftLaneW + "px";
+      el.dataset.eventId = item.id;
+      const head = document.createElement("div");
+      head.className = "ev-head";
+      head.innerHTML = `<span>闹钟 · ${fmtClock(item.anchor)}</span><span>🔔</span>`;
+      const t = document.createElement("div");
+      t.className = "ev-title";
+      t.textContent = item.title;
+      el.append(head, t);
+      leftContainer.appendChild(el);
+    } else {
+      const wrap = document.createElement("div");
+      wrap.className = "ev-ddl-wrap tnum";
+      wrap.style.top = item.boxTop + "px";
+      wrap.style.left = x + "px";
+      wrap.style.width = leftLaneW + "px";
+      wrap.dataset.eventId = item.id;
+      const inner = document.createElement("div");
+      inner.className = "ev-ddl";
+      const head = document.createElement("div");
+      head.className = "ev-head";
+      head.innerHTML = `<span>DDL · ${fmtClock(item.anchor)}</span><span>⚑</span>`;
+      const t = document.createElement("div");
+      t.className = "ev-title";
+      t.textContent = item.title;
+      inner.append(head, t);
+      wrap.appendChild(inner);
+      leftContainer.appendChild(wrap);
+    }
+  });
+
+  // RIGHT WING: ACTIVITY / EVENTS (Regular events + Courses + Focus sessions)
+  // Every card renders its tag & title strictly INSIDE the bordered box (min 26px height for readability).
+  const rightRaw = [];
+  allItems.filter(e => e.kind === "ACTIVITY").forEach(e => {
+    const topPx = yOf(e.absStart);
+    const botPx = Math.max(topPx + 26, yOf(e.absEnd));
+    rightRaw.push({ ...e, boxTop: topPx, boxBottom: botPx, boxH: botPx - topPx });
+  });
+  const rightLayout = assignLanes(rightRaw);
+  const rightContainer = document.getElementById("tlRightLanes");
+  rightContainer.innerHTML = "";
+  const rightWingW = document.getElementById("tlRightWing").clientWidth || 160;
+  const rightLaneW = rightLayout.laneCount === 1
+    ? rightWingW - 2
+    : Math.max(106, Math.floor((rightWingW - 5) / Math.min(2, rightLayout.laneCount)));
+  rightContainer.style.width = Math.max(rightWingW, rightLayout.laneCount * (rightLaneW + 5)) + "px";
+
+  rightLayout.items.forEach(item => {
+    if (item.boxBottom < -60 || item.boxTop > H + 60) return;
+    const x = item.lane * (rightLaneW + 5);
+    const catClass = item.category === "course" ? "cat-course"
+      : (item.category === "focus" || item.category === "focus-live" ? "cat-focus" : "cat-event");
+    const badgeText = item.category === "course" ? "课表"
+      : (item.category === "focus-live" ? "专注中" : (item.category === "focus" ? "专注" : "事件"));
+
+    const el = document.createElement("div");
+    el.className = `ev-block ${catClass} tnum`;
+    el.style.top = item.boxTop + "px";
+    el.style.left = x + "px";
+    el.style.width = rightLaneW + "px";
+    el.style.height = item.boxH + "px";
+    el.dataset.eventId = item.id;
+
+    if (item.boxH >= 44) {
+      const meta = document.createElement("div");
+      meta.className = "ev-meta";
+      const tag = document.createElement("span");
+      tag.className = "ev-tag";
+      tag.textContent = badgeText;
+      const tm = document.createElement("span");
+      tm.textContent = `${fmtClock(item.startMin)}–${fmtClock(item.endMin)}`;
+      meta.append(tag, tm);
+      el.appendChild(meta);
+
+      const t = document.createElement("div");
+      t.className = "ev-title";
+      t.textContent = item.title;
+      el.appendChild(t);
+
+      if (item.boxH >= 66 && item.location) {
+        const loc = document.createElement("div");
+        loc.className = "ev-loc";
+        loc.textContent = item.location;
+        el.appendChild(loc);
+      }
+    } else {
+      el.style.justifyContent = "center";
+      el.style.padding = "2px 6px";
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;gap:4px;min-width:0;";
+      const tag = document.createElement("span");
+      tag.className = "ev-tag";
+      tag.style.flexShrink = "0";
+      tag.textContent = badgeText;
+      const t = document.createElement("span");
+      t.style.cssText = "font-size:11.5px;font-weight:600;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      t.textContent = item.title;
+      row.append(tag, t);
+      el.appendChild(row);
+    }
+    rightContainer.appendChild(el);
+  });
+}
+
+/* ---------- Timeline Direct Drag Gesture (Starts Anywhere incl. Event Cards!) ---------- */
+(function initTimelineGestures() {
+  const vp = document.getElementById("tlViewport");
+  let activePtr = null;
+  let startY = 0;
+  let startX = 0;
+  let startCenter = 0;
+  let dragged = false;
+  let downEventId = null;
+
+  vp.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    activePtr = ev.pointerId;
+    startY = ev.clientY;
+    startX = ev.clientX;
+    startCenter = state.cameraCenterMin;
+    dragged = false;
+    const card = ev.target.closest("[data-event-id]");
+    downEventId = card ? card.dataset.eventId : null;
+    try { vp.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+
+  vp.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== activePtr) return;
+    const dy = ev.clientY - startY;
+    const dx = ev.clientX - startX;
+    if (!dragged) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      dragged = true;
+      vp.classList.add("dragging");
+    }
+    const H = vp.clientHeight || 520;
+    const minPerPx = (state.zoomHours * 60) / H;
+    // Unbounded continuous timeline: freely drag across past and future days!
+    state.cameraCenterMin = startCenter - dy * minPerPx;
+    renderTimeline();
+  });
+
+  function endPtr(ev) {
+    if (ev.pointerId !== activePtr) return;
+    vp.classList.remove("dragging");
+    const wasDragged = dragged;
+    const targetId = downEventId;
+    activePtr = null;
+    dragged = false;
+    downEventId = null;
+    if (!wasDragged && targetId) {
+      openEventDetail(targetId);
+    }
+  }
+  vp.addEventListener("pointerup", endPtr);
+  vp.addEventListener("pointercancel", endPtr);
+  vp.addEventListener("wheel", (ev) => {
+    if (ev.ctrlKey) {
+      ev.preventDefault();
+      stepZoom(ev.deltaY > 0 ? 1 : -1);
+    } else {
+      ev.preventDefault();
+      state.cameraCenterMin = state.cameraCenterMin + ev.deltaY * 0.45;
+      renderTimeline();
+    }
+  }, { passive: false });
+})();
+
+const ZOOM_STEPS = [6, 8, 12, 24];
+function stepZoom(dir) {
+  const idx = ZOOM_STEPS.indexOf(state.zoomHours);
+  const next = ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, idx + dir))];
+  state.zoomHours = next;
+  renderTimeline();
+}
+function resetZoom24() {
+  state.zoomHours = state.zoomHours === 24 ? 12 : 24;
+  renderTimeline();
+}
+function panHours(deltaH) {
+  state.cameraCenterMin = state.cameraCenterMin + deltaH * 60;
+  renderTimeline();
+}
+function jumpToNow() {
+  state.cameraCenterMin = NOW_MIN;
+  if (state.activeTab !== "TIMELINE") switchTab("TIMELINE");
+  else renderTimeline();
+}
+
+/* ---------- Event Detail & Create Modal ---------- */
+function openEventDetail(id) {
+  if (id === "focus-live") {
+    switchTab("FOCUS");
+    showToast("已定位至正在进行的专注计时");
+    return;
+  }
+  const ev = state.events.find(e => e.id === id);
+  if (!ev) return;
+  const kindMap = {
+    ALARM: "闹钟（仅开始时间 · 左侧胶囊形）",
+    DEADLINE: "DDL（仅截止时间 · 左侧尖旗形）",
+    ACTIVITY: ev.category === "course" ? "课表事件（起止时段 · 右侧区间块）"
+      : (ev.category === "focus" ? "专注记录事件（起止时段 · 右侧区间块）" : "事件（起止时段 · 右侧区间块）")
+  };
+  const sheet = document.getElementById("modalSheet");
+  sheet.innerHTML = `
+    <div class="grabber"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">${kindMap[ev.kind]}</div>
+    <input class="sunken-input" id="editEvTitle" style="font-size:17px;font-weight:650;margin-bottom:10px;" value="">
+    <div style="font-size:13px;color:var(--label-2);margin-bottom:14px;">
+      ${ev.dateOnly ? `${ev.date} · 当日截止` : (ev.kind === "ALARM" ? `开始时刻：${fmtClock(ev.startMin)}`
+        : (ev.kind === "DEADLINE" ? `截止时刻：${fmtClock(ev.endMin)}` : `起止时段：${fmtClock(ev.startMin)} – ${fmtClock(ev.endMin)}`))}
+      ${ev.location ? ` · 地点：${ev.location}` : ""}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="pill-btn primary" onclick="startFocusFromEvent('${ev.id}')">以此开始专注</button>
+      <button class="pill-btn tonal" onclick="saveEventTitle('${ev.id}')">保存修改</button>
+      <button class="pill-btn soft" style="color:var(--danger)" onclick="deleteEvent('${ev.id}')">删除</button>
+      <button class="pill-btn outline" onclick="closeModal()">关闭</button>
+    </div>
+  `;
+  document.getElementById("editEvTitle").value = ev.title;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function saveEventTitle(id) {
+  const ev = state.events.find(e => e.id === id);
+  const val = document.getElementById("editEvTitle").value.trim();
+  if (ev && val) {
+    ev.title = val;
+    closeModal();
+    renderTimeline();
+    showToast("已更新标题");
+  }
+}
+function deleteEvent(id) {
+  const idx = state.events.findIndex(e => e.id === id);
+  if (idx >= 0) {
+    const removed = state.events.splice(idx, 1)[0];
+    closeModal();
+    renderTimeline();
+    showToast(`已删除「${removed.title}」`, () => { state.events.push(removed); renderTimeline(); });
+  }
+}
+function startFocusFromEvent(id) {
+  const ev = state.events.find(e => e.id === id);
+  closeModal();
+  if (!ev) return;
+  document.getElementById("focusTaskInput").value = ev.title;
+  switchTab("FOCUS");
+  if (!state.focus.running) toggleFocusTimer();
+}
+
+function openCreateModal(prefillIso) {
+  const defaultIso = prefillIso || dayIndexToDate(Math.floor(state.cameraCenterMin / 1440)).iso;
+  const sheet = document.getElementById("modalSheet");
+  sheet.innerHTML = `
+    <div class="grabber"></div>
+    <h3 style="font-size:20px;font-weight:700;margin-bottom:12px;">新建时间轴事项</h3>
+    <div class="chip-row" style="margin-bottom:12px;" id="newKindChips">
+      <button type="button" class="chip on" data-k="ACTIVITY" onclick="pickNewKind('ACTIVITY')">▮ 事件 (起止·右侧)</button>
+      <button type="button" class="chip" data-k="ALARM" onclick="pickNewKind('ALARM')">● 闹钟 (仅开始·左侧)</button>
+      <button type="button" class="chip" data-k="DEADLINE" onclick="pickNewKind('DEADLINE')">⚑ DDL (仅截止·左侧)</button>
+    </div>
+    <input class="sunken-input" id="newEvTitle" placeholder="事项标题（如：操作系统讨论 / 交实验报告）" style="margin-bottom:10px;">
+    <div style="margin-bottom:10px;">
+      <label style="font-size:12px;color:var(--label-2);">所属日期</label>
+      <input class="sunken-input tnum" id="newEvDate" type="date" value="${defaultIso}">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div>
+        <label style="font-size:12px;color:var(--label-2);" id="newStartLbl">开始时刻</label>
+        <input class="sunken-input tnum" id="newStartTime" type="time" value="16:00">
+      </div>
+      <div id="newEndWrap">
+        <label style="font-size:12px;color:var(--label-2);" id="newEndLbl">结束时刻</label>
+        <input class="sunken-input tnum" id="newEndTime" type="time" value="17:00">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="pill-btn outline" onclick="closeModal()">取消</button>
+      <button class="pill-btn primary" onclick="submitNewEvent()">直接加入时间轴</button>
+    </div>
+  `;
+  window._pickedKind = "ACTIVITY";
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function pickNewKind(k) {
+  window._pickedKind = k;
+  document.querySelectorAll("#newKindChips .chip").forEach(c => c.classList.toggle("on", c.dataset.k === k));
+  document.getElementById("newEndWrap").style.display = k === "ALARM" ? "none" : "block";
+  document.getElementById("newStartLbl").parentElement.style.display = k === "DEADLINE" ? "none" : "block";
+  document.getElementById("newEndLbl").textContent = k === "DEADLINE" ? "截止时刻" : "结束时刻";
+}
+function parseHm(str) {
+  const [h, m] = (str || "12:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+function submitNewEvent() {
+  const title = document.getElementById("newEvTitle").value.trim() || "新建事项";
+  const dateIso = document.getElementById("newEvDate").value || DEMO_DATE;
+  const k = window._pickedKind || "ACTIVITY";
+  const s = parseHm(document.getElementById("newStartTime").value);
+  const e = parseHm(document.getElementById("newEndTime").value);
+  const item = { id: "e" + Date.now(), kind: k, category: "event", date: dateIso, title };
+  if (k === "ALARM") item.startMin = s;
+  else if (k === "DEADLINE") item.endMin = e;
+  else { item.startMin = s; item.endMin = Math.max(s + 15, e); }
+  state.events.push(item);
+  const dayOff = isoToDayIndex(dateIso) * 1440;
+  state.cameraCenterMin = dayOff + (k === "DEADLINE" ? item.endMin : item.startMin);
+  closeModal();
+  switchTab("TIMELINE");
+  showToast(`已添加${k === "ALARM" ? "闹钟" : (k === "DEADLINE" ? " DDL" : "事件")}「${title}」`);
+}
+
+/* ---------- UNIFIED TODO CENTER (Memo == 待办, incl. AI Pending Proposals) ---------- */
+function openTodoCenter() {
+  switchTab("MEMO");
+}
+function openDeckModal() {
+  openTodoCenter();
+}
+function toggleDraftCheck(id, val) {
+  const d = state.drafts.find(x => x.id === id);
+  if (d) { d.checked = val; renderInlineMemo(); }
+}
+function publishSelectedDrafts() {
+  const chosen = state.drafts.filter(d => d.checked);
+  if (!chosen.length) return;
+  const createdIds = [];
+  chosen.forEach(d => {
+    const ev = { ...d, id: "pub_" + d.id + "_" + Date.now(), category: d.category || "event" };
+    state.events.push(ev);
+    createdIds.push(ev.id);
+  });
+  state.drafts = state.drafts.filter(d => !d.checked);
+  updateTodoBadge();
+  const focusAnchor = isoToDayIndex(chosen[0].date) * 1440 + (chosen[0].kind === "DEADLINE" ? chosen[0].endMin : chosen[0].startMin);
+  state.cameraCenterMin = focusAnchor;
+  switchTab("TIMELINE");
+  showToast(`已发布 ${chosen.length} 条至时间轴`, () => {
+    state.events = state.events.filter(e => !createdIds.includes(e.id));
+    state.drafts.push(...chosen);
+    updateTodoBadge();
+    renderTimeline();
+  });
+}
+
+/* ---------- CLEAR MONTH CALENDAR ENGINE (Matches Month.png) ---------- */
+function shiftCalendarMonth(delta) {
+  let m = state.calendar.month + delta;
+  let y = state.calendar.year;
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  state.calendar.year = y;
+  state.calendar.month = m;
+  renderCalendar();
+}
+function selectCalendarToday() {
+  state.calendar.year = 2026;
+  state.calendar.month = 12;
+  state.calendar.selectedIso = DEMO_DATE;
+  renderCalendar();
+}
+function jumpTimelineToDate(iso) {
+  state.cameraCenterMin = isoToDayIndex(iso) * 1440 + 12 * 60;
+  switchTab("TIMELINE");
+}
+function renderCalendar() {
+  const { year, month, selectedIso } = state.calendar;
+  document.getElementById("calMonthLabel").textContent = `${year}年 ${month}月`;
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+  const leadEmpty = (firstDow + 6) % 7; // Mon=0..Sun=6
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const eventDates = new Set(state.events.map(e => e.date));
+
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  for (let i = 0; i < leadEmpty; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cal-cell muted";
+    grid.appendChild(empty);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "cal-cell" + (iso === DEMO_DATE ? " today" : "") + (iso === selectedIso ? " selected" : "");
+    cell.innerHTML = `<span>${d}</span>${eventDates.has(iso) ? '<span class="cal-dot"></span>' : '<span style="height:4.5px"></span>'}`;
+    cell.onclick = () => {
+      state.calendar.selectedIso = iso;
+      renderCalendar();
+    };
+    grid.appendChild(cell);
+  }
+
+  document.getElementById("calSelectedDateHeading").textContent = selectedIso;
+  const dayEvents = state.events
+    .filter(e => e.date === selectedIso)
+    .sort((a, b) => (a.startMin ?? a.endMin ?? 0) - (b.startMin ?? b.endMin ?? 0));
+  const agenda = document.getElementById("calAgendaList");
+  if (!dayEvents.length) {
+    agenda.innerHTML = `<div style="color:var(--label-3);font-size:14px;padding:10px 4px;">当天暂无日程</div>`;
+  } else {
+    agenda.innerHTML = `<div class="list-group tnum">${dayEvents.map(ev => {
+      const timeStr = ev.dateOnly ? "当日截止"
+        : (ev.kind === "ALARM" ? `闹钟 ${fmtClock(ev.startMin)}`
+        : (ev.kind === "DEADLINE" ? `DDL ${fmtClock(ev.endMin)}`
+        : `${fmtClock(ev.startMin)}–${fmtClock(ev.endMin)}`));
+      const dotColor = ev.kind === "ALARM" ? "var(--alarm)" : (ev.kind === "DEADLINE" ? "var(--deadline)" : "var(--activity)");
+      return `
+        <div class="list-row" style="cursor:pointer;" onclick="openEventDetail('${ev.id}')">
+          <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span>
+          <div class="grow">
+            <div class="r-title">${escapeHtml(ev.title)}</div>
+            <div class="r-sub">${timeStr}${ev.location ? " · " + escapeHtml(ev.location) : ""}</div>
+          </div>
+        </div>
+      `;
+    }).join("")}</div>`;
+  }
+}
+
+/* ---------- FOCUS ENGINE (Live Sync to Timeline Right Wing) ---------- */
+let focusTicker = null;
+function selectFocusMins(mins) {
+  if (state.focus.running || state.focus.paused) {
+    showToast("计时进行中已锁定时长，请先结束或取消当前专注");
+    return;
+  }
+  state.focus.selectedMins = mins;
+  state.focus.remainingSec = mins * 60;
+  state.focus.elapsedSec = 0;
+  document.querySelectorAll("#focusDurationChips .chip").forEach(c => c.classList.toggle("on", Number(c.dataset.mins) === mins));
+  document.getElementById("focusClockDigits").textContent = mins === 0 ? "00:00" : `${String(mins).padStart(2, "0")}:00`;
+  document.getElementById("focusPrimaryBtn").textContent = mins === 0 ? "开始正计时" : `专注 ${mins} 分钟`;
+}
+
+function toggleFocusTimer() {
+  const f = state.focus;
+  if (!f.running && !f.paused) {
+    f.running = true;
+    f.paused = false;
+    f.elapsedSec = 0;
+    f.remainingSec = f.selectedMins * 60;
+    f.startMinOnAxis = NOW_MIN;
+    startFocusInterval();
+    showToast("专注已启动 · 已实时投影至时间轴右侧");
+  } else if (f.running) {
+    f.running = false;
+    f.paused = true;
+    clearInterval(focusTicker);
+  } else {
+    f.running = true;
+    f.paused = false;
+    startFocusInterval();
+  }
+  syncFocusButtons();
+  renderTimeline();
+}
+
+function startFocusInterval() {
+  clearInterval(focusTicker);
+  focusTicker = setInterval(() => {
+    const f = state.focus;
+    if (!f.running) return;
+    f.elapsedSec++;
+    if (f.selectedMins > 0) {
+      f.remainingSec = Math.max(0, f.remainingSec - 1);
+      const m = String(Math.floor(f.remainingSec / 60)).padStart(2, "0");
+      const s = String(f.remainingSec % 60).padStart(2, "0");
+      document.getElementById("focusClockDigits").textContent = `${m}:${s}`;
+      if (f.remainingSec === 0) finishFocusNow();
+    } else {
+      const m = String(Math.floor(f.elapsedSec / 60)).padStart(2, "0");
+      const s = String(f.elapsedSec % 60).padStart(2, "0");
+      document.getElementById("focusClockDigits").textContent = `${m}:${s}`;
+    }
+  }, 1000);
+}
+
+function syncFocusButtons() {
+  const f = state.focus;
+  const pBtn = document.getElementById("focusPrimaryBtn");
+  const finBtn = document.getElementById("focusFinishBtn");
+  const canBtn = document.getElementById("focusCancelBtn");
+  if (!f.running && !f.paused) {
+    pBtn.textContent = f.selectedMins === 0 ? "开始正计时" : `专注 ${f.selectedMins} 分钟`;
+    finBtn.hidden = true;
+    canBtn.hidden = true;
+  } else {
+    pBtn.textContent = f.running ? "暂停" : "继续专注";
+    finBtn.hidden = false;
+    canBtn.hidden = false;
+  }
+}
+
+function finishFocusNow() {
+  clearInterval(focusTicker);
+  const f = state.focus;
+  const recordedMins = Math.max(1, f.selectedMins > 0 ? (f.elapsedSec >= 30 ? Math.ceil(f.elapsedSec / 60) : f.selectedMins) : Math.max(5, Math.ceil(f.elapsedSec / 60)));
+  const title = document.getElementById("focusTaskInput").value.trim() || "自由专注";
+  const startM = f.startMinOnAxis ?? NOW_MIN;
+  f.running = false;
+  f.paused = false;
+  f.todayMinutes += recordedMins;
+  state.events.push({
+    id: "focus_" + Date.now(),
+    kind: "ACTIVITY",
+    category: "focus",
+    date: DEMO_DATE,
+    startMin: startM,
+    endMin: startM + recordedMins,
+    title: "专注 · " + title,
+    notes: `来自专注板块（${recordedMins} 分钟）`
+  });
+  selectFocusMins(f.selectedMins);
+  syncFocusButtons();
+  renderFocusLists();
+  renderTimeline();
+  showToast(`已保存 ${recordedMins} 分钟专注并写入时间轴右侧`);
+}
+
+function cancelFocusTimer() {
+  clearInterval(focusTicker);
+  state.focus.running = false;
+  state.focus.paused = false;
+  selectFocusMins(state.focus.selectedMins);
+  syncFocusButtons();
+  renderTimeline();
+}
+
+function openBackfillModal() {
+  const sheet = document.getElementById("modalSheet");
+  sheet.innerHTML = `
+    <div class="grabber"></div>
+    <h3 style="font-size:20px;font-weight:700;margin-bottom:10px;">手动补录专注时段</h3>
+    <input class="sunken-input" id="bfTitle" value="英语阅读真题精读" style="margin-bottom:8px;">
+    <input class="sunken-input tnum" id="bfMins" type="number" value="30" min="5" max="240" style="margin-bottom:14px;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="pill-btn outline" onclick="closeModal()">取消</button>
+      <button class="pill-btn primary" onclick="submitBackfill()">补录并同步至时间轴</button>
+    </div>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function submitBackfill() {
+  const title = document.getElementById("bfTitle").value.trim() || "补录专注";
+  const mins = Math.max(5, Math.min(240, Number(document.getElementById("bfMins").value) || 25));
+  state.focus.todayMinutes += mins;
+  state.events.push({
+    id: "bf_" + Date.now(),
+    kind: "ACTIVITY",
+    category: "focus",
+    date: DEMO_DATE,
+    startMin: Math.max(0, NOW_MIN - mins),
+    endMin: NOW_MIN,
+    title: "专注 · " + title
+  });
+  closeModal();
+  renderFocusLists();
+  renderTimeline();
+  showToast(`已补录「${title}」${mins} 分钟并同步到时间轴右侧`);
+}
+
+function renderFocusLists() {
+  document.getElementById("todayFocusMinsLabel").textContent = state.focus.todayMinutes;
+  const chainBox = document.getElementById("focusChainList");
+  chainBox.innerHTML = state.focus.chainNodes.map(n => `
+    <div class="list-row">
+      <button class="pill-btn sm ${n.done ? 'soft' : 'tonal'}" onclick="toggleChainNode('${n.id}')">${n.done ? '✓ 已完成' : '开始'}</button>
+      <div class="grow">
+        <div class="r-title" style="${n.done ? 'text-decoration:line-through;color:var(--label-3)' : ''}">${escapeHtml(n.title)}</div>
+        <div class="r-sub tnum">累计投入 ${n.mins} 分钟</div>
+      </div>
+    </div>
+  `).join("");
+  const ciBox = document.getElementById("checkInList");
+  ciBox.innerHTML = state.focus.checkIns.map(c => `
+    <div class="list-row">
+      <div class="grow">
+        <div class="r-title">${escapeHtml(c.title)}</div>
+        <div class="r-sub tnum">今日 ${c.today} / ${c.target} 分钟 · 连胜 ${c.streak} 天</div>
+      </div>
+      <span class="chip ${c.today >= c.target ? 'on' : ''}">${c.today >= c.target ? '今日达标' : '进行中'}</span>
+    </div>
+  `).join("");
+}
+function toggleChainNode(id) {
+  const n = state.focus.chainNodes.find(x => x.id === id);
+  if (!n) return;
+  if (!n.done) {
+    document.getElementById("focusTaskInput").value = n.title;
+    if (!state.focus.running) toggleFocusTimer();
+  } else {
+    n.done = false;
+  }
+  renderFocusLists();
+}
+
+/* ---------- BOOKKEEPING ---------- */
+function pickLedgerCat(btn, cat, type) {
+  state.ledger.selectedCat = cat;
+  state.ledger.selectedType = type;
+  document.querySelectorAll("#ledgerCatChips .chip").forEach(c => c.classList.remove("on"));
+  btn.classList.add("on");
+}
+function submitQuickLedger() {
+  const amt = parseFloat(document.getElementById("quickLedgerAmount").value);
+  if (!amt || amt <= 0) { showToast("请输入大于 0 的金额"); return; }
+  const note = document.getElementById("quickLedgerNote").value.trim() || state.ledger.selectedCat;
+  addLedgerRecord(state.ledger.selectedType, Math.round(amt * 100), state.ledger.selectedCat, note);
+  document.getElementById("quickLedgerAmount").value = "";
+  document.getElementById("quickLedgerNote").value = "";
+}
+function addLedgerRecord(type, cents, cat, note) {
+  const entry = { id: "l_" + Date.now(), type, cents, cat, note, time: "刚刚" };
+  state.ledger.entries.unshift(entry);
+  if (type === "INCOME") state.ledger.incomeCents += cents;
+  renderLedger();
+  showToast(`已记入${type === "INCOME" ? "收入" : "支出"} ${fmtYuan(cents)}`, () => {
+    state.ledger.entries = state.ledger.entries.filter(x => x.id !== entry.id);
+    if (type === "INCOME") state.ledger.incomeCents -= cents;
+    renderLedger();
+  });
+}
+function simulatePaymentNotification() {
+  const dup = state.ledger.paymentDrafts.some(d => d.merchant.includes("麦当劳"));
+  if (dup) { showToast("同一支付通知已自动去重，不重复生成草稿"); return; }
+  state.ledger.paymentDrafts.push({ id: "pd_" + Date.now(), app: "支付宝", cents: 2450, cat: "餐饮", merchant: "麦当劳（大学城餐厅）" });
+  renderLedger();
+  showToast("捕获支付宝通知 · 已生成待确认账目");
+}
+function confirmPaymentDraft(id) {
+  const idx = state.ledger.paymentDrafts.findIndex(d => d.id === id);
+  if (idx < 0) return;
+  const d = state.ledger.paymentDrafts.splice(idx, 1)[0];
+  addLedgerRecord("EXPENSE", d.cents, d.cat, `${d.merchant}（${d.app}）`);
+}
+function renderLedger() {
+  const exp = state.ledger.entries.filter(e => e.type === "EXPENSE").reduce((s, e) => s + e.cents, 0);
+  document.getElementById("ledgerNetExpense").textContent = fmtYuan(exp);
+  document.getElementById("ledgerIncome").textContent = fmtYuan(state.ledger.incomeCents);
+  document.getElementById("ledgerBudgetFill").style.width = Math.min(100, (exp / state.ledger.budgetCents) * 100).toFixed(1) + "%";
+
+  const pdBox = document.getElementById("paymentDraftBox");
+  pdBox.innerHTML = state.ledger.paymentDrafts.map(d => `
+    <div class="card" style="border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:var(--accent-soft);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--accent);">支付通知待确认 · ${escapeHtml(d.app)}</div>
+          <div style="font-size:14.5px;font-weight:650;margin-top:2px;">${escapeHtml(d.merchant)} · <span class="tnum">${fmtYuan(d.cents)}</span></div>
+        </div>
+        <button class="pill-btn sm primary" onclick="confirmPaymentDraft('${d.id}')">确认入账</button>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("ledgerEntriesList").innerHTML = state.ledger.entries.map(e => `
+    <div class="list-row">
+      <div class="icon-tile" style="background:${e.type === 'INCOME' ? 'var(--success)' : 'var(--accent)'}">${escapeHtml(e.cat.slice(0, 1))}</div>
+      <div class="grow">
+        <div class="r-title">${escapeHtml(e.note)}</div>
+        <div class="r-sub">${escapeHtml(e.cat)} · ${e.time}</div>
+      </div>
+      <strong style="color:${e.type === 'INCOME' ? 'var(--success)' : 'var(--label)'}">${e.type === 'INCOME' ? '+' : '-'}${fmtYuan(e.cents)}</strong>
+    </div>
+  `).join("");
+}
+
+/* ---------- ALL-MODULE AI ASSISTANT ---------- */
+function renderAiChat() {
+  const box = document.getElementById("aiChatStream");
+  box.innerHTML = "";
+  state.aiMessages.forEach(m => {
+    const b = document.createElement("div");
+    b.className = "bubble " + (m.role === "user" ? "user" : "ai");
+    const cap = document.createElement("div");
+    cap.className = "role-cap";
+    cap.textContent = m.role === "user" ? "我" : "PowerFocus AI";
+    const body = document.createElement("div");
+    body.innerHTML = escapeHtml(m.text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+    b.append(cap, body);
+    if (m.actionBtn) {
+      const btn = document.createElement("button");
+      btn.className = "pill-btn sm tonal";
+      btn.style.marginTop = "8px";
+      btn.textContent = m.actionBtn.label;
+      btn.onclick = m.actionBtn.fn;
+      b.appendChild(btn);
+    }
+    box.appendChild(b);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendComposerAi() {
+  const inp = document.getElementById("aiComposerInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = "";
+  sendAiPrompt(txt);
+}
+
+function sendAiPrompt(text) {
+  state.aiMessages.push({ role: "user", text });
+  const exp = state.ledger.entries.filter(e => e.type === "EXPENSE").reduce((s, e) => s + e.cents, 0);
+  let reply = "";
+  let actionBtn = null;
+
+  // 1. Cross-module daily summary
+  if (/今日状态|汇总|统计/.test(text)) {
+    reply = `**今日全板块状态汇总**\n• **时间轴**：共 ${state.events.length} 项（左侧闹钟/DDL，右侧事件/课表/专注），待确认草稿 ${state.drafts.length} 项\n• **专注**：今日累计 **${state.focus.todayMinutes} 分钟**${state.focus.running ? "（正在计时中）" : ""}\n• **记账**：本月净支出 **${fmtYuan(exp)}**（预算剩余 ${fmtYuan(Math.max(0, state.ledger.budgetCents - exp))}）\n• **应用监控**：**${state.monitor.preset}** 模式 · 今日拦截提醒 ${state.monitor.todayViolations} 次`;
+    actionBtn = { label: "查看全局统计详情", fn: () => openSubModal("stats") };
+  }
+  // 2. Bookkeeping quick command
+  else if (/花了|消费|支出|记账|午饭|晚饭|早餐|咖啡|奶茶|收入|赚了/.test(text) && /\d/.test(text)) {
+    const m = text.match(/(\d+(?:\.\d{1,2})?)/);
+    const yuan = m ? parseFloat(m[1]) : 25;
+    const isInc = /收入|赚了|兼职/.test(text);
+    const cat = isInc ? "收入" : (/饭|餐|咖啡|奶茶/.test(text) ? "餐饮" : "日常");
+    addLedgerRecord(isInc ? "INCOME" : "EXPENSE", Math.round(yuan * 100), cat, text);
+    reply = `已为你记入**${isInc ? "收入" : "支出"} ${fmtYuan(Math.round(yuan * 100))}**（分类：${cat}），顶部气泡可一键撤销。`;
+    actionBtn = { label: "前往记账板块查看", fn: () => switchTab("LEDGER") };
+  }
+  // 3. Focus launch command
+  else if (/专注/.test(text)) {
+    const m = text.match(/(\d{1,3})\s*(?:分钟|分)/);
+    const mins = m ? Math.min(120, Math.max(5, parseInt(m[1], 10))) : 25;
+    const topic = text.replace(/帮我|开始|专注|\d+\s*(?:分钟|分)/g, "").trim() || "AI 规划专注";
+    document.getElementById("focusTaskInput").value = topic;
+    if (!state.focus.running && !state.focus.paused) {
+      selectFocusMins([5, 25, 50].includes(mins) ? mins : 25);
+      toggleFocusTimer();
+    }
+    reply = `已为你启动 **${mins} 分钟** 专注「**${topic}**」，并实时作为右侧**事件**显示在时间轴上。`;
+    actionBtn = { label: "查看专注计时器", fn: () => switchTab("FOCUS") };
+  }
+  // 4. Monitor preset switch
+  else if (/考前冲刺|日常克制|轻松休息/.test(text)) {
+    const preset = text.includes("考前冲刺") ? "考前冲刺" : (text.includes("轻松休息") ? "轻松休息" : "日常克制");
+    state.monitor.preset = preset;
+    document.getElementById("settingsMonitorSub").textContent = preset;
+    reply = `已将 **应用监控** 切换为「**${preset}**」模式（上课期间自动联动课表收紧娱乐应用阈值）。`;
+    actionBtn = { label: "打开应用监控", fn: () => openSubModal("monitor") };
+  }
+  // 5. Course import simulation
+  else if (/课表/.test(text)) {
+    importSampleCourse();
+    reply = `已识别并导入课程「**计算机网络**（15:30–17:05 · 理教 302）」，课程属于起止时间段**事件**，已对齐在时间轴右侧！`;
+    actionBtn = { label: "去时间轴查看课程", fn: () => { state.cameraCenterMin = 16 * 60; switchTab("TIMELINE"); } };
+  }
+  // 6. Schedule / DDL / Alarm draft generation
+  else {
+    const hm = text.match(/(\d{1,2})[:：点](\d{0,2})/);
+    const hour = hm ? Math.min(23, parseInt(hm[1], 10)) : 19;
+    const min = hm && hm[2] ? parseInt(hm[2], 10) : 30;
+    const isDdl = /ddl|截止|交|提交/i.test(text);
+    const isAlarm = /闹钟|叫我/.test(text);
+    const kind = isDdl ? "DEADLINE" : (isAlarm ? "ALARM" : "ACTIVITY");
+    const cleanTitle = text.replace(/今天|明天|\d{1,2}[:：点]\d{0,2}|ddl/ig, "").trim() || "AI 识别日程";
+    const draft = {
+      id: "ai_d_" + Date.now(),
+      kind,
+      date: DEMO_DATE,
+      startMin: hour * 60 + min,
+      endMin: isDdl ? (hour * 60 + min) : (hour * 60 + min + 60),
+      title: cleanTitle,
+      checked: true
+    };
+    state.drafts.push(draft);
+    renderTimeline();
+    reply = `已识别为 **${isDdl ? "左侧尖旗 DDL（仅截止）" : (isAlarm ? "左侧胶囊闹钟（仅开始）" : "右侧区间事件")}**：\n• 标题：**${cleanTitle}**\n• 时间：${DEMO_DATE} ${fmtClock(hour * 60 + min)}\n已放入「待确认日程」隔离队列，确认后才会写入时间轴。`;
+    actionBtn = { label: `审核并发布（待办 ${state.drafts.length}）`, fn: () => openDeckModal() };
+  }
+
+  state.aiMessages.push({ role: "ai", text: reply, actionBtn });
+  renderAiChat();
+}
+function clearAiChat() {
+  state.aiMessages = [{ role: "ai", text: "聊天记录已清空（不影响正式时间轴、专注与账本数据）。" }];
+  renderAiChat();
+}
+
+/* ---------- Sample Course Import (Places Course on RIGHT wing as Event) ---------- */
+function importSampleCourse() {
+  if (!state.events.some(e => e.title.includes("计算机网络"))) {
+    state.events.push({
+      id: "course_net_" + Date.now(),
+      kind: "ACTIVITY",
+      category: "course",
+      date: DEMO_DATE,
+      startMin: 15 * 60 + 30,
+      endMin: 17 * 60 + 5,
+      title: "计算机网络（1-16周）",
+      location: "理教 302"
+    });
+  }
+  state.cameraCenterMin = 16 * 60;
+  renderTimeline();
+  showToast("课程已作为「事件」导入至时间轴右侧");
+}
+
+/* ---------- Sub-Modals: Stats / Monitor / Memo ---------- */
+function buildStatsHtml() {
+  const exp = state.ledger.entries.filter(e => e.type === "EXPENSE").reduce((s, e) => s + e.cents, 0);
+  return `
+    <h3 style="font-size:22px;font-weight:750;margin-bottom:12px;">全局跨板块统计</h3>
+    <div class="card tnum">
+      <div style="font-size:13px;font-weight:700;color:var(--focus);margin-bottom:6px;">专注趋势（近 7 天）</div>
+      <div style="font-size:24px;font-weight:750;">今日 ${state.focus.todayMinutes} 分钟 · 本周 340 分钟</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:68px;margin-top:12px;">
+        ${[35, 55, 40, 75, 60, 45, state.focus.todayMinutes].map((v, i) => `
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;height:${Math.min(52, Math.max(8, v * 0.6))}px;border-radius:6px;background:${i === 6 ? 'var(--accent-fill)' : 'var(--accent-soft)'};"></div>
+            <span style="font-size:10px;color:var(--label-2);">${["六","日","一","二","三","四","今"][i]}</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+    <div class="card tnum">
+      <div style="font-size:13px;font-weight:700;color:var(--success);margin-bottom:4px;">记账与预算</div>
+      <div style="font-size:15px;">本月净支出 <strong>${fmtYuan(exp)}</strong> · 收入 <strong>${fmtYuan(state.ledger.incomeCents)}</strong></div>
+    </div>
+    <div class="card tnum">
+      <div style="font-size:13px;font-weight:700;color:var(--alarm);margin-bottom:4px;">时间轴与自律监控</div>
+      <div style="font-size:14px;color:var(--label-2);">今日日程 ${state.events.length} 项 · 监控拦截后回归专注 ${state.monitor.todayReturns} 次</div>
+    </div>
+  `;
+}
+
+function buildMonitorHtml() {
+  return `
+    <h3 style="font-size:22px;font-weight:750;margin-bottom:10px;">应用停留监控与上课联动</h3>
+    <div class="chip-row" style="margin-bottom:12px;">
+      ${["日常克制", "考前冲刺", "轻松休息"].map(p => `
+        <button class="chip ${state.monitor.preset === p ? 'on' : ''}" onclick="setMonitorPreset('${p}')">${p}</button>
+      `).join("")}
+    </div>
+    <div class="list-group">
+      <div class="list-row">
+        <div class="grow">
+          <div class="r-title">课表联动上课严管</div>
+          <div class="r-sub">检测到时间轴右侧「课表」进行中时，娱乐应用满 5 分钟即提醒回归专注</div>
+        </div>
+        <button class="toggle ${state.monitor.courseGuard ? 'on' : ''}" onclick="state.monitor.courseGuard=!state.monitor.courseGuard;this.classList.toggle('on')"></button>
+      </div>
+      <div class="list-row">
+        <div class="grow">
+          <div class="r-title">短视频 / 社交娱乐阈值</div>
+          <div class="r-sub">当前预设：${state.monitor.preset} · 今日提醒 ${state.monitor.todayViolations} 次</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function setMonitorPreset(p) {
+  state.monitor.preset = p;
+  document.getElementById("settingsMonitorSub").textContent = p;
+  if (document.getElementById("modalBackdrop").classList.contains("open")) openSubModal("monitor");
+  if (state.activeTab === "MONITOR") document.getElementById("inlineMonitorMount").innerHTML = buildMonitorHtml();
+  showToast("监控预设已切换为：" + p);
+}
+
+function openSubModal(kind) {
+  const sheet = document.getElementById("modalSheet");
+  if (kind === "stats") {
+    sheet.innerHTML = `<div class="grabber"></div>${buildStatsHtml()}<div style="text-align:right"><button class="pill-btn outline" onclick="closeModal()">关闭</button></div>`;
+  } else if (kind === "monitor") {
+    sheet.innerHTML = `<div class="grabber"></div>${buildMonitorHtml()}<div style="text-align:right"><button class="pill-btn outline" onclick="closeModal()">完成</button></div>`;
+  } else if (kind === "memo") {
+    sheet.innerHTML = `<div class="grabber"></div><div id="modalMemoMount"></div>`;
+    renderMemoInto(document.getElementById("modalMemoMount"), true);
+  }
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function renderMemoInto(container, inModal) {
+  const filtered = state.memos.filter(m => state.todoFilter === "done" ? m.done : !m.done);
+  const selectedCount = state.drafts.filter(d => d.checked).length;
+  const draftBlock = (state.todoFilter === "open" && state.drafts.length > 0) ? `
+    <div class="section-label">AI 待确认时间轴提案（${state.drafts.length}）</div>
+    <div class="list-group">
+      ${state.drafts.map(d => `
+        <label class="list-row" style="cursor:pointer;">
+          <input type="checkbox" ${d.checked ? "checked" : ""} onchange="toggleDraftCheck('${d.id}', this.checked)" style="width:18px;height:18px;">
+          <div class="grow">
+            <div class="r-title">${escapeHtml(d.title)}</div>
+            <div class="r-sub">${d.date} · ${d.kind === "DEADLINE" ? "⚑ 左侧 DDL " + fmtClock(d.endMin) : (d.kind === "ALARM" ? "● 左侧闹钟 " + fmtClock(d.startMin) : `▮ 右侧事件 ${fmtClock(d.startMin)}–${fmtClock(d.endMin)}`)}</div>
+          </div>
+        </label>
+      `).join("")}
+      <div class="list-row" style="justify-content:flex-end;">
+        <button class="pill-btn sm primary" ${selectedCount === 0 ? "disabled style='opacity:.45'" : ""} onclick="publishSelectedDrafts()">发布所选（${selectedCount}）至时间轴</button>
+      </div>
+    </div>
+  ` : "";
+
+  container.innerHTML = `
+    <div class="page-title-row">
+      <h2>待办</h2>
+      <button class="pill-btn sm soft" onclick="switchTab('TIMELINE')">返回时间轴</button>
+    </div>
+    <div class="seg-bar">
+      <button type="button" class="${state.todoFilter === 'open' ? 'on' : ''}" onclick="setTodoFilter('open', ${inModal})">未完成（${state.memos.filter(m => !m.done).length}）</button>
+      <button type="button" class="${state.todoFilter === 'done' ? 'on' : ''}" onclick="setTodoFilter('done', ${inModal})">已完成（${state.memos.filter(m => m.done).length}）</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <input class="sunken-input" id="newMemoInput" placeholder="新建待办事项…">
+      <button class="pill-btn sm primary" onclick="addMemoItem(${inModal})">＋ 新建</button>
+    </div>
+    ${draftBlock}
+    <div class="section-label">${state.todoFilter === 'open' ? '待办清单' : '已完成待办'}</div>
+    <div class="list-group">
+      ${filtered.length ? filtered.map(m => `
+        <div class="list-row" onclick="toggleMemoItem('${m.id}', ${inModal})" style="cursor:pointer;">
+          <input type="checkbox" ${m.done ? "checked" : ""} style="width:18px;height:18px;pointer-events:none;">
+          <div class="grow"><div class="r-title" style="${m.done ? 'text-decoration:line-through;color:var(--label-3)' : ''}">${escapeHtml(m.title)}</div></div>
+        </div>
+      `).join("") : '<div class="list-row"><div class="r-sub">暂无项目</div></div>'}
+    </div>
+    ${inModal ? '<div style="text-align:right"><button class="pill-btn outline" onclick="closeModal()">关闭</button></div>' : ''}
+  `;
+}
+function setTodoFilter(f, inModal) {
+  state.todoFilter = f;
+  if (inModal) renderMemoInto(document.getElementById("modalMemoMount"), true);
+  else renderInlineMemo();
+}
+function renderInlineMemo() { renderMemoInto(document.getElementById("inlineMemoMount"), false); }
+function addMemoItem(inModal) {
+  const inp = document.getElementById("newMemoInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  state.memos.unshift({ id: "m_" + Date.now(), title: val, done: false });
+  renderTimeline();
+  if (inModal) renderMemoInto(document.getElementById("modalMemoMount"), true);
+  else renderInlineMemo();
+}
+function toggleMemoItem(id, inModal) {
+  const m = state.memos.find(x => x.id === id);
+  if (m) m.done = !m.done;
+  renderTimeline();
+  if (inModal) renderMemoInto(document.getElementById("modalMemoMount"), true);
+  else renderInlineMemo();
+}
+function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+/* ---------- Smooth Stationary-Container Drag-and-Drop Bottom Bar Editor ---------- */
+function buildNavFlatRows(slots) {
+  const rows = [];
+  const groups = [
+    ["BAR", "底栏显示（最多 6 项）"],
+    ["DRAWER", "更多收纳（设置页快捷进入）"],
+    ["HIDDEN", "静默隐藏"]
+  ];
+  groups.forEach(([vis, title]) => {
+    rows.push({ type: "header", vis, title });
+    slots.filter(s => s.vis === vis).forEach(s => rows.push({ type: "mod", slot: s }));
+  });
+  return rows;
+}
+
+function moveNavSlotOneStep(slots, modId, dir) {
+  const flat = buildNavFlatRows(slots);
+  const idx = flat.findIndex(r => r.type === "mod" && r.slot.id === modId);
+  if (idx < 0) return slots;
+  const targetIdx = idx + dir;
+  if (targetIdx < 1 || targetIdx >= flat.length) return slots;
+  const moving = flat[idx].slot;
+  const neighbor = flat[targetIdx];
+
+  const copy = slots.map(s => ({ ...s }));
+  if (neighbor.type === "header") {
+    const newVis = dir > 0 ? neighbor.vis : (neighbor.vis === "DRAWER" ? "BAR" : "DRAWER");
+    if (moving.protected && newVis !== "BAR") return slots;
+    const m = copy.find(s => s.id === modId);
+    m.vis = newVis;
+    // Enforce max 6 BAR items
+    const barItems = copy.filter(s => s.vis === "BAR");
+    if (barItems.length > 6) {
+      const demote = [...barItems].reverse().find(s => !s.protected && s.id !== modId);
+      if (demote) demote.vis = "DRAWER";
+    }
+    // Reorder properly around boundary
+    const filtered = copy.filter(s => s.id !== modId);
+    const sameGroup = filtered.filter(s => s.vis === newVis);
+    if (dir > 0) {
+      const firstIdx = filtered.findIndex(s => s.vis === newVis);
+      if (firstIdx >= 0) filtered.splice(firstIdx, 0, m); else filtered.push(m);
+    } else {
+      const lastSame = sameGroup[sameGroup.length - 1];
+      const ins = lastSame ? filtered.indexOf(lastSame) + 1 : 0;
+      filtered.splice(ins, 0, m);
+    }
+    return filtered;
+  } else {
+    const a = copy.findIndex(s => s.id === modId);
+    const b = copy.findIndex(s => s.id === neighbor.slot.id);
+    const [item] = copy.splice(a, 1);
+    copy.splice(b, 0, item);
+    return copy;
+  }
+}
+
+function renderNavDragEditor(draggingId, translatePx) {
+  const box = document.getElementById("navDragContainer");
+  const flat = buildNavFlatRows(state.navSlots);
+  box.innerHTML = "";
+  flat.forEach(r => {
+    if (r.type === "header") {
+      const h = document.createElement("div");
+      h.className = "nav-zone-header";
+      h.textContent = r.title;
+      box.appendChild(h);
+    } else {
+      const row = document.createElement("div");
+      row.className = "drag-item" + (r.slot.id === draggingId ? " dragging-row" : "");
+      if (r.slot.id === draggingId && translatePx) {
+        row.style.transform = `translateY(${translatePx}px)`;
+      }
+      row.innerHTML = `
+        <div>
+          <div style="font-size:14.5px;font-weight:600;">${r.slot.label} ${r.slot.protected ? '<span style="font-size:11px;color:var(--label-3);font-weight:500;">固定底栏</span>' : ''}</div>
+        </div>
+        <div class="drag-handle" data-drag-mod="${r.slot.id}" title="按住上下拖动">≡</div>
+      `;
+      box.appendChild(row);
+    }
+  });
+}
+
+(function initStationaryNavDrag() {
+  const container = document.getElementById("navDragContainer");
+  let ptr = null;
+  let dragId = null;
+  let lastStepY = 0;
+  const STEP_PX = 46;
+
+  container.addEventListener("pointerdown", (ev) => {
+    const handle = ev.target.closest("[data-drag-mod]");
+    if (!handle) return;
+    ev.preventDefault();
+    ptr = ev.pointerId;
+    dragId = handle.dataset.dragMod;
+    lastStepY = ev.clientY;
+    try { container.setPointerCapture(ptr); } catch (_) {}
+    renderNavDragEditor(dragId, 0);
+  });
+
+  container.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== ptr || !dragId) return;
+    let dy = ev.clientY - lastStepY;
+    while (Math.abs(dy) >= STEP_PX) {
+      const dir = dy > 0 ? 1 : -1;
+      const next = moveNavSlotOneStep(state.navSlots, dragId, dir);
+      if (next === state.navSlots) break;
+      state.navSlots = next;
+      lastStepY += dir * STEP_PX;
+      dy = ev.clientY - lastStepY;
+      renderBottomNav();
+    }
+    renderNavDragEditor(dragId, dy * 0.65);
+  });
+
+  function finish(ev) {
+    if (ev.pointerId !== ptr) return;
+    ptr = null;
+    dragId = null;
+    renderNavDragEditor(null, 0);
+    renderBottomNav();
+  }
+  container.addEventListener("pointerup", finish);
+  container.addEventListener("pointercancel", finish);
+})();
+
+function resetDefaultNav() {
+  state.navSlots = [
+    { id: "TIMELINE", label: "时间轴", vis: "BAR", protected: true },
+    { id: "FOCUS", label: "专注", vis: "BAR" },
+    { id: "LEDGER", label: "记账", vis: "BAR" },
+    { id: "AI", label: "AI", vis: "BAR" },
+    { id: "TOOLS", label: "设置", vis: "BAR", protected: true },
+    { id: "STATS", label: "统计", vis: "DRAWER" },
+    { id: "MONITOR", label: "监控", vis: "DRAWER" },
+    { id: "MEMO", label: "待办", vis: "DRAWER" }
+  ];
+  renderNavDragEditor(null, 0);
+  renderBottomNav();
+  showToast("已恢复精简默认 5 栏底栏");
+}
+
+function escapeHtml(s) {
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ---------- Initial Boot ---------- */
+window.addEventListener("resize", () => { if (state.activeTab === "TIMELINE") renderTimeline(); });
+renderBottomNav();
+renderTimeline();
+renderFocusLists();
+renderLedger();
+renderAiChat();
+renderNavDragEditor(null, 0);
+</script>
+</body>
+</html>

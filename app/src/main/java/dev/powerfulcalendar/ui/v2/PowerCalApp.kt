@@ -1792,6 +1792,18 @@ fun PowerCalApp(
                     }
                 }
             )
+        } else if (presentedPage == Page.MONTH.name) {
+            MonthScreen(records, Instant.ofEpochMilli(anchorMillis).atZone(zone).toLocalDate(), zone, aiLocked,
+                onBack = { page = Page.TIMELINE.name },
+                onDate = { date -> anchorMillis = date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(); page = Page.TIMELINE.name },
+                onOpen = { record, occurrenceKey ->
+                    if (aiLocked) monthInspection = record else scope.launch {
+                        openFormalEditor(record, occurrenceKey)
+                    }
+                },
+                onCreate = { date ->
+                    openNewEvent(TemporalKind.ACTIVITY, EditorSelection.OnDate(date))
+                })
         } else {
             val liveFocusRecord = FocusTimelineBridge.liveTimelineRecord(zone)
             val timelineRecords = remember(records, liveFocusRecord) {
@@ -1898,6 +1910,7 @@ fun PowerCalApp(
                     hours = updated.hours
                 },
                 onOpenMemo = { page = Page.MEMO.name },
+                onOpenMonth = { page = Page.MONTH.name },
                 memoCount = todoCount,
                 titlesOutside = true,
                 onTitlesOutsideChange = {},

@@ -158,7 +158,8 @@ internal fun findUnblockedLabelTopLeft(
     return preferred
 }
 private val DAY_FORMAT = DateTimeFormatter.ofPattern("M月d日 EEE", java.util.Locale.SIMPLIFIED_CHINESE)
-private val HEADER_DAY_FORMAT = DateTimeFormatter.ofPattern("yyyy年M月d日 EEE", java.util.Locale.SIMPLIFIED_CHINESE)
+private val HERO_DAY_FORMAT = DateTimeFormatter.ofPattern("M月d日", java.util.Locale.SIMPLIFIED_CHINESE)
+private val HERO_SUB_FORMAT = DateTimeFormatter.ofPattern("yyyy年 EEEE", java.util.Locale.SIMPLIFIED_CHINESE)
 
 /** Every UI projection retains its formal owner; moving a repeating slot is never a series edit. */
 @Composable
@@ -217,62 +218,91 @@ fun TimelineScreen(
     }
 
     Column(modifier.fillMaxSize().background(axisBackground()).skinBackdrop(SkinSlot.TIMELINE_BACKGROUND)) {
-        // Single actionable toolbar. Page navigation lives ONLY in the bottom tab bar.
+        // Clear Liquid Glass editorial date header + floating pill toolbar (今日 · 日历 · 待办 · ＋)
         var createMenu by remember { mutableStateOf(false) }
+        val glassPalette = LocalAxisPalette.current
         Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SkinImage(SkinSlot.BRAND_MARK, Modifier.size(19.dp))
-                    Text("PowerFocus", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(day.format(HEADER_DAY_FORMAT), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    day.format(HERO_DAY_FORMAT),
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    day.format(HERO_SUB_FORMAT),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
-            IconButton(onClick = { inertia?.cancel(); onToday() }, modifier = Modifier.size(44.dp)) {
-                Icon(Icons.Default.Today, "今日 · 复位为全天")
-            }
-            IconButton(onClick = { inertia?.cancel(); onOpenMemo() }, modifier = Modifier.size(44.dp)) {
-                BadgedBox(badge = {
-                    if (memoCount > 0) Badge { Text(if (memoCount > 999) "999+" else memoCount.toString()) }
-                }) { Icon(Icons.Default.Checklist, "Memo 未完成 " + memoCount) }
-            }
-            IconButton(onClick = { inertia?.cancel(); onOpenDeck() }, modifier = Modifier.size(44.dp)) {
-                BadgedBox(badge = {
-                    if (pendingCount > 0) Badge { Text(pendingCount.toString()) }
-                }) {
-                    Icon(if (aiLocked) Icons.Default.Lock else Icons.Default.Layers, "待处理 $pendingCount")
-                }
-            }
-            Box {
-                IconButton(onClick = { createMenu = true }, enabled = !aiLocked, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Add, "新建事件")
-                }
-                DropdownMenu(expanded = createMenu, onDismissRequest = { createMenu = false }) {
-                    val menuLabels = mapOf(
-                        TemporalKind.ALARM to "闹钟（仅开始 · 左侧）",
-                        TemporalKind.ACTIVITY to "事件（起止时段 · 右侧）",
-                        TemporalKind.DEADLINE to "DDL（仅截止 · 左侧）",
-                        TemporalKind.MEMO to "备忘（无时刻待办）"
-                    )
-                    TemporalKind.entries.forEach { kind ->
-                        DropdownMenuItem(text = { Text(menuLabels[kind] ?: kind.label) }, onClick = {
-                            createMenu = false
-                            onCreate(kind, TimelineCoordinate.snap(camera.anchorMillis, camera.hours, zone))
-                        })
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = glassPalette.glassFill,
+                border = BorderStroke(0.8.dp, glassPalette.glassBorder),
+                shadowElevation = 3.dp
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { inertia?.cancel(); onToday() }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.Today, "今日 · 复位为全天", modifier = Modifier.size(20.dp))
                     }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("导入课表（ICS/Word/Excel/图片）") },
-                        leadingIcon = { Icon(Icons.Default.School, null, Modifier.size(18.dp)) },
+                    IconButton(onClick = { inertia?.cancel(); onOpenMonth() }, modifier = Modifier.size(44.dp).testTag("timeline-open-calendar")) {
+                        Icon(Icons.Default.CalendarMonth, "日历", modifier = Modifier.size(20.dp))
+                    }
+                    val totalTodo = pendingCount + memoCount
+                    IconButton(
                         onClick = {
-                            createMenu = false
-                            onImportCourse()
+                            inertia?.cancel()
+                            if (pendingCount > 0) onOpenDeck() else onOpenMemo()
+                        },
+                        modifier = Modifier.size(44.dp).testTag("timeline-open-todo")
+                    ) {
+                        BadgedBox(badge = {
+                            if (totalTodo > 0) Badge { Text(if (totalTodo > 999) "999+" else totalTodo.toString()) }
+                        }) {
+                            Icon(
+                                if (aiLocked) Icons.Default.Lock else Icons.Default.Checklist,
+                                "待办 $totalTodo",
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                    )
+                    }
+                    Box {
+                        IconButton(onClick = { createMenu = true }, enabled = !aiLocked, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Default.Add, "新建事件", modifier = Modifier.size(21.dp))
+                        }
+                        DropdownMenu(expanded = createMenu, onDismissRequest = { createMenu = false }) {
+                            val menuLabels = mapOf(
+                                TemporalKind.ALARM to "闹钟（仅开始 · 左侧）",
+                                TemporalKind.ACTIVITY to "事件（起止时段 · 右侧）",
+                                TemporalKind.DEADLINE to "DDL（仅截止 · 左侧）",
+                                TemporalKind.MEMO to "待办（无时刻事项）"
+                            )
+                            TemporalKind.entries.forEach { kind ->
+                                DropdownMenuItem(text = { Text(menuLabels[kind] ?: kind.label) }, onClick = {
+                                    createMenu = false
+                                    onCreate(kind, TimelineCoordinate.snap(camera.anchorMillis, camera.hours, zone))
+                                })
+                            }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("导入课表（ICS/Word/Excel/图片）") },
+                                leadingIcon = { Icon(Icons.Default.School, null, Modifier.size(18.dp)) },
+                                onClick = {
+                                    createMenu = false
+                                    onImportCourse()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -320,28 +350,6 @@ fun TimelineScreen(
                     Text("回到当前", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
             }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                "左：● 闹钟(仅开始)  ⚑ DDL(仅截止)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                "右：▮ 事件(含课表/专注)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
         if (blockedReminders > 0) Surface(onClick = onOpenTools, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             shape = GlassShapes.chip, color = MaterialTheme.colorScheme.errorContainer) {
@@ -498,7 +506,9 @@ fun TimelineScreen(
                     val pointHeight = 56.dp
                     // A sub-pixel Activity keeps its exact visual height below; retain a
                     // separate 1dp interaction surface so rounding cannot erase its click target.
-                    val hitHeight = if (point) pointHeight else maxOf(cardHeight, 1.dp)
+                    val isFocusCard = isFocusRecord(item.record)
+                    val visualCardHeight = if (!point && isFocusCard) maxOf(cardHeight, 26.dp) else cardHeight
+                    val hitHeight = if (point) pointHeight else maxOf(visualCardHeight, 1.dp)
                     val topPx = if (item.record.kind == TemporalKind.DEADLINE) {
                         y - with(density) { pointHeight.toPx() }
                     } else if (item.record.kind == TemporalKind.ALARM) y else activitySpan!!.topPx
@@ -507,9 +517,9 @@ fun TimelineScreen(
                     }
                     val cardWidthPx = with(density) { laneWidth.roundToPx().toFloat() }
                     val cardHeightPx = with(density) {
-                        if (point) pointHeight.toPx() else cardHeight.toPx()
+                        if (point) pointHeight.toPx() else visualCardHeight.toPx()
                     }
-                    val showTitleInsideBox = !point && cardHeight >= 40.dp
+                    val showTitleInsideBox = !point && (visualCardHeight >= 40.dp || isFocusCard)
                     // Point events and short activities use the outside title pipeline (up to 2 lines, >= 8 CJK chars).
                     // Taller activities render their 2-line title directly inside the bordered box so names stay visible
                     // even for back-to-back events without colliding with adjacent boxes.
@@ -650,7 +660,7 @@ fun TimelineScreen(
                                 Box(
                                     Modifier.align(Alignment.TopStart)
                                         .width(laneWidth)
-                                        .height(cardHeight)
+                                        .height(visualCardHeight)
                                         .testTag("timeline-event-geometry-${item.record.eventSeq}-" +
                                             key.hashCode().toUInt().toString(16))
                                         .clip(EventIntervalShape)
@@ -663,7 +673,36 @@ fun TimelineScreen(
                                 ) {
                                     Box(Modifier.align(Alignment.CenterStart).width(3.5.dp).fillMaxHeight()
                                         .background(accentColor))
-                                    if (showTitleInsideBox) {
+                                    if (showTitleInsideBox && visualCardHeight < 42.dp) {
+                                        Row(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(start = 7.dp, end = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if (categoryTag != null) {
+                                                Text(
+                                                    categoryTag,
+                                                    fontSize = 9.sp,
+                                                    lineHeight = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = accentColor,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                            Text(
+                                                item.record.title,
+                                                fontSize = 11.5.sp,
+                                                lineHeight = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = titleColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    } else if (showTitleInsideBox) {
                                         Column(
                                             Modifier
                                                 .fillMaxSize()
