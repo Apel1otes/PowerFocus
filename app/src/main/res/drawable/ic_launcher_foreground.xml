@@ -1,30 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PowerFocus mark: 270-deg Focus Ring + central vertical Time Axis + right Now bar + warm amber spark. -->
+<!-- PowerFocus minimalist Focus Dial: quiet hairline track + 120-deg cobalt focus span + carbon hands + precision hollow pivot. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 270-degree open Focus Ring (12:00 clockwise to 9:00) -->
+    <!-- Subtle full circular dial track -->
     <path
-        android:pathData="M54,32.2 A21.8,21.8 0 1,1 32.2,54"
-        android:strokeColor="#FFFAF9F6"
-        android:strokeWidth="4.5"
+        android:pathData="M54,32.5 A21.5,21.5 0 1,1 54,75.5 A21.5,21.5 0 1,1 54,32.5"
+        android:strokeColor="#FFE5E9F0"
+        android:strokeWidth="4.4" />
+    <!-- Active 120-degree Cobalt Focus Arc (12:00 to 4:00) -->
+    <path
+        android:pathData="M54,32.5 A21.5,21.5 0 0,1 72.62,64.75"
+        android:strokeColor="#FF2563EB"
+        android:strokeWidth="5.4"
         android:strokeLineCap="round" />
-    <!-- Central vertical Time Axis spine -->
+    <!-- Vertical 12:00 Time Axis hand -->
     <path
-        android:pathData="M54,40.5 L54,67.5"
-        android:strokeColor="#FFFAF9F6"
-        android:strokeWidth="4.5"
+        android:pathData="M54,54 L54,40.5"
+        android:strokeColor="#FF14171C"
+        android:strokeWidth="4.2"
         android:strokeLineCap="round" />
-    <!-- Horizontal Now / Activity bar -->
+    <!-- 4:00 Focus span hand -->
     <path
-        android:pathData="M54,54 L63.8,54"
-        android:strokeColor="#FFFAF9F6"
-        android:strokeWidth="4.5"
+        android:pathData="M54,54 L63.18,59.30"
+        android:strokeColor="#FF14171C"
+        android:strokeWidth="4.2"
         android:strokeLineCap="round" />
-    <!-- Warm amber Focus Spark dot on the upper-left arc (-34 deg) -->
+    <!-- Carbon center pivot -->
     <path
-        android:pathData="M41.81,32.68 A3.25,3.25 0 1,1 41.81,39.18 A3.25,3.25 0 1,1 41.81,32.68 Z"
-        android:fillColor="#FFFBBF24" />
+        android:fillColor="#FF14171C"
+        android:pathData="M54,50.7 A3.3,3.3 0 1,1 54,57.3 A3.3,3.3 0 1,1 54,50.7 Z" />
+    <!-- Precision white inner jewel -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,52.55 A1.45,1.45 0 1,1 54,55.45 A1.45,1.45 0 1,1 54,52.55 Z" />
 </vector>

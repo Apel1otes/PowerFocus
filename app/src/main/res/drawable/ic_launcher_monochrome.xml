@@ -5,22 +5,33 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Subtle outer track -->
     <path
-        android:pathData="M54,32.2 A21.8,21.8 0 1,1 32.2,54"
+        android:pathData="M54,32.5 A21.5,21.5 0 1,1 54,75.5 A21.5,21.5 0 1,1 54,32.5"
+        android:strokeAlpha="0.32"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round" />
+        android:strokeWidth="4.4" />
+    <!-- Active 120-degree Focus Arc -->
     <path
-        android:pathData="M54,40.5 L54,67.5"
+        android:pathData="M54,32.5 A21.5,21.5 0 0,1 72.62,64.75"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4.5"
+        android:strokeWidth="5.4"
         android:strokeLineCap="round" />
+    <!-- 12:00 hand -->
     <path
-        android:pathData="M54,54 L63.8,54"
+        android:pathData="M54,54 L54,40.5"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4.5"
+        android:strokeWidth="4.2"
         android:strokeLineCap="round" />
+    <!-- 4:00 hand -->
     <path
-        android:pathData="M41.81,32.68 A3.25,3.25 0 1,1 41.81,39.18 A3.25,3.25 0 1,1 41.81,32.68 Z"
-        android:fillColor="#FFFFFFFF" />
+        android:pathData="M54,54 L63.18,59.30"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round" />
+    <!-- Hollow center pivot ring -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,50.7 A3.3,3.3 0 1,1 54,57.3 A3.3,3.3 0 1,1 54,50.7 Z M54,52.55 A1.45,1.45 0 1,1 54,55.45 A1.45,1.45 0 1,1 54,52.55 Z" />
 </vector>

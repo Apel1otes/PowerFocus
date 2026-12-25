@@ -1,18 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="1024" height="1024">
-  <defs>
-    <linearGradient id="pfBg" x1="25%" y1="0%" x2="75%" y2="100%">
-      <stop offset="0%" stop-color="#2D60F2" stop-opacity="1"/>
-      <stop offset="100%" stop-color="#193CB8" stop-opacity="1"/>
-    </linearGradient>
-  </defs>
-  <!-- 100% opaque full-bleed background -->
-  <rect x="18" y="18" width="72" height="72" fill="url(#pfBg)"/>
-  <!-- 270-degree open Focus Ring -->
-  <path d="M54 32.2 A21.8 21.8 0 1 1 32.2 54" fill="none" stroke="#FAF9F6" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- Central vertical Time Axis spine -->
-  <line x1="54" y1="40.5" x2="54" y2="67.5" stroke="#FAF9F6" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- Horizontal Now / Activity bar -->
-  <line x1="54" y1="54" x2="63.8" y2="54" stroke="#FAF9F6" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- Warm amber Focus Spark dot -->
-  <circle cx="41.81" cy="35.93" r="3.25" fill="#FBBF24"/>
+  <!-- 100% opaque pure white minimalist background -->
+  <rect x="18" y="18" width="72" height="72" fill="#FFFFFF"/>
+  <!-- Quiet cool-gray full dial track -->
+  <circle cx="54" cy="54" r="21.5" fill="none" stroke="#E5E9F0" stroke-width="4.4"/>
+  <!-- Active 120-degree Cobalt Focus Arc (12:00 to 4:00) -->
+  <path d="M54 32.5 A21.5 21.5 0 0 1 72.62 64.75" fill="none" stroke="#2563EB" stroke-width="5.4" stroke-linecap="round"/>
+  <!-- Carbon ink hands (12:00 & 4:00) -->
+  <line x1="54" y1="54" x2="54" y2="40.5" stroke="#14171C" stroke-width="4.2" stroke-linecap="round"/>
+  <line x1="54" y1="54" x2="63.18" y2="59.30" stroke="#14171C" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Precision hollow center pivot -->
+  <circle cx="54" cy="54" r="3.3" fill="#14171C"/>
+  <circle cx="54" cy="54" r="1.45" fill="#FFFFFF"/>
 </svg>
