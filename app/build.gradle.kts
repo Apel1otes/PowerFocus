@@ -76,6 +76,11 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField(
+            "String",
+            "EXPECTED_SIGNING_SHA256",
+            "\"${expectedCertificateSha256.orEmpty()}\""
+        )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -82,13 +82,16 @@ class AutoUpdateTest {
                             if (h.isEmpty()) break
                         }
                         val out = s.getOutputStream()
-                        if (requestLine.contains("/download.apk")) {
+                        if (requestLine.contains("/download-redirect.apk")) {
+                            val header = "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:$port/download.apk\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            out.write(header.toByteArray(Charsets.US_ASCII))
+                        } else if (requestLine.contains("/download.apk")) {
                             val header = "HTTP/1.1 200 OK\r\nContent-Length: ${apkBytes.size}\r\nConnection: close\r\n\r\n"
                             out.write(header.toByteArray(Charsets.US_ASCII))
                             out.write(apkBytes)
                         } else {
                             val body = currentPayload.get()
-                                .replace("http://127.0.0.1:0/apk", "http://127.0.0.1:$port/download.apk")
+                                .replace("http://127.0.0.1:0/apk", "http://127.0.0.1:$port/download-redirect.apk")
                                 .toByteArray(Charsets.UTF_8)
                             val header = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
                             out.write(header.toByteArray(Charsets.US_ASCII))

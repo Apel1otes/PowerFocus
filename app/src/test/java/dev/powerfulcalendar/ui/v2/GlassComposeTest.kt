@@ -293,15 +293,24 @@ class GlassComposeTest {
     @Test fun reducedMotionSettingIsObservedWithoutRecreatingTheHost() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        var hostContext: Context? = null
         var effects: GlassEffects? = null
-        ui.setContent { effects = rememberSystemGlassEffects() }
-        ui.runOnIdle { assertFalse(effects!!.reduceMotion)
-            android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-            // Robolectric's in-memory Settings shadow doesn't emit the provider notification.
-            context.contentResolver.notifyChange(android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE), null)
+        ui.setContent {
+            hostContext = androidx.compose.ui.platform.LocalContext.current
+            effects = rememberSystemGlassEffects()
         }
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-        ui.waitUntil(5_000) { effects?.reduceMotion == true }
+        ui.runOnIdle {
+            assertFalse(effects!!.reduceMotion)
+            val resolver = (hostContext ?: context).contentResolver
+            android.provider.Settings.Global.putFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+            // Robolectric's in-memory Settings shadow doesn't emit the provider notification.
+            resolver.notifyChange(android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE), null)
+        }
+        ui.waitUntil(5_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            effects?.reduceMotion == true
+        }
         ui.runOnIdle { assertFalse(effects!!.blur) }
     }
 

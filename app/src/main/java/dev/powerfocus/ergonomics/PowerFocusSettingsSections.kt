@@ -32,6 +32,7 @@ import dev.powerfocus.reminders.AlarmTtsService
 import dev.powerfocus.reminders.StrongReminderActivity
 import dev.powerfocus.reminders.StrongReminderPrefs
 import dev.powerfocus.theme.SkinGalleryCard
+import dev.powerfocus.update.ApkVerifierAndInstaller
 import dev.powerfocus.update.GitHubReleaseUpdateClient
 import dev.powerfocus.update.ReleaseInfo
 import dev.powerfocus.update.ReleaseUpdateDialog
@@ -175,10 +176,20 @@ private fun AutoUpdateSettingsCard(onNotice: (String) -> Unit) {
     var checking by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf(config.lastStatusSummary) }
     var foundRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+    val installedCert = remember { ApkVerifierAndInstaller.installedAppSignerSha256s(appContext).firstOrNull().orEmpty() }
+    val pinnedCert = BuildConfig.EXPECTED_SIGNING_SHA256.trim().lowercase()
+    val certBadge = when {
+        pinnedCert.isBlank() -> "未锁定正式证书（调试预览构建）"
+        installedCert.isNotBlank() && installedCert.equals(pinnedCert, ignoreCase = true) ->
+            "官方正式签名 · SHA-256 ${pinnedCert.take(12)}…"
+        installedCert.isNotBlank() ->
+            "调试签名（与正式证书 ${pinnedCert.take(8)}… 不同，升级正式版需先导出备份再重装）"
+        else -> "官方正式指纹 ${pinnedCert.take(12)}…"
+    }
 
     PowerFocusCard(
         title = "自动更新（GitHub 正式版本）",
-        subtitle = "当前 v${BuildConfig.VERSION_NAME} (versionCode ${BuildConfig.VERSION_CODE}) · 更新源 ${config.repoSpec}"
+        subtitle = "当前 v${BuildConfig.VERSION_NAME} (versionCode ${BuildConfig.VERSION_CODE}) · 更新源 ${config.repoSpec}\n$certBadge"
     ) {
         if (statusText.isNotBlank()) {
             Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

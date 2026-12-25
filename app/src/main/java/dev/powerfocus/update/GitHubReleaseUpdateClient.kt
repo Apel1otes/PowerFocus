@@ -147,16 +147,42 @@ object GitHubReleaseUpdateClient {
     ): Result<File> = runCatching {
         destFile.parentFile?.mkdirs()
         val tempFile = File(destFile.parentFile, "${destFile.name}.part")
-        val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("User-Agent", "PowerFocus-Android-Updater")
-        }
+        var currentUrl = URL(downloadUrl)
+        var activeConn: HttpURLConnection? = null
         try {
-            val code = conn.responseCode
-            require(code in 200..299) { "APK 下载失败（HTTP $code）" }
+            val maxRedirects = 5
+            var hop = 0
+            while (true) {
+                val conn = (currentUrl.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    instanceFollowRedirects = false
+                    connectTimeout = connectTimeoutMs
+                    readTimeout = readTimeoutMs
+                    setRequestProperty("User-Agent", "PowerFocus-Android-Updater")
+                }
+                val code = conn.responseCode
+                if (code in setOf(301, 302, 303, 307, 308)) {
+                    val location = conn.getHeaderField("Location").orEmpty().trim()
+                    conn.disconnect()
+                    require(location.isNotBlank()) { "APK 下载重定向缺少目标地址（HTTP $code）" }
+                    require(hop < maxRedirects) { "APK 下载重定向次数过多" }
+                    val nextUrl = URL(currentUrl, location)
+                    if (currentUrl.protocol.equals("https", ignoreCase = true) &&
+                        !nextUrl.protocol.equals("https", ignoreCase = true) &&
+                        nextUrl.host != "127.0.0.1" && nextUrl.host != "localhost"
+                    ) {
+                        error("已拒绝不安全的 HTTPS → HTTP 下载降级重定向")
+                    }
+                    currentUrl = nextUrl
+                    hop++
+                    continue
+                }
+                activeConn = conn
+                require(code in 200..299) { "APK 下载失败（HTTP $code）" }
+                break
+            }
+
+            val conn = activeConn ?: error("无法建立 APK 下载连接")
             val total = conn.contentLengthLong
             var readTotal = 0L
             conn.inputStream.use { input ->
@@ -183,7 +209,7 @@ object GitHubReleaseUpdateClient {
             tempFile.delete()
             throw err
         } finally {
-            conn.disconnect()
+            activeConn?.disconnect()
         }
     }
 }
