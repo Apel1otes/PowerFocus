@@ -202,6 +202,14 @@ if ($Publish) {
     if (-not $ghCmd) { throw "GitHub CLI (gh) is required for -Publish." }
     & gh auth status 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "GitHub CLI is not authenticated. Run 'gh auth login' first." }
+    $oldPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & gh release view $TagName --repo $RepoSlug 2>&1 | Out-Null
+    $existsExit = $LASTEXITCODE
+    $ErrorActionPreference = $oldPref
+    if ($existsExit -eq 0) {
+        throw "GitHub Release '$TagName' already exists on $RepoSlug. Bump gradle/version.properties (and record $VersionCode=$VersionName in gradle/published-versions.txt) before publishing."
+    }
 }
 
 if ($DryRun) {
