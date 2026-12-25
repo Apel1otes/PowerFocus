@@ -35,6 +35,7 @@ class TimelineFontScaleComposeTest {
         var observedFontScale = 0f
         var cameraHours = 24.0
         var todayCalls = 0
+        var monthCalls = 0
         var memoCalls = 0
         var deckCalls = 0
         var createdKind: TemporalKind? = null
@@ -65,6 +66,7 @@ class TimelineFontScaleComposeTest {
                         onToday = { todayCalls++ },
                         onOpenDeck = { deckCalls++ },
                         onOpenTools = {},
+                        onOpenMonth = { monthCalls++ },
                         onOpenMemo = { memoCalls++ },
                         memoCount = 3,
                         modifier = androidx.compose.ui.Modifier.testTag("font-scale-timeline")
@@ -77,8 +79,8 @@ class TimelineFontScaleComposeTest {
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val controls = listOf(
             "今日 · 复位为全天",
-            "Memo 未完成 3",
-            "待处理 2",
+            "日历",
+            "待办 5",
             "新建事件",
             "缩小，显示更长时间",
             "放大，显示更短时间"
@@ -90,18 +92,18 @@ class TimelineFontScaleComposeTest {
         }
 
         compose.onNodeWithContentDescription("今日 · 复位为全天").performClick()
-        compose.onNodeWithContentDescription("Memo 未完成 3").performClick()
-        compose.onNodeWithContentDescription("待处理 2").performClick()
+        compose.onNodeWithContentDescription("日历").performClick()
+        compose.onNodeWithContentDescription("待办 5").performClick()
         compose.onNodeWithContentDescription("放大，显示更短时间").performClick()
         compose.onNodeWithContentDescription("缩小，显示更长时间").performClick()
         compose.onNodeWithContentDescription("新建事件").performClick()
-        compose.onNodeWithText("活动").assertExists().assertHasClickAction().performClick()
+        compose.onNodeWithText("事件（起止时段 · 右侧）").assertExists().assertHasClickAction().performClick()
         compose.waitForIdle()
 
         compose.runOnIdle {
             assertEquals(2f, observedFontScale, 0f)
             assertEquals(1, todayCalls)
-            assertEquals(1, memoCalls)
+            assertEquals(1, monthCalls)
             assertEquals(1, deckCalls)
             assertEquals(TemporalKind.ACTIVITY, createdKind)
             assertEquals(24.0, cameraHours, 0.0)

@@ -70,6 +70,8 @@ class PowerCalCasualSuggestionComposeTest {
         store.readableDatabase
         context.getSharedPreferences("powercal-onboarding", Context.MODE_PRIVATE)
             .edit().putBoolean("system-calendar-import-asked", true).commit()
+        dev.powerfocus.onboarding.OnboardingPrefs.acceptAgreement(context)
+        dev.powerfocus.onboarding.OnboardingPrefs.completeOnboarding(context)
     }
 
     @After fun tearDown() {

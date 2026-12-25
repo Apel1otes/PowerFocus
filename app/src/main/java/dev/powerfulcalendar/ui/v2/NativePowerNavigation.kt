@@ -3,6 +3,7 @@ package dev.powerfulcalendar.ui.v2
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,17 +96,17 @@ internal fun CustomizablePowerNavigation(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             color = glassPalette.glassFill,
             border = BorderStroke(0.8.dp, glassPalette.glassBorder),
-            shadowElevation = 6.dp
+            shadowElevation = 4.dp
         ) {
             NavigationBar(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(68.dp),
                 containerColor = Color.Transparent,
                 tonalElevation = 0.dp
             ) {

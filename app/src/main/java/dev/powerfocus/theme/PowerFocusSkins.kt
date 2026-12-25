@@ -121,12 +121,12 @@ object PowerFocusSkins {
             onError = Color(0xFF3B0804)
         ),
         lightAxis = AxisPalette(
-            alarm = Color(0xFF6E57E6),
-            activity = Color(0xFF1F9E6E),
-            deadline = Color(0xFFE8970C),
-            nowLine = Color(0xFFD93A2E),
+            alarm = Color(0xFF553FD4),
+            activity = Color(0xFF0E7A52),
+            deadline = Color(0xFFA85A00),
+            nowLine = Color(0xFFC8281E),
             gridLine = Color(0x16161823),
-            glassFill = Color(0xC8FCFCFF),
+            glassFill = Color(0xE8FCFCFF),
             glassBorder = Color(0x22161823),
             glassHighlight = Color(0xE8FFFFFF)
         ),

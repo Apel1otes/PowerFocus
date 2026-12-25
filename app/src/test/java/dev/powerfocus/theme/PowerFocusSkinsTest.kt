@@ -31,7 +31,7 @@ class PowerFocusSkinsTest {
 
     @Test
     fun allSixCuratedSkinsHaveValidTokensAndFourSwatches() {
-        assertEquals(6, PowerFocusSkins.all.size)
+        assertEquals(7, PowerFocusSkins.all.size)
         PowerFocusSkins.all.forEach { skin ->
             assertEquals(4, skin.previewSwatches.size)
             val tokens = skin.visualTokens(UiTextScale.COMFORTABLE.scale)

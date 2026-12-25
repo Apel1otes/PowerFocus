@@ -802,7 +802,8 @@ fun PowerCalApp(
             try {
                 if (mode == null) {
                     val settingsForChat = AiSettingsStore.load(appContext)
-                    val fullSnapshot = buildFullAiSnapshot()
+                    val fullSnapshot = runCatching { buildFullAiSnapshot() }
+                        .getOrElse { LocalContextSnapshot(upcomingEvents = records.take(25)) }
                     if (!settingsForChat.configured) {
                         val localRes = PowerFocusAiRouter.tryHandleLocal(text, fullSnapshot)
                         if (localRes != null) {

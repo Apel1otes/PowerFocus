@@ -94,7 +94,7 @@ class GlassComposeTest {
                 {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {}, {})
         } }
         ui.onNodeWithContentDescription("新建事件").assertIsNotEnabled()
-        ui.onNodeWithContentDescription("待处理 100").assertIsEnabled()
+        ui.onNodeWithContentDescription("待办 100").assertIsEnabled()
         ui.onNodeWithText("AI 处理中").assertIsDisplayed()
     }
 
