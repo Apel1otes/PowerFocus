@@ -5,8 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,8 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -188,73 +191,119 @@ private fun NavigationAndModulesCard(
                 ) { Text("清爽4栏", maxLines = 1) }
             }
             Text(
-                "直接按住右侧 ≡ 拖动（或长按整行上下拖）即可调序；跨过「底栏显示 / 更多收纳 / 静默隐藏」分隔线即自动切换显示状态。「时间轴」与「设置」受保护不可移出底栏。",
+                "按住每行右侧 ≡ 把手直接上下拖动即可调序；跨过「底栏显示 / 更多收纳 / 静默隐藏」分隔线即自动切换状态。滑动左侧区域可正常滚屏；「时间轴」与「设置」固定在底栏。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             val haptics = LocalHapticFeedback.current
             val density = LocalDensity.current
-            val defaultRowHeightPx = with(density) { 54.dp.toPx() }
-            val defaultHeaderHeightPx = with(density) { 30.dp.toPx() }
-            val rowHeights = remember { mutableStateMapOf<String, Int>() }
+            val handleHitWidthPx = with(density) { 68.dp.toPx() }
+            // Stationary container coordinates: immune to child graphicsLayer translationY feedback loops
+            var containerWidthPx by remember { mutableIntStateOf(0) }
+            var containerHeightPx by remember { mutableIntStateOf(0) }
+            val rowBounds = remember { mutableStateMapOf<String, Pair<Float, Float>>() } // key -> (topPx, heightPx)
             var draggingId by remember { mutableStateOf<NavModuleId?>(null) }
-            var dragOffsetY by remember { mutableFloatStateOf(0f) }
+            var dragDesiredTopPx by remember { mutableFloatStateOf(0f) }
             val latestSlots by rememberUpdatedState(slots)
             val editorRows = remember(slots) { NavigationLayoutPrefs.buildEditorRows(slots) }
 
-            fun processDragDelta(modId: NavModuleId, deltaY: Float) {
-                dragOffsetY += deltaY
-                while (true) {
-                    val curRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
-                    val curIdx = curRows.indexOfFirst { it is NavEditorRow.ModuleRow && it.slot.id == modId }
-                    if (curIdx < 0) break
-                    if (dragOffsetY > 0f && curIdx < curRows.lastIndex) {
-                        val nextRow = curRows[curIdx + 1]
-                        val stepPx = (rowHeights[nextRow.key]?.toFloat()
-                            ?: if (nextRow is NavEditorRow.SectionHeader) defaultHeaderHeightPx else defaultRowHeightPx)
-                            .coerceAtLeast(24f)
-                        if (dragOffsetY >= stepPx * 0.52f) {
-                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, modId, +1)
-                            if (moved != latestSlots) {
-                                slots = moved
-                                dragOffsetY -= stepPx
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                continue
-                            } else {
-                                dragOffsetY = dragOffsetY.coerceAtMost(stepPx * 0.25f)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged {
+                        containerWidthPx = it.width
+                        containerHeightPx = it.height
+                    }
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val w = containerWidthPx.toFloat()
+                            if (w <= 0f || down.position.x < w - handleHitWidthPx) {
+                                // Touch outside right-hand drag handle: let parent verticalScroll handle normally
+                                return@awaitEachGesture
                             }
-                        }
-                    } else if (dragOffsetY < 0f && curIdx > 1) {
-                        val prevRow = curRows[curIdx - 1]
-                        val stepPx = (rowHeights[prevRow.key]?.toFloat()
-                            ?: if (prevRow is NavEditorRow.SectionHeader) defaultHeaderHeightPx else defaultRowHeightPx)
-                            .coerceAtLeast(24f)
-                        if (dragOffsetY <= -stepPx * 0.52f) {
-                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, modId, -1)
-                            if (moved != latestSlots) {
-                                slots = moved
-                                dragOffsetY += stepPx
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                continue
-                            } else {
-                                dragOffsetY = dragOffsetY.coerceAtLeast(-stepPx * 0.25f)
+                            val startRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
+                            val hitRow = startRows.firstOrNull { row ->
+                                if (row !is NavEditorRow.ModuleRow) return@firstOrNull false
+                                val b = rowBounds[row.key] ?: return@firstOrNull false
+                                down.position.y >= b.first - 6f && down.position.y <= b.first + b.second + 6f
+                            } as? NavEditorRow.ModuleRow ?: return@awaitEachGesture
+
+                            val startBounds = rowBounds[hitRow.key] ?: return@awaitEachGesture
+                            val grabOffsetY = down.position.y - startBounds.first
+                            val rowHeight = startBounds.second.coerceAtLeast(36f)
+                            val activeModId = hitRow.slot.id
+
+                            down.consume()
+                            draggingId = activeModId
+                            dragDesiredTopPx = startBounds.first
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Main)
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                        ?: event.changes.firstOrNull()
+                                        ?: break
+                                    if (!change.pressed) {
+                                        change.consume()
+                                        break
+                                    }
+                                    change.consume()
+
+                                    val curRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
+                                    val curIdx = curRows.indexOfFirst {
+                                        it is NavEditorRow.ModuleRow && it.slot.id == activeModId
+                                    }
+                                    if (curIdx < 0) continue
+
+                                    // Compute soft clamp bounds inside the stationary list container
+                                    val firstRowTop = rowBounds[curRows.getOrNull(1)?.key]?.first ?: 0f
+                                    val maxBottom = if (activeModId.protected) {
+                                        val drawerHeaderTop = rowBounds["header_${NavVisibility.DRAWER.name}"]?.first
+                                            ?: containerHeightPx.toFloat()
+                                        (drawerHeaderTop - rowHeight - 4f).coerceAtLeast(firstRowTop)
+                                    } else {
+                                        (containerHeightPx.toFloat() - rowHeight).coerceAtLeast(firstRowTop)
+                                    }
+
+                                    val desiredTop = (change.position.y - grabOffsetY).coerceIn(firstRowTop, maxBottom)
+                                    dragDesiredTopPx = desiredTop
+                                    val visualCenterY = desiredTop + rowHeight * 0.5f
+
+                                    // Hysteresis-protected step check using stationary layout bounds
+                                    if (curIdx < curRows.lastIndex) {
+                                        val nextRow = curRows[curIdx + 1]
+                                        val nextBounds = rowBounds[nextRow.key]
+                                        if (nextBounds != null && visualCenterY > nextBounds.first + nextBounds.second * 0.55f) {
+                                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, activeModId, +1)
+                                            if (moved != latestSlots) {
+                                                slots = moved
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        }
+                                    }
+                                    if (curIdx > 1) {
+                                        val prevRow = curRows[curIdx - 1]
+                                        val prevBounds = rowBounds[prevRow.key]
+                                        if (prevBounds != null && visualCenterY < prevBounds.first + prevBounds.second * 0.45f) {
+                                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, activeModId, -1)
+                                            if (moved != latestSlots) {
+                                                slots = moved
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        }
+                                    }
+                                }
+                            } finally {
+                                draggingId = null
+                                NavigationLayoutPrefs.save(appContext, latestSlots)
                             }
                         }
                     }
-                    break
-                }
-            }
-
-            fun finishDrag() {
-                if (draggingId != null) {
-                    NavigationLayoutPrefs.save(appContext, latestSlots)
-                }
-                draggingId = null
-                dragOffsetY = 0f
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ) {
                 editorRows.forEach { row ->
                     key(row.key) {
                         when (row) {
@@ -262,7 +311,9 @@ private fun NavigationAndModulesCard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .onSizeChanged { rowHeights[row.key] = it.height }
+                                        .onPlaced { coords ->
+                                            rowBounds[row.key] = coords.positionInParent().y to coords.size.height.toFloat()
+                                        }
                                         .padding(top = 6.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -304,27 +355,21 @@ private fun NavigationAndModulesCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .zIndex(if (isDragging) 10f else 0f)
-                                        .onSizeChanged { rowHeights[row.key] = it.height }
-                                        .graphicsLayer {
-                                            translationY = if (isDragging) dragOffsetY else 0f
-                                            scaleX = if (isDragging) 1.02f else 1f
-                                            scaleY = if (isDragging) 1.02f else 1f
-                                            alpha = if (isDimmed) 0.62f else 1f
+                                        .onPlaced { coords ->
+                                            rowBounds[row.key] = coords.positionInParent().y to coords.size.height.toFloat()
                                         }
-                                        .pointerInput(slot.id) {
-                                            detectDragGesturesAfterLongPress(
-                                                onDragStart = {
-                                                    draggingId = slot.id
-                                                    dragOffsetY = 0f
-                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                },
-                                                onDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    processDragDelta(slot.id, dragAmount.y)
-                                                },
-                                                onDragEnd = { finishDrag() },
-                                                onDragCancel = { finishDrag() }
-                                            )
+                                        .graphicsLayer {
+                                            if (isDragging) {
+                                                val layoutTop = rowBounds[row.key]?.first ?: dragDesiredTopPx
+                                                translationY = dragDesiredTopPx - layoutTop
+                                                scaleX = 1.02f
+                                                scaleY = 1.02f
+                                            } else {
+                                                translationY = 0f
+                                                scaleX = 1f
+                                                scaleY = 1f
+                                            }
+                                            alpha = if (isDimmed) 0.62f else 1f
                                         }
                                 ) {
                                     Row(
@@ -377,25 +422,9 @@ private fun NavigationAndModulesCard(
                                                 maxLines = 1
                                             )
                                         }
-                                        // Dedicated 48x48dp immediate vertical drag handle (no long-press wait)
+                                        // Right-hand 48x48dp drag handle (hit-tested in stationary outer container)
                                         Box(
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .pointerInput(slot.id) {
-                                                    detectDragGestures(
-                                                        onDragStart = {
-                                                            draggingId = slot.id
-                                                            dragOffsetY = 0f
-                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        },
-                                                        onDrag = { change, dragAmount ->
-                                                            change.consume()
-                                                            processDragDelta(slot.id, dragAmount.y)
-                                                        },
-                                                        onDragEnd = { finishDrag() },
-                                                        onDragCancel = { finishDrag() }
-                                                    )
-                                                },
+                                            modifier = Modifier.size(48.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
