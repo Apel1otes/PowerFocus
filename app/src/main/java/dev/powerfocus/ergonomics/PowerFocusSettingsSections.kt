@@ -72,11 +72,52 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Clean-room PowerFocus configuration panels embedded inside Tools/Settings:
- *  1. Canvas LMS Assignment Sync (manual + daytime hourly WorkManager)
- *  2. Wakeup-style Strong Reminder Card & Alarm-Stream TTS
- *  3. Ergonomics & Haptics preferences
+ * Modular PowerFocus settings panels organized by phone-settings category.
+ * Each category composable can be rendered inside its own drill-down sub-page in [NativeToolsPage].
  */
+@Composable
+fun PowerFocusAppearanceSettings(onNotice: (String) -> Unit) {
+    SkinGalleryCard(onSkinChanged = onNotice)
+    NavigationDragCustomizationCard(onNotice = onNotice)
+    ErgonomicsSettingsCard(onNotice = onNotice)
+}
+
+@Composable
+fun PowerFocusScheduleReminderSettings(
+    store: PowerStore,
+    onRecordsMutated: () -> Unit,
+    onNotice: (String) -> Unit
+) {
+    CourseScheduleImportSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
+    StrongReminderSettingsCard(onNotice = onNotice)
+    CanvasSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
+}
+
+@Composable
+fun PowerFocusBookkeepingSettings(onNotice: (String) -> Unit) {
+    BookkeepingNotificationSettingsCard(onNotice = onNotice)
+}
+
+@Composable
+fun PowerFocusUnifiedBackupSettings(onNotice: (String) -> Unit) {
+    UnifiedBackupSettingsCard(onNotice = onNotice)
+}
+
+@Composable
+fun PowerFocusUpdateAndHelpSettings(
+    onNotice: (String) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onOpenManual: () -> Unit,
+    onOpenAgreement: () -> Unit
+) {
+    AutoUpdateSettingsCard(onNotice = onNotice)
+    HelpAndAgreementCard(
+        onReplayOnboarding = onReplayOnboarding,
+        onOpenManual = onOpenManual,
+        onOpenAgreement = onOpenAgreement
+    )
+}
+
 @Composable
 fun PowerFocusSettingsSections(
     store: PowerStore,
@@ -87,16 +128,12 @@ fun PowerFocusSettingsSections(
     onOpenAgreement: () -> Unit = {},
     onOpenModule: (NavModuleId) -> Unit = {}
 ) {
-    NavigationAndModulesCard(onOpenModule = onOpenModule, onNotice = onNotice)
-    SkinGalleryCard(onSkinChanged = onNotice)
-    CourseScheduleImportSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
-    BookkeepingNotificationSettingsCard(onNotice = onNotice)
-    UnifiedBackupSettingsCard(onNotice = onNotice)
-    AutoUpdateSettingsCard(onNotice = onNotice)
-    CanvasSettingsCard(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
-    StrongReminderSettingsCard(onNotice = onNotice)
-    ErgonomicsSettingsCard(onNotice = onNotice)
-    HelpAndAgreementCard(
+    PowerFocusAppearanceSettings(onNotice = onNotice)
+    PowerFocusScheduleReminderSettings(store = store, onRecordsMutated = onRecordsMutated, onNotice = onNotice)
+    PowerFocusBookkeepingSettings(onNotice = onNotice)
+    PowerFocusUnifiedBackupSettings(onNotice = onNotice)
+    PowerFocusUpdateAndHelpSettings(
+        onNotice = onNotice,
         onReplayOnboarding = onReplayOnboarding,
         onOpenManual = onOpenManual,
         onOpenAgreement = onOpenAgreement
@@ -104,39 +141,21 @@ fun PowerFocusSettingsSections(
 }
 
 @Composable
-private fun NavigationAndModulesCard(
-    onOpenModule: (NavModuleId) -> Unit,
+private fun NavigationDragCustomizationCard(
     onNotice: (String) -> Unit
 ) {
     val appContext = LocalContext.current.applicationContext
     val navRev = NavigationLayoutController.revision
     var slots by remember(navRev) { mutableStateOf(NavigationLayoutPrefs.load(appContext)) }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(true) }
 
     PowerFocusCard(
-        title = "功能模块直达与底栏自定义",
-        subtitle = "保留 Powerful-Calendar 与 FocusReminder 双原作全部模块 · 支持底栏三态（显示/收纳/隐藏）与排序"
+        title = "底栏自定义与拖动排序",
+        subtitle = "按住右侧 ≡ 跨区拖动，调整底栏顺序及显示 / 收纳 / 隐藏"
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-                onClick = { onOpenModule(NavModuleId.STATS) },
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            ) { Text("全局统计", maxLines = 1) }
-            FilledTonalButton(
-                onClick = { onOpenModule(NavModuleId.MONITOR) },
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            ) { Text("应用监控", maxLines = 1) }
-            FilledTonalButton(
-                onClick = { onOpenModule(NavModuleId.MEMO) },
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            ) { Text("统一备忘", maxLines = 1) }
-        }
         TextButton(onClick = { expanded = !expanded }) {
             Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
-            Text(if (expanded) "收起底栏自定义" else "自定义底栏显示 / 隐藏与排序")
+            Text(if (expanded) "收起底栏拖动面板" else "展开底栏拖动面板")
         }
         if (expanded) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

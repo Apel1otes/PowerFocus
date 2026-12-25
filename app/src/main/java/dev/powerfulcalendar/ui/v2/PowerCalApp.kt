@@ -57,8 +57,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.semantics.*
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -131,7 +139,12 @@ import dev.powerfocus.course.CourseImportDialog
 import dev.powerfocus.ergonomics.NavModuleId
 import dev.powerfocus.ergonomics.NavigationLayoutController
 import dev.powerfocus.ergonomics.NavigationLayoutPrefs
+import dev.powerfocus.ergonomics.PowerFocusAppearanceSettings
+import dev.powerfocus.ergonomics.PowerFocusBookkeepingSettings
+import dev.powerfocus.ergonomics.PowerFocusScheduleReminderSettings
 import dev.powerfocus.ergonomics.PowerFocusSettingsSections
+import dev.powerfocus.ergonomics.PowerFocusUnifiedBackupSettings
+import dev.powerfocus.ergonomics.PowerFocusUpdateAndHelpSettings
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusScreen
 import dev.powerfocus.focus.FocusStore
@@ -2667,6 +2680,15 @@ private fun TextDraftDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) 
     )
 }
 
+private enum class SettingsCategory(val title: String, val subtitle: String) {
+    APPEARANCE("外观、皮肤与底栏", "6 套精选皮肤 · 拖动自定义底栏 · 单手手感 · .pcskin"),
+    SCHEDULE("日程、课表与强提醒", "五格式课表导入 · 闹钟大卡/TTS · Canvas · 提醒权限"),
+    BOOKKEEPING("记账与支付通知", "支付通知自动记账 · 监听渠道与权限"),
+    AI_PROFILE("AI 助手与个人资料", "模型端点与 API Key · 上下文隐私 · 本机资料"),
+    BACKUP("数据备份、导入与迁移", "日程 Envelope · 全模块统一备份 · 系统日历/ICS"),
+    SYSTEM("更新、帮助与系统诊断", "GitHub 正式版更新 · 协议/引导 · 调度与只读诊断")
+}
+
 @Composable
 internal fun NativeToolsPage(
     diagnostics: UiDiagnostics,
@@ -2703,11 +2725,21 @@ internal fun NativeToolsPage(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    var aiText by rememberSaveable { mutableStateOf("") }
-    var shareForRequest by rememberSaveable { mutableStateOf(false) }
-    // Diagnostics are read once per data change instead of on every recomposition.
     val nextSequence = diagnostics.nextSequence
     val identityCount = diagnostics.identities
+
+    var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeCategory = activeCategoryName?.let { name ->
+        runCatching { SettingsCategory.valueOf(name) }.getOrNull()
+    }
+    var localAgreementOpen by remember { mutableStateOf(false) }
+    var localManualOpen by remember { mutableStateOf(false) }
+    var localOnboardOpen by remember { mutableStateOf(false) }
+
+    // Hardware back inside a settings sub-page returns cleanly to the top-level settings menu
+    androidx.activity.compose.BackHandler(enabled = activeCategory != null) {
+        activeCategoryName = null
+    }
 
     Column(
         Modifier
@@ -2716,25 +2748,226 @@ internal fun NativeToolsPage(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回时间轴") }
-            Text("工具与设置", style = MaterialTheme.typography.headlineSmall)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = {
+                if (activeCategory != null) activeCategoryName = null else onBack()
+            }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    if (activeCategory != null) "返回设置列表" else "返回时间轴"
+                )
+            }
+            Text(
+                activeCategory?.title ?: "设置",
+                style = MaterialTheme.typography.headlineSmall
+            )
         }
 
-        ProtectedProfileSection()
-        ProtectedAiSettingsSection()
-        var localAgreementOpen by remember { mutableStateOf(false) }
-        var localManualOpen by remember { mutableStateOf(false) }
-        var localOnboardOpen by remember { mutableStateOf(false) }
-        PowerFocusSettingsSections(
-            store = PowerCalStores.get(appContext),
-            onRecordsMutated = onReconcile,
-            onNotice = { /* surfaced inline in settings card */ },
-            onReplayOnboarding = { localOnboardOpen = true },
-            onOpenManual = { localManualOpen = true },
-            onOpenAgreement = { localAgreementOpen = true },
-            onOpenModule = onOpenModule
-        )
+        if (activeCategory == null) {
+            // Quick-access strip for modules tucked in drawer (Stats / Monitor / Memo)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { onOpenModule(NavModuleId.STATS) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) { Text("全局统计", maxLines = 1) }
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { onOpenModule(NavModuleId.MONITOR) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) { Text("应用监控", maxLines = 1) }
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { onOpenModule(NavModuleId.MEMO) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) { Text("统一备忘", maxLines = 1) }
+            }
+
+            SettingsGroupLabel("个性化与界面")
+            SettingsMenuGroupCard {
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.AutoAwesome,
+                    title = SettingsCategory.APPEARANCE.title,
+                    subtitle = SettingsCategory.APPEARANCE.subtitle,
+                    onClick = { activeCategoryName = SettingsCategory.APPEARANCE.name }
+                )
+            }
+
+            SettingsGroupLabel("核心功能配置")
+            SettingsMenuGroupCard {
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.Notifications,
+                    title = SettingsCategory.SCHEDULE.title,
+                    subtitle = SettingsCategory.SCHEDULE.subtitle,
+                    onClick = { activeCategoryName = SettingsCategory.SCHEDULE.name }
+                )
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.AccountBalanceWallet,
+                    title = SettingsCategory.BOOKKEEPING.title,
+                    subtitle = SettingsCategory.BOOKKEEPING.subtitle,
+                    onClick = { activeCategoryName = SettingsCategory.BOOKKEEPING.name }
+                )
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.Tune,
+                    title = SettingsCategory.AI_PROFILE.title,
+                    subtitle = SettingsCategory.AI_PROFILE.subtitle,
+                    onClick = { activeCategoryName = SettingsCategory.AI_PROFILE.name }
+                )
+            }
+
+            SettingsGroupLabel("数据、更新与关于")
+            SettingsMenuGroupCard {
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.Save,
+                    title = SettingsCategory.BACKUP.title,
+                    subtitle = SettingsCategory.BACKUP.subtitle,
+                    onClick = { activeCategoryName = SettingsCategory.BACKUP.name }
+                )
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                SettingsMenuRow(
+                    icon = androidx.compose.material.icons.Icons.Default.Info,
+                    title = SettingsCategory.SYSTEM.title,
+                    subtitle = "当前 v${dev.powerfulcalendar.BuildConfig.VERSION_NAME} · 更新检查 · 引导协议 · 诊断",
+                    onClick = { activeCategoryName = SettingsCategory.SYSTEM.name }
+                )
+            }
+        } else {
+            when (activeCategory) {
+                SettingsCategory.APPEARANCE -> {
+                    PowerFocusAppearanceSettings(onNotice = {})
+                    CollapsibleSectionCard("外部皮肤包（.pcskin）", "支持独立 .pcskin 包、即时切换与双指 8 击紧急回退", defaultExpanded = false) {
+                        skinChoices.forEach { item ->
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()) {
+                                FilterChip(
+                                    selected = selectedSkin == item.id,
+                                    onClick = { onSelectSkin(item.id) },
+                                    label = { Text(item.name, maxLines = 1) }
+                                )
+                                Spacer(Modifier.weight(1f))
+                                if (!item.builtIn) {
+                                    TextButton(onClick = { onDeleteSkin(item.id) }) { Text("删除") }
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = onImportSkin) { Text("导入皮肤包") }
+                            TextButton(onClick = onExportOriginalSkin) { Text("导出 Clear 候选皮肤") }
+                        }
+                        Text("导入后不会自动启用。v3 皮肤可使用受限 HTML/CSS/JavaScript；原生设置随时可用。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                SettingsCategory.SCHEDULE -> {
+                    PowerFocusScheduleReminderSettings(
+                        store = PowerCalStores.get(appContext),
+                        onRecordsMutated = onReconcile,
+                        onNotice = {}
+                    )
+                    CollapsibleSectionCard("提醒可靠性与系统权限", "保存 ≠ 已调度 ≠ 已触发", defaultExpanded = true) {
+                        val exact = ReminderScheduler.exactAlarmAllowed(appContext)
+                        val notifications = ReminderScheduler.notificationsAllowed(appContext)
+                        StatusLine("精确闹钟权限", if (exact) "已允许" else "未允许 · 需要的提醒会显示为受阻", !exact)
+                        StatusLine("通知权限", if (notifications) "已允许" else "未允许 · 触发会被记录为 BLOCKED", !notifications)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = onOpenExactAlarmSettings) { Text("精确闹钟设置") }
+                            OutlinedButton(onClick = onRequestNotificationPermission) { Text("通知权限") }
+                        }
+                        Text(
+                            "厂商对后台与精确闹钟的限制各不相同，PowerCal 不会承诺所有设备 100% 精确响铃；" +
+                                "错过宽限窗口的提醒会记录为 MISSED 而不是补响。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(onClick = onReconcile, modifier = Modifier.fillMaxWidth()) {
+                            Text("按当前数据重建调度")
+                        }
+                    }
+                }
+                SettingsCategory.BOOKKEEPING -> {
+                    PowerFocusBookkeepingSettings(onNotice = {})
+                }
+                SettingsCategory.AI_PROFILE -> {
+                    ProtectedAiSettingsSection()
+                    ProtectedProfileSection()
+                }
+                SettingsCategory.BACKUP -> {
+                    SectionCard("日程原生备份与导出", "原生备份优先于有损格式") {
+                        ToolRow(
+                            "导出原生备份（Envelope v1）",
+                            "单一致性快照 + SHA-256；含序号水位、草稿、提交与迁移记录；不含密钥",
+                            onExportBackup
+                        )
+                        ToolRow(
+                            "从备份恢复",
+                            "校验版本/哈希/引用；只允许恢复到空数据库；旧 flat v2 需显式确认",
+                            onRestoreBackup,
+                            enabled = !aiLocked
+                        )
+                        ToolRow("导出 ICS", "仅活动类事件；闹钟与截止的语义会被该格式丢失", onExportIcs)
+                    }
+                    PowerFocusUnifiedBackupSettings(onNotice = {})
+                    CollapsibleSectionCard("系统日历与旧版迁移", "一次性导入，不做双向同步", defaultExpanded = false) {
+                        ToolRow("从系统日历一次性导入", "读取过去 30 天与未来一年；不是双向同步", onImportSystem, enabled = !aiLocked)
+                        ToolRow("从旧版 PowerCal 迁移", "只读旧数据库，保留原文件", onMigrateLegacy, enabled = !aiLocked)
+                    }
+                }
+                SettingsCategory.SYSTEM -> {
+                    PowerFocusUpdateAndHelpSettings(
+                        onNotice = {},
+                        onReplayOnboarding = { localOnboardOpen = true },
+                        onOpenManual = { localManualOpen = true },
+                        onOpenAgreement = { localAgreementOpen = true }
+                    )
+                    CollapsibleSectionCard("提醒执行状态", "最近的期望调度与执行记录（共 ${diagnostics.reminders.size} 项）", defaultExpanded = false) {
+                        if (diagnostics.reminders.isEmpty()) Text("还没有启用的提醒。", style = MaterialTheme.typography.bodyMedium)
+                        diagnostics.reminders.forEach { row ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("${row.record.displaySeq()} · ${row.record.title}", style = MaterialTheme.typography.titleSmall)
+                                val state = row.intent?.desired
+                                Text("调度：" + when (state) {
+                                    PowerStore.DesiredSchedule.PENDING -> "等待调度"
+                                    PowerStore.DesiredSchedule.SCHEDULED -> "已交给系统"
+                                    PowerStore.DesiredSchedule.BLOCKED -> "受阻，请检查权限"
+                                    PowerStore.DesiredSchedule.CANCELLED -> "已取消"
+                                    PowerStore.DesiredSchedule.FIRED -> "已触发"
+                                    null -> "无待执行调度"
+                                }, style = MaterialTheme.typography.bodyMedium, color = if (state == PowerStore.DesiredSchedule.BLOCKED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                row.intent?.androidHint?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                row.execution?.let { Text("最近执行：$it", style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                    }
+                    CollapsibleSectionCard("只读系统诊断", "事件 ${records.size} 条 · DB v${PowerStore.VERSION}", defaultExpanded = false) {
+                        StatusLine("正式事件", "${records.size} 条", false)
+                        StatusLine("下一个事件序号", TemporalRecord.formatSeq(nextSequence), false)
+                        StatusLine("已分配序号", "$identityCount 个（含退役）", false)
+                        StatusLine("数据库版本", "v${PowerStore.VERSION} · ${PowerStore.DATABASE_NAME}", false)
+                        StatusLine("视觉效果", if (effects.blur) "分层玻璃" else "简化实色界面", false)
+                        StatusLine("减少动画", if (effects.reduceMotion) "已遵循系统设置" else "未启用", false)
+                        records.filter { it.recurrence.isRepeating }.take(3).forEach { record ->
+                            val next = RecurrenceEngine.nextOccurrence(record, System.currentTimeMillis())
+                            StatusLine(
+                                "重复 #${record.eventSeq}",
+                                next?.let { "下一次 " + DraftForm.formatInstant(it.startMillis) } ?: "没有后续实例",
+                                false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (localAgreementOpen) {
             UserAgreementDialog(
                 readOnly = true,
@@ -2758,108 +2991,111 @@ internal fun NativeToolsPage(
             )
         }
 
-        SectionCard("皮肤", "支持独立 .pcskin 包、即时切换、重启保留；原生主题始终可用") {
-            skinChoices.forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(
-                        selected = selectedSkin == item.id,
-                        onClick = { onSelectSkin(item.id) },
-                        label = { Text(item.name, maxLines = 1) }
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (!item.builtIn) {
-                        TextButton(onClick = { onDeleteSkin(item.id) }) { Text("删除") }
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onImportSkin) { Text("导入皮肤包") }
-                TextButton(onClick = onExportOriginalSkin) { Text("导出 Clear 候选皮肤") }
-            }
-            Text("导入后不会自动启用。v3 皮肤可使用受限 HTML/CSS/JavaScript；原生设置随时可用。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
 
-        SectionCard("导入", "仅保留系统级来源，其他文件请从 AI 助手 ＋ 添加") {
-            ToolRow("从系统日历一次性导入", "读取过去 30 天与未来一年；不是双向同步", onImportSystem, enabled = !aiLocked)
-            ToolRow("从旧版 PowerCal 迁移", "只读旧数据库，保留原文件", onMigrateLegacy, enabled = !aiLocked)
-        }
+@Composable
+private fun SettingsGroupLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 6.dp)
+    )
+}
 
-        SectionCard("备份与导出", "原生备份优先于有损格式") {
-            ToolRow(
-                "导出原生备份（Envelope v1）",
-                "单一致性快照 + SHA-256；含序号水位、草稿、提交与迁移记录；不含密钥。文件为明文敏感数据，请自行保管",
-                onExportBackup
-            )
-            ToolRow(
-                "从备份恢复",
-                "校验版本/哈希/引用；只允许恢复到空数据库；旧 flat v2 需显式确认",
-                onRestoreBackup,
-                enabled = !aiLocked
-            )
-            ToolRow("导出 ICS", "仅活动类事件；闹钟与截止的语义会被该格式丢失", onExportIcs)
-        }
+@Composable
+private fun SettingsMenuGroupCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = skinCardShape(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(Modifier.fillMaxWidth(), content = content)
+    }
+}
 
-        SectionCard("提醒可靠性", "保存 ≠ 已调度 ≠ 已触发") {
-            val exact = ReminderScheduler.exactAlarmAllowed(appContext)
-            val notifications = ReminderScheduler.notificationsAllowed(appContext)
-            StatusLine("精确闹钟权限", if (exact) "已允许" else "未允许 · 需要的提醒会显示为受阻", !exact)
-            StatusLine("通知权限", if (notifications) "已允许" else "未允许 · 触发会被记录为 BLOCKED", !notifications)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onOpenExactAlarmSettings) { Text("精确闹钟设置") }
-                OutlinedButton(onClick = onRequestNotificationPermission) { Text("通知权限") }
-            }
+@Composable
+private fun SettingsMenuRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
-                "厂商对后台与精确闹钟的限制各不相同，PowerCal 不会承诺所有设备 100% 精确响铃；" +
-                    "错过宽限窗口的提醒会记录为 MISSED 而不是补响。",
+                subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
-            OutlinedButton(onClick = onReconcile, modifier = Modifier.fillMaxWidth()) {
-                Text("按当前数据重建调度")
-            }
         }
+        Icon(
+            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "进入$title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
 
-        SectionCard("执行状态", "最近的期望调度与执行记录，最多 40 项") {
-            if (diagnostics.reminders.isEmpty()) Text("还没有启用的提醒。", style = MaterialTheme.typography.bodyMedium)
-            diagnostics.reminders.forEach { row ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${row.record.displaySeq()} · ${row.record.title}", style = MaterialTheme.typography.titleSmall)
-                    val state = row.intent?.desired
-                    Text("调度：" + when (state) {
-                        PowerStore.DesiredSchedule.PENDING -> "等待调度"
-                        PowerStore.DesiredSchedule.SCHEDULED -> "已交给系统"
-                        PowerStore.DesiredSchedule.BLOCKED -> "受阻，请检查权限"
-                        PowerStore.DesiredSchedule.CANCELLED -> "已取消"
-                        PowerStore.DesiredSchedule.FIRED -> "已触发"
-                        null -> "无待执行调度"
-                    }, style = MaterialTheme.typography.bodyMedium, color = if (state == PowerStore.DesiredSchedule.BLOCKED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                    row.intent?.androidHint?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    row.execution?.let { Text("最近执行：$it", style = MaterialTheme.typography.bodySmall) }
+@Composable
+private fun CollapsibleSectionCard(
+    title: String,
+    subtitle: String,
+    defaultExpanded: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(defaultExpanded) }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        shape = skinCardShape(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            }
-        }
-        SectionCard("诊断", "只读") {
-            StatusLine("正式事件", "${records.size} 条", false)
-            StatusLine("下一个事件序号", TemporalRecord.formatSeq(nextSequence), false)
-            StatusLine("已分配序号", "$identityCount 个（含退役）", false)
-            StatusLine("数据库版本", "v${PowerStore.VERSION} · ${PowerStore.DATABASE_NAME}", false)
-            StatusLine("视觉效果", if (effects.blur) "分层玻璃" else "简化实色界面", false)
-            StatusLine("减少动画", if (effects.reduceMotion) "已遵循系统设置" else "未启用", false)
-            records.filter { it.recurrence.isRepeating }.take(3).forEach { record ->
-                val next = RecurrenceEngine.nextOccurrence(record, System.currentTimeMillis())
-                StatusLine(
-                    "重复 #${record.eventSeq}",
-                    next?.let { "下一次 " + DraftForm.formatInstant(it.startMillis) } ?: "没有后续实例",
-                    false
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "收起" else "展开"
                 )
             }
+            if (expanded) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                content()
+            }
         }
-
-        Spacer(Modifier.height(24.dp))
     }
 }
 
