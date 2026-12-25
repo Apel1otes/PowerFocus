@@ -36,6 +36,25 @@ data class NavModuleSlot(
     val visibility: NavVisibility
 )
 
+/** Flat row representation for section-aware vertical drag-and-drop customization. */
+sealed interface NavEditorRow {
+    val key: String
+
+    data class SectionHeader(
+        val visibility: NavVisibility,
+        val title: String,
+        val hint: String
+    ) : NavEditorRow {
+        override val key: String = "header_${visibility.name}"
+    }
+
+    data class ModuleRow(
+        val slot: NavModuleSlot
+    ) : NavEditorRow {
+        override val key: String = "mod_${slot.id.name}"
+    }
+}
+
 object NavigationLayoutController {
     var revision by mutableIntStateOf(0)
         private set
@@ -176,5 +195,121 @@ object NavigationLayoutPrefs {
             list[idx] = updated
         }
         return normalize(list)
+    }
+
+    /**
+     * Groups modules into 3 visual drop zones (`BAR`, `DRAWER`, `HIDDEN`) separated by headers so
+     * dragging a module up/down adjusts BOTH order and visibility in a single natural gesture.
+     */
+    fun buildEditorRows(slots: List<NavModuleSlot>): List<NavEditorRow> {
+        val norm = normalize(slots)
+        val bar = norm.filter { it.visibility == NavVisibility.BAR }
+        val drawer = norm.filter { it.visibility == NavVisibility.DRAWER }
+        val hidden = norm.filter { it.visibility == NavVisibility.HIDDEN }
+        return buildList {
+            add(
+                NavEditorRow.SectionHeader(
+                    visibility = NavVisibility.BAR,
+                    title = "底栏显示（${bar.size}/$MAX_BAR_ITEMS）",
+                    hint = "按住右侧 ≡ 或长按上下拖动"
+                )
+            )
+            bar.forEach { add(NavEditorRow.ModuleRow(it)) }
+            add(
+                NavEditorRow.SectionHeader(
+                    visibility = NavVisibility.DRAWER,
+                    title = "更多收纳（${drawer.size}）",
+                    hint = "拖到此处收纳，不占底栏"
+                )
+            )
+            drawer.forEach { add(NavEditorRow.ModuleRow(it)) }
+            add(
+                NavEditorRow.SectionHeader(
+                    visibility = NavVisibility.HIDDEN,
+                    title = "静默隐藏（${hidden.size}）",
+                    hint = "拖到此处隐藏"
+                )
+            )
+            hidden.forEach { add(NavEditorRow.ModuleRow(it)) }
+        }
+    }
+
+    /**
+     * Moves [moduleId] by one row up (`step = -1`) or down (`step = +1`) in the flat section list.
+     * Crossing a section header automatically updates visibility; protected modules (`TIMELINE`,
+     * `TOOLS`) can reorder freely inside `BAR` but cannot be dragged out of `BAR`.
+     */
+    fun moveEditorModuleByStep(
+        slots: List<NavModuleSlot>,
+        moduleId: NavModuleId,
+        step: Int
+    ): List<NavModuleSlot> {
+        if (step != -1 && step != 1) return normalize(slots)
+        val rows = buildEditorRows(slots).toMutableList()
+        val idx = rows.indexOfFirst { it is NavEditorRow.ModuleRow && it.slot.id == moduleId }
+        if (idx < 0) return normalize(slots)
+        val targetIdx = idx + step
+        if (targetIdx < 1 || targetIdx > rows.lastIndex) return normalize(slots)
+
+        val moving = (rows[idx] as NavEditorRow.ModuleRow).slot
+        val neighbor = rows[targetIdx]
+
+        if (neighbor is NavEditorRow.ModuleRow) {
+            rows[idx] = neighbor
+            rows[targetIdx] = NavEditorRow.ModuleRow(moving)
+            return rebuildFromEditorRows(rows)
+        }
+
+        val header = neighbor as NavEditorRow.SectionHeader
+        if (moving.id.protected) return normalize(slots)
+
+        val newVis = if (step == 1) {
+            header.visibility
+        } else {
+            when (header.visibility) {
+                NavVisibility.DRAWER -> NavVisibility.BAR
+                NavVisibility.HIDDEN -> NavVisibility.DRAWER
+                NavVisibility.BAR -> NavVisibility.BAR
+            }
+        }
+        if (newVis == moving.visibility) return normalize(slots)
+
+        rows.removeAt(idx)
+        val headerIdx = rows.indexOfFirst { it is NavEditorRow.SectionHeader && it.visibility == header.visibility }
+        val insertIdx = if (step == 1) headerIdx + 1 else headerIdx
+        rows.add(insertIdx.coerceIn(1, rows.size), NavEditorRow.ModuleRow(moving.copy(visibility = newVis)))
+
+        if (newVis == NavVisibility.BAR) {
+            val drawerHeaderIdx = rows.indexOfFirst { it is NavEditorRow.SectionHeader && it.visibility == NavVisibility.DRAWER }
+            val barIndices = (1 until drawerHeaderIdx).filter { rows[it] is NavEditorRow.ModuleRow }
+            if (barIndices.size > MAX_BAR_ITEMS) {
+                val demoteIdx = barIndices.lastOrNull { barPos ->
+                    val r = rows[barPos] as NavEditorRow.ModuleRow
+                    r.slot.id != moduleId && !r.slot.id.protected
+                }
+                if (demoteIdx != null) {
+                    val demoted = (rows.removeAt(demoteIdx) as NavEditorRow.ModuleRow).slot
+                        .copy(visibility = NavVisibility.DRAWER)
+                    val newDrawerHeaderIdx = rows.indexOfFirst {
+                        it is NavEditorRow.SectionHeader && it.visibility == NavVisibility.DRAWER
+                    }
+                    rows.add(newDrawerHeaderIdx + 1, NavEditorRow.ModuleRow(demoted))
+                }
+            }
+        }
+
+        return rebuildFromEditorRows(rows)
+    }
+
+    private fun rebuildFromEditorRows(rows: List<NavEditorRow>): List<NavModuleSlot> {
+        var currentVis = NavVisibility.BAR
+        val out = mutableListOf<NavModuleSlot>()
+        for (row in rows) {
+            when (row) {
+                is NavEditorRow.SectionHeader -> currentVis = row.visibility
+                is NavEditorRow.ModuleRow -> out += row.slot.copy(visibility = currentVis)
+            }
+        }
+        return normalize(out)
     }
 }

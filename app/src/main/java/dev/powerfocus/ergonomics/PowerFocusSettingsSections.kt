@@ -5,21 +5,39 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -170,58 +188,227 @@ private fun NavigationAndModulesCard(
                 ) { Text("清爽4栏", maxLines = 1) }
             }
             Text(
-                "底栏最多保留 ${NavigationLayoutPrefs.MAX_BAR_ITEMS} 项以保证单手触控舒适；「时间轴」与「设置」受保护不可隐藏。",
+                "直接按住右侧 ≡ 拖动（或长按整行上下拖）即可调序；跨过「底栏显示 / 更多收纳 / 静默隐藏」分隔线即自动切换显示状态。「时间轴」与「设置」受保护不可移出底栏。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            slots.forEachIndexed { idx, slot ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(slot.id.label, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                slot.visibility.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+
+            val haptics = LocalHapticFeedback.current
+            val density = LocalDensity.current
+            val defaultRowHeightPx = with(density) { 54.dp.toPx() }
+            val defaultHeaderHeightPx = with(density) { 30.dp.toPx() }
+            val rowHeights = remember { mutableStateMapOf<String, Int>() }
+            var draggingId by remember { mutableStateOf<NavModuleId?>(null) }
+            var dragOffsetY by remember { mutableFloatStateOf(0f) }
+            val latestSlots by rememberUpdatedState(slots)
+            val editorRows = remember(slots) { NavigationLayoutPrefs.buildEditorRows(slots) }
+
+            fun processDragDelta(modId: NavModuleId, deltaY: Float) {
+                dragOffsetY += deltaY
+                while (true) {
+                    val curRows = NavigationLayoutPrefs.buildEditorRows(latestSlots)
+                    val curIdx = curRows.indexOfFirst { it is NavEditorRow.ModuleRow && it.slot.id == modId }
+                    if (curIdx < 0) break
+                    if (dragOffsetY > 0f && curIdx < curRows.lastIndex) {
+                        val nextRow = curRows[curIdx + 1]
+                        val stepPx = (rowHeights[nextRow.key]?.toFloat()
+                            ?: if (nextRow is NavEditorRow.SectionHeader) defaultHeaderHeightPx else defaultRowHeightPx)
+                            .coerceAtLeast(24f)
+                        if (dragOffsetY >= stepPx * 0.52f) {
+                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, modId, +1)
+                            if (moved != latestSlots) {
+                                slots = moved
+                                dragOffsetY -= stepPx
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                continue
+                            } else {
+                                dragOffsetY = dragOffsetY.coerceAtMost(stepPx * 0.25f)
+                            }
                         }
-                        FilterChip(
-                            selected = slot.visibility == NavVisibility.BAR,
-                            onClick = {
-                                val nextVis = when (slot.visibility) {
-                                    NavVisibility.BAR -> NavVisibility.DRAWER
-                                    NavVisibility.DRAWER -> if (slot.id.protected) NavVisibility.BAR else NavVisibility.HIDDEN
-                                    NavVisibility.HIDDEN -> NavVisibility.BAR
+                    } else if (dragOffsetY < 0f && curIdx > 1) {
+                        val prevRow = curRows[curIdx - 1]
+                        val stepPx = (rowHeights[prevRow.key]?.toFloat()
+                            ?: if (prevRow is NavEditorRow.SectionHeader) defaultHeaderHeightPx else defaultRowHeightPx)
+                            .coerceAtLeast(24f)
+                        if (dragOffsetY <= -stepPx * 0.52f) {
+                            val moved = NavigationLayoutPrefs.moveEditorModuleByStep(latestSlots, modId, -1)
+                            if (moved != latestSlots) {
+                                slots = moved
+                                dragOffsetY += stepPx
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                continue
+                            } else {
+                                dragOffsetY = dragOffsetY.coerceAtLeast(-stepPx * 0.25f)
+                            }
+                        }
+                    }
+                    break
+                }
+            }
+
+            fun finishDrag() {
+                if (draggingId != null) {
+                    NavigationLayoutPrefs.save(appContext, latestSlots)
+                }
+                draggingId = null
+                dragOffsetY = 0f
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                editorRows.forEach { row ->
+                    key(row.key) {
+                        when (row) {
+                            is NavEditorRow.SectionHeader -> {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onSizeChanged { rowHeights[row.key] = it.height }
+                                        .padding(top = 6.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        row.title,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = when (row.visibility) {
+                                            NavVisibility.BAR -> MaterialTheme.colorScheme.primary
+                                            NavVisibility.DRAWER -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            NavVisibility.HIDDEN -> MaterialTheme.colorScheme.outline
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        row.hint,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                                slots = NavigationLayoutPrefs.setVisibility(slots, slot.id, nextVis)
-                                NavigationLayoutPrefs.save(appContext, slots)
-                            },
-                            label = { Text(slot.visibility.label, maxLines = 1) }
-                        )
-                        IconButton(
-                            enabled = idx > 0,
-                            onClick = {
-                                slots = NavigationLayoutPrefs.move(slots, slot.id, -1)
-                                NavigationLayoutPrefs.save(appContext, slots)
-                            },
-                            modifier = Modifier.size(34.dp)
-                        ) { Icon(Icons.Default.ArrowUpward, "上移", modifier = Modifier.size(16.dp)) }
-                        IconButton(
-                            enabled = idx < slots.lastIndex,
-                            onClick = {
-                                slots = NavigationLayoutPrefs.move(slots, slot.id, 1)
-                                NavigationLayoutPrefs.save(appContext, slots)
-                            },
-                            modifier = Modifier.size(34.dp)
-                        ) { Icon(Icons.Default.ArrowDownward, "下移", modifier = Modifier.size(16.dp)) }
+                            }
+                            is NavEditorRow.ModuleRow -> {
+                                val slot = row.slot
+                                val isDragging = draggingId == slot.id
+                                val isDimmed = slot.visibility == NavVisibility.HIDDEN && !isDragging
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isDragging) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else if (slot.visibility == NavVisibility.BAR) {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainer
+                                    },
+                                    border = if (isDragging) {
+                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                    } else null,
+                                    shadowElevation = if (isDragging) 8.dp else 0.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .zIndex(if (isDragging) 10f else 0f)
+                                        .onSizeChanged { rowHeights[row.key] = it.height }
+                                        .graphicsLayer {
+                                            translationY = if (isDragging) dragOffsetY else 0f
+                                            scaleX = if (isDragging) 1.02f else 1f
+                                            scaleY = if (isDragging) 1.02f else 1f
+                                            alpha = if (isDimmed) 0.62f else 1f
+                                        }
+                                        .pointerInput(slot.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    draggingId = slot.id
+                                                    dragOffsetY = 0f
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    processDragDelta(slot.id, dragAmount.y)
+                                                },
+                                                onDragEnd = { finishDrag() },
+                                                onDragCancel = { finishDrag() }
+                                            )
+                                        }
+                                ) {
+                                    Row(
+                                        Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = when (slot.id) {
+                                                NavModuleId.TIMELINE -> Icons.Default.Timeline
+                                                NavModuleId.MONTH -> Icons.Default.CalendarMonth
+                                                NavModuleId.FOCUS -> Icons.Default.Bolt
+                                                NavModuleId.LEDGER -> Icons.Default.AccountBalanceWallet
+                                                NavModuleId.STATS -> Icons.Default.Insights
+                                                NavModuleId.MONITOR -> Icons.Default.Shield
+                                                NavModuleId.MEMO -> Icons.Default.Checklist
+                                                NavModuleId.AI -> Icons.Default.AutoAwesome
+                                                NavModuleId.TOOLS -> Icons.Default.Settings
+                                            },
+                                            contentDescription = null,
+                                            tint = if (slot.visibility == NavVisibility.BAR) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    slot.id.label,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (slot.visibility == NavVisibility.BAR) FontWeight.Medium else FontWeight.Normal
+                                                )
+                                                if (slot.id.protected) {
+                                                    Text(
+                                                        "固定底栏",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                slot.id.shortDesc,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        // Dedicated 48x48dp immediate vertical drag handle (no long-press wait)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .pointerInput(slot.id) {
+                                                    detectDragGestures(
+                                                        onDragStart = {
+                                                            draggingId = slot.id
+                                                            dragOffsetY = 0f
+                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        },
+                                                        onDrag = { change, dragAmount ->
+                                                            change.consume()
+                                                            processDragDelta(slot.id, dragAmount.y)
+                                                        },
+                                                        onDragEnd = { finishDrag() },
+                                                        onDragCancel = { finishDrag() }
+                                                    )
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Default.DragHandle,
+                                                contentDescription = "按住上下拖动${slot.id.label}",
+                                                tint = if (isDragging) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

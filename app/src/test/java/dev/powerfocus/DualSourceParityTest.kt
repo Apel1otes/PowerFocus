@@ -132,6 +132,25 @@ class DualSourceParityTest {
         NavigationLayoutPrefs.save(ctx, slots)
         val reloaded = NavigationLayoutPrefs.load(ctx)
         assertEquals(slots.map { it.id to it.visibility }, reloaded.map { it.id to it.visibility })
+
+        // Dragging STATS up across the DRAWER header promotes it to BAR and slides last non-protected BAR item down
+        var dragSlots = NavigationLayoutPrefs.defaultSlots()
+        assertEquals(NavVisibility.DRAWER, dragSlots.first { it.id == NavModuleId.STATS }.visibility)
+        dragSlots = NavigationLayoutPrefs.moveEditorModuleByStep(dragSlots, NavModuleId.STATS, -1)
+        assertEquals(NavVisibility.BAR, dragSlots.first { it.id == NavModuleId.STATS }.visibility)
+        assertEquals(NavigationLayoutPrefs.MAX_BAR_ITEMS, dragSlots.count { it.visibility == NavVisibility.BAR })
+
+        // Dragging MONTH down across DRAWER header demotes it to DRAWER, and further down across HIDDEN hides it
+        var monthSlots = NavigationLayoutPrefs.defaultSlots()
+        repeat(8) { monthSlots = NavigationLayoutPrefs.moveEditorModuleByStep(monthSlots, NavModuleId.MONTH, +1) }
+        assertEquals(NavVisibility.DRAWER, monthSlots.first { it.id == NavModuleId.MONTH }.visibility)
+        repeat(6) { monthSlots = NavigationLayoutPrefs.moveEditorModuleByStep(monthSlots, NavModuleId.MONTH, +1) }
+        assertEquals(NavVisibility.HIDDEN, monthSlots.first { it.id == NavModuleId.MONTH }.visibility)
+
+        // Protected TIMELINE can reorder within BAR but cannot be dragged out of BAR
+        var protectedSlots = NavigationLayoutPrefs.defaultSlots()
+        repeat(10) { protectedSlots = NavigationLayoutPrefs.moveEditorModuleByStep(protectedSlots, NavModuleId.TIMELINE, +1) }
+        assertEquals(NavVisibility.BAR, protectedSlots.first { it.id == NavModuleId.TIMELINE }.visibility)
     }
 
     @Test
