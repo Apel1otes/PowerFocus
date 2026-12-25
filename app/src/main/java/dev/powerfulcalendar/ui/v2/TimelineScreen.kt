@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -65,6 +66,38 @@ internal fun stepZoomInHours(currentHours: Double): Double =
 
 internal fun isCourseRecord(record: TemporalRecord): Boolean =
     record.source == "course" || record.source.startsWith("course:")
+
+internal fun isFocusRecord(record: TemporalRecord): Boolean =
+    record.source == "focus" || record.source.startsWith("focus:")
+
+/**
+ * Three unmistakable geometric shapes for the three temporal primitives:
+ * 1. ALARM (start-only, left): smooth capsule/pill anchored below its start instant.
+ * 2. EVENT (start..end period, right — incl. courses & focus): structured vertical interval block.
+ * 3. DDL (end-only, left): pointed flag-chevron ribbon anchored above its cutoff instant.
+ */
+internal val AlarmPillShape = RoundedCornerShape(
+    topStart = 18.dp,
+    bottomStart = 18.dp,
+    topEnd = 5.dp,
+    bottomEnd = 18.dp
+)
+
+internal val EventIntervalShape = RoundedCornerShape(6.dp)
+
+internal val DeadlineFlagShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val tip = (h * 0.30f).coerceAtMost(w * 0.22f)
+    val notch = (h * 0.18f).coerceAtMost(w * 0.14f)
+    moveTo(0f, 0f)
+    lineTo(w - tip, 0f)
+    lineTo(w, h * 0.5f)
+    lineTo(w - tip, h)
+    lineTo(0f, h)
+    lineTo(notch, h * 0.5f)
+    close()
+}
 
 private class ViewportGestureState {
     var active: Boolean = false
@@ -219,8 +252,14 @@ fun TimelineScreen(
                     Icon(Icons.Default.Add, "新建事件")
                 }
                 DropdownMenu(expanded = createMenu, onDismissRequest = { createMenu = false }) {
+                    val menuLabels = mapOf(
+                        TemporalKind.ALARM to "闹钟（仅开始 · 左侧）",
+                        TemporalKind.ACTIVITY to "事件（起止时段 · 右侧）",
+                        TemporalKind.DEADLINE to "DDL（仅截止 · 左侧）",
+                        TemporalKind.MEMO to "备忘（无时刻待办）"
+                    )
                     TemporalKind.entries.forEach { kind ->
-                        DropdownMenuItem(text = { Text(kind.label) }, onClick = {
+                        DropdownMenuItem(text = { Text(menuLabels[kind] ?: kind.label) }, onClick = {
                             createMenu = false
                             onCreate(kind, TimelineCoordinate.snap(camera.anchorMillis, camera.hours, zone))
                         })
@@ -282,6 +321,28 @@ fun TimelineScreen(
                 }
             }
         }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                "左：● 闹钟(仅开始)  ⚑ DDL(仅截止)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "右：▮ 事件(含课表/专注)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (blockedReminders > 0) Surface(onClick = onOpenTools, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             shape = GlassShapes.chip, color = MaterialTheme.colorScheme.errorContainer) {
             Row(Modifier.heightIn(min = 48.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -324,24 +385,16 @@ fun TimelineScreen(
             val unlocked by rememberUpdatedState(!aiLocked)
             // All true overlapping events get independent lanes. Excess columns scroll sideways;
             // event boxes are never compressed into 8dp stripes or replaced by an overflow band.
-            // Course occurrences live in their own leftmost column aligned with the time ruler.
+            // Left wing: ALARM (start-only) & DEADLINE/DDL (end-only).
+            // Right wing: ACTIVITY / Events (start..end period), including Courses and Focus sessions.
             // MEMO is date-only and does not occupy a minute-scale lane.
-            val courseProjection = remember(projection) {
-                projection.filter { isCourseRecord(it.record) && it.record.kind == TemporalKind.ACTIVITY }
-            }
-            val courseLayout = remember(courseProjection) {
-                TimelineLayout.layout(courseProjection.map { it.record })
-            }
             val layout = remember(projection) {
                 val projected = projection.map { it.record }
                     .filterNot { it.kind == TemporalKind.MEMO }
-                    .filterNot { isCourseRecord(it) && it.kind == TemporalKind.ACTIVITY }
                 TimelineLayout.layout(projected)
             }
-            val hasCourses = courseProjection.isNotEmpty()
-            val courseColWidth = if (hasCourses) minOf(102.dp, viewportWidth * 0.28f) else 0.dp
-            val axisAreaWidth = (viewportWidth - courseColWidth).coerceAtLeast(120.dp)
-            val axisCenterXDp = courseColWidth + axisAreaWidth / 2
+            val axisAreaWidth = viewportWidth.coerceAtLeast(120.dp)
+            val axisCenterXDp = axisAreaWidth / 2
             val axisCenterXPx = with(density) { axisCenterXDp.toPx() }
             val textMeasurer = rememberTextMeasurer()
             val nowBadgeObstacles = mutableListOf<Rect>()
@@ -382,11 +435,7 @@ fun TimelineScreen(
                     }
                 })
             }.semantics {
-                contentDescription = if (hasCourses) {
-                    "中央时间轴，最左侧课表专栏，左侧闹钟与截止，右侧活动"
-                } else {
-                    "中央时间轴，左侧闹钟，右侧活动和截止"
-                }
+                contentDescription = "中央时间轴，左侧闹钟与DDL，右侧事件（含课表与专注）"
                 customActions = listOf(
                     CustomAccessibilityAction("向后浏览半屏") { changeCamera(camera.copy(anchorMillis = camera.anchorMillis + halfSpan)); true },
                     CustomAccessibilityAction("向前浏览半屏") { changeCamera(camera.copy(anchorMillis = camera.anchorMillis - halfSpan)); true }
@@ -394,153 +443,8 @@ fun TimelineScreen(
             }) {
                 TimelineCanvas(camera.anchorMillis, camera.hours, height, width, nowMillis, zone, centerXPx = axisCenterXPx)
 
-                // Dedicated leftmost Course Schedule Column aligned with the central time ruler
-                if (hasCourses) {
-                    val courseSpacing = 3.dp
-                    val courseLanes = (courseLayout.items.maxOfOrNull { it.lane + 1 } ?: 1)
-                    val courseLaneWidth = maxOf(94.dp, (courseColWidth - 6.dp).coerceAtLeast(56.dp))
-                    val courseContentWidth = maxOf(courseColWidth - 2.dp, (courseLaneWidth + courseSpacing) * courseLanes - courseSpacing)
-                    val courseScroll = rememberScrollState(0)
-                    val courseAccent = MaterialTheme.colorScheme.secondary
-                    Box(
-                        Modifier
-                            .offset(x = 0.dp)
-                            .width(courseColWidth)
-                            .fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f))
-                            .testTag("timeline-course-column")
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(end = 2.dp)
-                                .clipToBounds()
-                                .horizontalScroll(courseScroll)
-                                .testTag("timeline-course-lanes")
-                        ) {
-                            Box(Modifier.width(courseContentWidth).fillMaxHeight()) {
-                                courseLayout.items.forEach { item ->
-                                    val y = TimelineCoordinate.yOf(item.anchorMillis, camera.anchorMillis, height, camera.hours)
-                                    val endY = TimelineCoordinate.yOf(item.record.spanEndMillis() ?: item.anchorMillis, camera.anchorMillis, height, camera.hours)
-                                    if (endY < -80 || y > height + 80) return@forEach
-                                    val span = ActivityGeometry.visible(
-                                        item.anchorMillis,
-                                        item.record.endMillis ?: item.anchorMillis,
-                                        camera.anchorMillis,
-                                        height,
-                                        camera.hours
-                                    ) ?: return@forEach
-                                    val key = slotKeys[item.record] ?: "${item.record.eventSeq}:${item.anchorMillis}"
-                                    val cardHeight = with(density) { span.heightPx.toDp() }
-                                    val hitHeight = maxOf(cardHeight, 1.dp)
-                                    val x = (courseLaneWidth + courseSpacing) * item.lane + 2.dp
-                                    val topDp = with(density) { span.topPx.toDp() }
-                                    val leftPx = with(density) { (x.roundToPx() - courseScroll.value).toFloat() }
-                                    nowBadgeObstacles += Rect(
-                                        left = leftPx,
-                                        top = span.topPx,
-                                        right = leftPx + with(density) { courseLaneWidth.toPx() },
-                                        bottom = span.topPx + span.heightPx
-                                    )
-                                    key("course-$key") {
-                                        Surface(
-                                            onClick = { if (dragKey == null) open(item.record) },
-                                            modifier = Modifier
-                                                .offset(x, topDp)
-                                                .width(courseLaneWidth)
-                                                .height(hitHeight)
-                                                .testTag("timeline-course-${item.record.eventSeq}-${key.hashCode().toUInt().toString(16)}")
-                                                .semantics {
-                                                    contentDescription = "课表，${item.record.title}，${item.record.location}，${TemporalText.summarize(item.record)}"
-                                                },
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.86f),
-                                            border = BorderStroke(1.dp, courseAccent.copy(alpha = 0.72f))
-                                        ) {
-                                            Box(Modifier.fillMaxSize()) {
-                                                Box(
-                                                    Modifier
-                                                        .align(Alignment.CenterStart)
-                                                        .width(3.dp)
-                                                        .fillMaxHeight()
-                                                        .background(courseAccent)
-                                                )
-                                                if (cardHeight >= 32.dp) {
-                                                    Column(
-                                                        Modifier
-                                                            .fillMaxSize()
-                                                            .padding(start = 6.dp, end = 3.dp, top = 2.dp, bottom = 2.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                                                    ) {
-                                                        Text(
-                                                            item.record.title,
-                                                            fontSize = 11.5.sp,
-                                                            lineHeight = 13.5.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                            maxLines = 2,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                        if (cardHeight >= 52.dp && item.record.location.isNotBlank()) {
-                                                            Text(
-                                                                item.record.location,
-                                                                fontSize = 9.5.sp,
-                                                                lineHeight = 11.sp,
-                                                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        // For short courses that cannot fit a 2-line title inside, place a 2-line label cleanly above the box
-                                        if (cardHeight < 32.dp) {
-                                            Text(
-                                                text = item.record.title,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 13.5.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = courseAccent,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .offset(x = x + 2.dp, y = (topDp - 29.dp).coerceAtLeast(0.dp))
-                                                    .width(courseLaneWidth)
-                                                    .clickable(enabled = !aiLocked) { open(item.record) }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        // Hairline vertical divider separating Course Column from Timeline Wings
-                        Box(
-                            Modifier
-                                .align(Alignment.CenterEnd)
-                                .width(1.dp)
-                                .fillMaxHeight()
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(bottomEnd = 8.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
-                            modifier = Modifier.align(Alignment.TopStart)
-                        ) {
-                            Text(
-                                "课表",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
                 val gutter = 20.dp
-                val wingMargin = if (hasCourses) 6.dp else 12.dp
+                val wingMargin = 10.dp
                 val leftSide = (axisAreaWidth / 2 - gutter - wingMargin).coerceAtLeast(24.dp)
                 val rightSide = (axisAreaWidth / 2 - gutter - wingMargin).coerceAtLeast(24.dp)
                 // Keep each wing's scroll independent of the vertical time camera.
@@ -713,6 +617,35 @@ fun TimelineScreen(
                             if (point) {
                                 AxisPointMarker(item.record, item.anchorMillis, zone)
                             } else {
+                            val isCourse = isCourseRecord(item.record)
+                            val isFocus = isFocusRecord(item.record)
+                            val accentColor = when {
+                                isCourse -> MaterialTheme.colorScheme.secondary
+                                isFocus -> MaterialTheme.colorScheme.tertiary
+                                else -> kindColor(item.record.kind)
+                            }
+                            val cardBgColor = when {
+                                dragKey == key -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                isCourse -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.88f)
+                                isFocus -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.86f)
+                                else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                            }
+                            val titleColor = when {
+                                isCourse -> MaterialTheme.colorScheme.onSecondaryContainer
+                                isFocus -> MaterialTheme.colorScheme.onTertiaryContainer
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                            val subTextColor = when {
+                                isCourse -> MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f)
+                                isFocus -> MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.82f)
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                            val categoryTag = when {
+                                isCourse -> "课表"
+                                item.record.source == "focus:live" -> "专注中"
+                                isFocus -> "专注"
+                                else -> null
+                            }
                             Box(Modifier.fillMaxSize()) {
                                 Box(
                                     Modifier.align(Alignment.TopStart)
@@ -720,67 +653,92 @@ fun TimelineScreen(
                                         .height(cardHeight)
                                         .testTag("timeline-event-geometry-${item.record.eventSeq}-" +
                                             key.hashCode().toUInt().toString(16))
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(
-                                            if (dragKey == key) MaterialTheme.colorScheme.surfaceContainerHighest
-                                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                                        )
+                                        .clip(EventIntervalShape)
+                                        .background(cardBgColor)
                                         .border(
                                             1.dp,
-                                            kindColor(item.record.kind).copy(alpha = 0.72f),
-                                            RoundedCornerShape(5.dp)
+                                            accentColor.copy(alpha = 0.78f),
+                                            EventIntervalShape
                                         )
                                 ) {
-                                    Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight()
-                                        .background(kindColor(item.record.kind)))
+                                    Box(Modifier.align(Alignment.CenterStart).width(3.5.dp).fillMaxHeight()
+                                        .background(accentColor))
                                     if (showTitleInsideBox) {
                                         Column(
                                             Modifier
                                                 .fillMaxSize()
-                                                .padding(start = 6.dp, end = 4.dp, top = 3.dp, bottom = 2.dp),
+                                                .padding(start = 7.dp, end = 4.dp, top = 3.dp, bottom = 2.dp),
                                             verticalArrangement = Arrangement.spacedBy(1.dp)
                                         ) {
-                                            if (cardHeight >= 56.dp) {
-                                                Text(
-                                                    Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
-                                                    fontSize = 10.sp,
-                                                    lineHeight = 11.sp,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    overflow = TextOverflow.Clip
-                                                )
+                                            if (cardHeight >= 56.dp || categoryTag != null) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    if (categoryTag != null) {
+                                                        Text(
+                                                            categoryTag,
+                                                            fontSize = 9.sp,
+                                                            lineHeight = 10.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = accentColor,
+                                                            maxLines = 1,
+                                                            softWrap = false
+                                                        )
+                                                    }
+                                                    if (cardHeight >= 56.dp) {
+                                                        Text(
+                                                            Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
+                                                            fontSize = 10.sp,
+                                                            lineHeight = 11.sp,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            color = subTextColor,
+                                                            overflow = TextOverflow.Clip
+                                                        )
+                                                    }
+                                                }
                                             }
                                             Text(
                                                 item.record.title,
                                                 fontSize = 12.sp,
                                                 lineHeight = 14.5.sp,
                                                 fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurface,
+                                                color = titleColor,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.testTag(
                                                     "timeline-inside-title-${item.record.eventSeq}-${key.hashCode().toUInt().toString(16)}"
                                                 )
                                             )
+                                            if (isCourse && cardHeight >= 68.dp && item.record.location.isNotBlank()) {
+                                                Text(
+                                                    item.record.location,
+                                                    fontSize = 9.5.sp,
+                                                    lineHeight = 11.sp,
+                                                    color = subTextColor,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
-                                        if (cardHeight >= 76.dp) {
+                                        if (cardHeight >= 80.dp) {
                                             Text(
                                                 Instant.ofEpochMilli(item.record.endMillis ?: item.anchorMillis)
                                                     .atZone(zone).format(CLOCK_FORMAT),
-                                                Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 2.dp),
+                                                Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = 2.dp),
                                                 fontSize = 10.sp,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = subTextColor,
                                                 overflow = TextOverflow.Clip
                                             )
                                         }
                                     } else if (cardHeight >= 24.dp) {
                                         Text(Instant.ofEpochMilli(item.anchorMillis).atZone(zone).format(CLOCK_FORMAT),
-                                            Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 1.dp),
+                                            Modifier.align(Alignment.TopStart).padding(start = 7.dp, top = 1.dp),
                                             fontSize = 10.sp, maxLines = 1, softWrap = false,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = subTextColor,
                                             overflow = TextOverflow.Clip)
                                     }
                                 }
@@ -913,32 +871,41 @@ fun TimelineScreen(
 }
 
 /**
- * Different temporal primitives must never share the same rectangle.
- * ALARM = line at the top with its label BELOW.
- * DEADLINE = label ABOVE a line exactly at its occurrence instant.
- * ACTIVITY is the only interval rectangle, rendered in the viewport loop.
+ * Three distinct geometric shapes for the three temporal primitives:
+ * - ALARM (start-only, left): capsule/pill shape anchored immediately BELOW its exact start-instant line.
+ * - DEADLINE / DDL (end-only, left): pointed flag-chevron ribbon anchored immediately ABOVE its cutoff line.
+ * - ACTIVITY / Event (start..end, right): structured vertical interval block, rendered in the viewport loop.
  */
 @Composable
 private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone: ZoneId) {
     val color = kindColor(record.kind)
-    val boxShape = RoundedCornerShape(5.dp)
-    val boxFill = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val boxBorder = BorderStroke(1.dp, color.copy(alpha = 0.68f))
-    // Full title rendered by measured outside-title fold; each point event keeps its own distinct bordered box
-    // anchored directly to its true instant line (ALARM below top line; DEADLINE above bottom line).
+    val boxFill = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+    val boxBorder = BorderStroke(1.2.dp, color.copy(alpha = 0.78f))
     Column(Modifier.fillMaxSize()) {
         if (record.kind == TemporalKind.DEADLINE) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(38.dp),
-                    shape = boxShape,
-                    color = boxFill,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                        .testTag("timeline-shape-deadline-${record.eventSeq}"),
+                    shape = DeadlineFlagShape,
+                    color = color.copy(alpha = 0.11f),
                     border = boxBorder
                 ) {
-                    if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
-                        Box(Modifier.fillMaxSize()) {
-                            SkinImage(SkinSlot.DEADLINE_MARKER,
-                                Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(15.dp))
+                    Box(Modifier.fillMaxSize()) {
+                        if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
+                            SkinImage(
+                                SkinSlot.DEADLINE_MARKER,
+                                Modifier.align(Alignment.CenterEnd).padding(end = 9.dp).size(14.dp)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Flag,
+                                contentDescription = null,
+                                tint = color.copy(alpha = 0.85f),
+                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 9.dp).size(13.dp)
+                            )
                         }
                     }
                 }
@@ -947,18 +914,28 @@ private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone
         HorizontalDivider(color = color, thickness = LocalSkinVisual.current.pointLineDp.dp)
         if (record.kind == TemporalKind.ALARM) {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(38.dp),
-                shape = boxShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(38.dp)
+                    .testTag("timeline-shape-alarm-${record.eventSeq}"),
+                shape = AlarmPillShape,
                 color = boxFill,
                 border = boxBorder
             ) {
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 3.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
                     if (skinPainter(SkinSlot.ALARM_MARKER) != null) {
-                        SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(15.dp))
+                        SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(14.dp))
+                    } else {
+                        Icon(
+                            Icons.Default.Alarm,
+                            contentDescription = null,
+                            tint = color.copy(alpha = 0.85f),
+                            modifier = Modifier.size(13.dp)
+                        )
                     }
                 }
             }

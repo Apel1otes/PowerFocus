@@ -7,6 +7,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,7 +80,7 @@ fun NativeAiChatScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("AI 助手", style = MaterialTheme.typography.titleLarge)
-                Text("聊天 · 文件理解 · 日程 Skills",
+                Text("全板块助手 · 日程 / 专注 / 记账 / 监控 / 统计",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -115,13 +117,31 @@ fun NativeAiChatScreen(
         }
 
         if (messages.isEmpty()) {
-            Text(
-                "在这里直接聊天，或点 + 上传图片、ICS、文档和表格。" +
-                    " 通常 AI 会主动提供结构化提案；长按消息创建仅用于识别失败后的手动补救。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "我可以帮你处理时间轴（闹钟 / 事件 / DDL）、启动或补录专注、快捷记账、切换应用监控、总结全局统计，也支持上传图片和课表文件。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val quickPrompts = listOf(
+                    "总结今日状态",
+                    "午饭花了 25 元",
+                    "帮我专注高数 25 分钟",
+                    "开启考前冲刺",
+                    "时间轴三种事件怎么看"
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(quickPrompts) { prompt ->
+                        AssistChip(
+                            onClick = { if (!busy) onSend(prompt) },
+                            label = { Text(prompt, maxLines = 1) }
+                        )
+                    }
+                }
+            }
         }
 
         LazyColumn(
@@ -155,7 +175,7 @@ fun NativeAiChatScreen(
                                     if (!mine && skinPainter(SkinSlot.AI_AVATAR) != null) {
                                         SkinImage(SkinSlot.AI_AVATAR, Modifier.size(19.dp))
                                     }
-                                    Text(if (mine) "我" else "PowerCal AI",
+                                    Text(if (mine) "我" else "PowerFocus AI",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

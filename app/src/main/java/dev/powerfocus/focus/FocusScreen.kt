@@ -76,6 +76,7 @@ fun FocusScreen(
     onDataChanged: () -> Unit,
     onOpenStats: (() -> Unit)? = null,
     onOpenMonitor: (() -> Unit)? = null,
+    onSessionRecorded: (FocusSessionRecord) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -142,6 +143,11 @@ fun FocusScreen(
     }
 
     LaunchedEffect(Unit) { reload() }
+
+    // Mirror active focus timer onto Timeline right wing in real time
+    LaunchedEffect(timer) {
+        FocusTimelineBridge.activeTimer = timer.takeIf { it.active }
+    }
 
     fun startTimer(target: FocusLaunchTarget) {
         val mins = target.customMinutes ?: when (target.mode) {
@@ -843,26 +849,25 @@ fun FocusScreen(
                     val note = reflection.trim()
                     pendingCompletion = null
                     scope.launch {
+                        val session = FocusSessionRecord(
+                            startedAtMillis = done.startedAtMillis,
+                            endedAtMillis = System.currentTimeMillis(),
+                            durationMinutes = done.elapsedMinutes,
+                            mode = done.mode,
+                            title = done.title,
+                            nodeId = done.nodeId,
+                            checkInId = done.checkInId,
+                            linkedEventSeq = done.linkedEventSeq,
+                            completed = true,
+                            reflection = note
+                        )
                         withContext(Dispatchers.IO) {
-                            store.recordSession(
-                                FocusSessionRecord(
-                                    startedAtMillis = done.startedAtMillis,
-                                    endedAtMillis = System.currentTimeMillis(),
-                                    durationMinutes = done.elapsedMinutes,
-                                    mode = done.mode,
-                                    title = done.title,
-                                    nodeId = done.nodeId,
-                                    checkInId = done.checkInId,
-                                    linkedEventSeq = done.linkedEventSeq,
-                                    completed = true,
-                                    reflection = note
-                                ),
-                                zone
-                            )
+                            store.recordSession(session, zone)
                         }
+                        onSessionRecorded(session)
                         reload()
                         onDataChanged()
-                        onShowUndoNotice("已记录 ${done.elapsedMinutes} 分钟专注", null)
+                        onShowUndoNotice("已记录 ${done.elapsedMinutes} 分钟专注（已同步至时间轴）", null)
                     }
                 }) { Text("保存记录") }
             }
@@ -978,10 +983,11 @@ fun FocusScreen(
                         )
                         scope.launch {
                             withContext(Dispatchers.IO) { store.recordSession(rec, zone) }
+                            onSessionRecorded(rec)
                             manualBackfillOpen = false
                             reload()
                             onDataChanged()
-                            onShowUndoNotice("已补录「${rec.title}」${mins} 分钟", null)
+                            onShowUndoNotice("已补录「${rec.title}」${mins} 分钟（已同步至时间轴）", null)
                         }
                     }
                 ) { Text("保存补录") }

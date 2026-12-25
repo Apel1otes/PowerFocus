@@ -52,9 +52,8 @@ class TimelineFiveOverlapAndCourseColumnTest {
             zoneId = zone.id
         )
 
-    private fun eventTag(record: TemporalRecord): String {
-        val anchor = record.anchorMillis()!!
-        val localStart = Instant.ofEpochMilli(anchor).atZone(record.zone).toLocalDateTime()
+    private fun eventTag(record: TemporalRecord, startMillis: Long = record.anchorMillis()!!): String {
+        val localStart = Instant.ofEpochMilli(startMillis).atZone(record.zone).toLocalDateTime()
         val key = "${record.eventSeq}:${RecurrenceEngine.keyFor(localStart)}"
         return "timeline-event-${record.eventSeq}-${key.hashCode().toUInt().toString(16)}"
     }
@@ -240,14 +239,18 @@ class TimelineFiveOverlapAndCourseColumnTest {
             }
         }
 
-        // Week 1 (Odd week): Course column sits at leftmost edge and course is visible & tappable
-        val courseCol = ui.onNodeWithTag("timeline-course-column").assertIsDisplayed()
-        val leftWing = ui.onNodeWithTag("timeline-left-lanes")
+        // Week 1 (Odd week): Course is an Event (ACTIVITY) rendered in the RIGHT wing, visible & tappable
+        val rightWing = ui.onNodeWithTag("timeline-right-lanes").assertIsDisplayed()
+        val leftWing = ui.onNodeWithTag("timeline-left-lanes").assertIsDisplayed()
+        val week1Card = ui.onNodeWithTag(eventTag(course, week1Start)).assertIsDisplayed()
         assertTrue(
-            "Course column must sit to the left of regular timeline wings",
-            courseCol.fetchSemanticsNode().boundsInRoot.right <= leftWing.fetchSemanticsNode().boundsInRoot.left + 2f
+            "Course (Event) must sit in the right wing of the timeline",
+            week1Card.fetchSemanticsNode().boundsInRoot.left >= leftWing.fetchSemanticsNode().boundsInRoot.right
         )
-        val week1Card = ui.onNodeWithTag(courseTag(course, week1Start)).assertIsDisplayed()
+        assertTrue(
+            "Course (Event) must sit inside the right wing bounds",
+            week1Card.fetchSemanticsNode().boundsInRoot.left >= rightWing.fetchSemanticsNode().boundsInRoot.left - 2f
+        )
         week1Card.performClick()
         ui.waitForIdle()
         assertEquals("高等数学", openedCourse?.title)
@@ -255,7 +258,7 @@ class TimelineFiveOverlapAndCourseColumnTest {
         // Week 2 (Even week): Odd-week course must NOT appear
         ui.runOnIdle { cam.value = TimelineCoordinate.Camera(week2Noon, 12.0) }
         ui.waitForIdle()
-        ui.onNodeWithTag(courseTag(course, week2Start)).assertDoesNotExist()
+        ui.onNodeWithTag(eventTag(course, week2Start)).assertDoesNotExist()
         store.close()
     }
 
@@ -306,18 +309,21 @@ class TimelineFiveOverlapAndCourseColumnTest {
             }
         }
 
-        // Overlapping courses both exist inside course column and scroll horizontally into separate columns
-        val cATag = courseTag(courseA, courseA.startMillis!!)
-        val cBTag = courseTag(courseB, courseB.startMillis!!)
+        // Overlapping courses both exist inside the RIGHT event wing and scroll horizontally into separate columns
+        val cATag = eventTag(courseA, courseA.startMillis!!)
+        val cBTag = eventTag(courseB, courseB.startMillis!!)
         ui.onNodeWithTag(cATag).assertIsDisplayed()
         ui.onNodeWithTag(cBTag).assertExists()
         val cABounds = ui.onNodeWithTag(cATag).fetchSemanticsNode().boundsInRoot
-        val courseLanes = ui.onNodeWithTag("timeline-course-lanes")
-        repeat(4) { courseLanes.performTouchInput { swipeLeft() } }
+        val rightLanes = ui.onNodeWithTag("timeline-right-lanes")
+        repeat(4) { rightLanes.performTouchInput { swipeLeft() } }
         ui.waitForIdle()
         val cBBounds = ui.onNodeWithTag(cBTag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals("Overlapping courses must stay vertically aligned to true time", cABounds.top, cBBounds.top, 1.5f)
         assertEquals("Overlapping courses must keep identical duration height", cABounds.bottom, cBBounds.bottom, 1.5f)
+        // Scroll right wing back to lane 0 so shortEvent's outside title is back in the visible viewport
+        repeat(4) { rightLanes.performTouchInput { swipeRight() } }
+        ui.waitForIdle()
 
         // Short 5-minute event keeps its true tiny geometry height (not stretched to match a 2h event)
         val shortKey = "${shortEvent.eventSeq}:${RecurrenceEngine.keyFor(Instant.ofEpochMilli(shortEvent.startMillis!!).atZone(zone).toLocalDateTime())}"

@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandLess
@@ -163,11 +162,11 @@ private fun NavigationDragCustomizationCard(
                     onClick = {
                         slots = NavigationLayoutPrefs.defaultSlots()
                         NavigationLayoutPrefs.save(appContext, slots)
-                        onNotice("已恢复默认 6 栏导航")
+                        onNotice("已恢复默认 5 栏导航")
                     },
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 6.dp)
-                ) { Text("默认6栏", maxLines = 1) }
+                ) { Text("默认5栏", maxLines = 1) }
                 OutlinedButton(
                     onClick = {
                         val preset = listOf(
@@ -177,7 +176,6 @@ private fun NavigationDragCustomizationCard(
                             NavModuleSlot(NavModuleId.MONITOR, NavVisibility.BAR),
                             NavModuleSlot(NavModuleId.STATS, NavVisibility.BAR),
                             NavModuleSlot(NavModuleId.TOOLS, NavVisibility.BAR),
-                            NavModuleSlot(NavModuleId.MONTH, NavVisibility.DRAWER),
                             NavModuleSlot(NavModuleId.AI, NavVisibility.DRAWER),
                             NavModuleSlot(NavModuleId.MEMO, NavVisibility.DRAWER)
                         )
@@ -195,7 +193,6 @@ private fun NavigationDragCustomizationCard(
                             NavModuleSlot(NavModuleId.FOCUS, NavVisibility.BAR),
                             NavModuleSlot(NavModuleId.LEDGER, NavVisibility.BAR),
                             NavModuleSlot(NavModuleId.TOOLS, NavVisibility.BAR),
-                            NavModuleSlot(NavModuleId.MONTH, NavVisibility.DRAWER),
                             NavModuleSlot(NavModuleId.STATS, NavVisibility.DRAWER),
                             NavModuleSlot(NavModuleId.MONITOR, NavVisibility.DRAWER),
                             NavModuleSlot(NavModuleId.AI, NavVisibility.DRAWER),
@@ -452,7 +449,6 @@ private fun NavigationDragCustomizationCard(
                                         Icon(
                                             imageVector = when (slot.id) {
                                                 NavModuleId.TIMELINE -> Icons.Default.Timeline
-                                                NavModuleId.MONTH -> Icons.Default.CalendarMonth
                                                 NavModuleId.FOCUS -> Icons.Default.Bolt
                                                 NavModuleId.LEDGER -> Icons.Default.AccountBalanceWallet
                                                 NavModuleId.STATS -> Icons.Default.Insights

@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Settings
@@ -40,12 +39,6 @@ internal fun NativePowerNavigation(selected: VisualTab?, onSelect: (VisualTab) -
             onClick = { onSelect(VisualTab.TIMELINE) },
             icon = { Icon(Icons.Default.Timeline, contentDescription = null) },
             label = { Text("时间轴") }
-        )
-        NavigationBarItem(
-            selected = selected == VisualTab.MONTH,
-            onClick = { onSelect(VisualTab.MONTH) },
-            icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-            label = { Text("日历") }
         )
         NavigationBarItem(
             selected = selected == VisualTab.FOCUS,
@@ -103,7 +96,6 @@ internal fun CustomizablePowerNavigation(
                 icon = {
                     when (mod) {
                         NavModuleId.TIMELINE -> Icon(Icons.Default.Timeline, contentDescription = null)
-                        NavModuleId.MONTH -> Icon(Icons.Default.CalendarMonth, contentDescription = null)
                         NavModuleId.FOCUS -> Icon(Icons.Default.Bolt, contentDescription = null)
                         NavModuleId.LEDGER -> Icon(Icons.Default.AccountBalanceWallet, contentDescription = null)
                         NavModuleId.STATS -> Icon(Icons.Default.Insights, contentDescription = null)

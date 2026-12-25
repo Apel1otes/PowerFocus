@@ -72,14 +72,19 @@ class DualSourceParityTest {
         // Row 2: MONTH (102..160dp)  -> center ~ 131dp
         // Row 3: FOCUS (166..224dp)  -> center ~ 195dp
         // Row 4: LEDGER (230..288dp)
-        // Row 5: AI (294..352dp)
-        // Row 6: TOOLS (358..416dp)
-        // Row 7: header_DRAWER (422..454dp)
-        // Row 8: STATS (460..518dp)  -> center ~ 489dp
+        // Default layout (5 BAR items, MONTH removed):
+        // Row 0: header_BAR (0..32dp)
+        // Row 1: TIMELINE (38..96dp)
+        // Row 2: FOCUS (102..160dp) -> center ~ 131dp
+        // Row 3: LEDGER (166..224dp)
+        // Row 4: AI (230..288dp)
+        // Row 5: TOOLS (294..352dp)
+        // Row 6: header_DRAWER (358..390dp)
+        // Row 7: STATS (396..454dp) -> center ~ 425dp
         val listNode = ui.onNodeWithTag("nav-drag-list")
         val density = ctx.resources.displayMetrics.density
 
-        // 1. Drag MONTH (row 2) down by 70dp on right-side handle -> swaps with FOCUS
+        // 1. Drag FOCUS (row 2) down by 70dp on right-side handle -> swaps with LEDGER
         listNode.performTouchInput {
             val handleX = width - 20f * density
             val startY = 131f * density
@@ -90,14 +95,14 @@ class DualSourceParityTest {
         ui.waitForIdle()
         val afterSwap = NavigationLayoutPrefs.load(ctx).filter { it.visibility == NavVisibility.BAR }.map { it.id }
         assertTrue(
-            "Expected FOCUS moved ahead of MONTH, got $afterSwap",
-            afterSwap.indexOf(NavModuleId.FOCUS) < afterSwap.indexOf(NavModuleId.MONTH)
+            "Expected LEDGER moved ahead of FOCUS, got $afterSwap",
+            afterSwap.indexOf(NavModuleId.LEDGER) < afterSwap.indexOf(NavModuleId.FOCUS)
         )
 
-        // 2. Drag STATS (row 8 in DRAWER) up by 95dp across DRAWER header -> enters BAR and slides last non-protected BAR item to DRAWER
+        // 2. Drag STATS (row 7 in DRAWER) up by 95dp across DRAWER header -> enters BAR (6th bar item)
         listNode.performTouchInput {
             val handleX = width - 20f * density
-            val startY = 489f * density
+            val startY = 425f * density
             down(Offset(handleX, startY))
             repeat(10) { moveBy(Offset(0f, -10f * density), delayMillis = 16L) }
             up()
@@ -215,12 +220,12 @@ class DualSourceParityTest {
         assertEquals(NavVisibility.BAR, dragSlots.first { it.id == NavModuleId.STATS }.visibility)
         assertEquals(NavigationLayoutPrefs.MAX_BAR_ITEMS, dragSlots.count { it.visibility == NavVisibility.BAR })
 
-        // Dragging MONTH down across DRAWER header demotes it to DRAWER, and further down across HIDDEN hides it
-        var monthSlots = NavigationLayoutPrefs.defaultSlots()
-        repeat(8) { monthSlots = NavigationLayoutPrefs.moveEditorModuleByStep(monthSlots, NavModuleId.MONTH, +1) }
-        assertEquals(NavVisibility.DRAWER, monthSlots.first { it.id == NavModuleId.MONTH }.visibility)
-        repeat(6) { monthSlots = NavigationLayoutPrefs.moveEditorModuleByStep(monthSlots, NavModuleId.MONTH, +1) }
-        assertEquals(NavVisibility.HIDDEN, monthSlots.first { it.id == NavModuleId.MONTH }.visibility)
+        // Dragging LEDGER down across DRAWER header demotes it to DRAWER, and further down across HIDDEN hides it
+        var ledgerSlots = NavigationLayoutPrefs.defaultSlots()
+        repeat(4) { ledgerSlots = NavigationLayoutPrefs.moveEditorModuleByStep(ledgerSlots, NavModuleId.LEDGER, +1) }
+        assertEquals(NavVisibility.DRAWER, ledgerSlots.first { it.id == NavModuleId.LEDGER }.visibility)
+        repeat(5) { ledgerSlots = NavigationLayoutPrefs.moveEditorModuleByStep(ledgerSlots, NavModuleId.LEDGER, +1) }
+        assertEquals(NavVisibility.HIDDEN, ledgerSlots.first { it.id == NavModuleId.LEDGER }.visibility)
 
         // Protected TIMELINE can reorder within BAR but cannot be dragged out of BAR
         var protectedSlots = NavigationLayoutPrefs.defaultSlots()

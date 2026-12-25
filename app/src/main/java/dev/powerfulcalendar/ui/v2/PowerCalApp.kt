@@ -132,9 +132,12 @@ import dev.powerfulcalendar.BuildConfig
 import dev.powerfocus.ai.AiStreamingClient
 import dev.powerfocus.ai.ImageCompressor
 import dev.powerfocus.ai.LocalContextSnapshot
+import dev.powerfocus.ai.PowerFocusAiAction
+import dev.powerfocus.ai.PowerFocusAiRouter
 import dev.powerfocus.ai.StreamChunk
 import dev.powerfocus.bookkeeping.BookkeepingScreen
 import dev.powerfocus.bookkeeping.BookkeepingStore
+import dev.powerfocus.bookkeeping.LedgerEntry
 import dev.powerfocus.course.CourseImportDialog
 import dev.powerfocus.ergonomics.NavModuleId
 import dev.powerfocus.ergonomics.NavigationLayoutController
@@ -147,9 +150,12 @@ import dev.powerfocus.ergonomics.PowerFocusUnifiedBackupSettings
 import dev.powerfocus.ergonomics.PowerFocusUpdateAndHelpSettings
 import dev.powerfocus.focus.FocusLaunchTarget
 import dev.powerfocus.focus.FocusScreen
+import dev.powerfocus.focus.FocusSessionRecord
 import dev.powerfocus.focus.FocusStore
+import dev.powerfocus.focus.FocusTimelineBridge
 import dev.powerfocus.focus.FocusTimerMode
 import dev.powerfocus.monitor.MonitorScreen
+import dev.powerfocus.monitor.MonitorStore
 import dev.powerfocus.onboarding.GuidedOnboardingDialog
 import dev.powerfocus.onboarding.OnboardingPrefs
 import dev.powerfocus.onboarding.UsageManualDialog
@@ -229,6 +235,7 @@ fun PowerCalApp(
     val appContext = context.applicationContext
     val focusStore = remember(appContext) { FocusStore.get(appContext) }
     val ledgerStore = remember(appContext) { BookkeepingStore.get(appContext) }
+    val monitorStore = remember(appContext) { MonitorStore.get(appContext) }
     var focusLaunchRequest by remember { mutableStateOf<FocusLaunchTarget?>(null) }
     var messageUndo by remember { mutableStateOf<(() -> Unit)?>(null) }
     var streamingReply by remember { mutableStateOf<String?>(null) }
@@ -645,6 +652,141 @@ fun PowerCalApp(
             })
     }
 
+    // Sync existing Focus sessions onto Timeline right wing as Events on startup (idempotent)
+    LaunchedEffect(Unit) {
+        val synced = withContext(Dispatchers.IO) {
+            runCatching {
+                FocusTimelineBridge.syncSessionsToStore(store, focusStore.recentSessions(80), zone)
+            }.getOrDefault(0)
+        }
+        if (synced > 0) reload()
+    }
+
+    suspend fun buildFullAiSnapshot(): LocalContextSnapshot = withContext(Dispatchers.IO) {
+        val chain = focusStore.activeChain()
+        val ym = java.time.YearMonth.now(zone)
+        val ledgerSummary = ledgerStore.monthlySummary(ym, zone)
+        val pendingPayDrafts = ledgerStore.pendingPaymentDrafts().size
+        val recentLedger = ledgerStore.allEntries(8).map { e ->
+            "${e.type.label} ¥${PowerFocusAiRouter.formatYuan(e.amountCents)} [${e.category}]" +
+                (if (e.note.isNotBlank()) " ${e.note}" else if (e.merchant.isNotBlank()) " ${e.merchant}" else "")
+        }
+        val monitorCfg = monitorStore.loadSettings()
+        val monitorRules = monitorStore.listRules()
+        val todayStart = java.time.LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+        val todayLogs = monitorStore.recentLogs(todayStart, 100)
+        val todayViolations = todayLogs.count { it.action == "REMINDED" || it.action == "INTERCEPTED" }
+        val todayReturns = todayLogs.count { it.action == "RETURNED_FOCUS" }
+        LocalContextSnapshot(
+            upcomingEvents = records.take(25),
+            activeChain = chain,
+            activeNodes = chain?.let { focusStore.nodesForChain(it.id) }.orEmpty(),
+            checkIns = focusStore.listCheckIns(),
+            todayFocusMinutes = focusStore.todayFocusMinutes(),
+            monthExpenseCents = ledgerSummary.netExpenseCents,
+            monthIncomeCents = ledgerSummary.incomeCents,
+            monthBudgetCents = ledgerSummary.budgetCents,
+            pendingPaymentDraftCount = pendingPayDrafts,
+            recentLedgerSummaries = recentLedger,
+            monitorEnabled = monitorCfg.enabled,
+            monitorPresetLabel = monitorCfg.preset.label,
+            monitorRuleCount = monitorRules.size,
+            todayMonitorViolations = todayViolations,
+            todayMonitorReturns = todayReturns,
+            classGuardEnabled = monitorCfg.courseGuardEnabled,
+            pendingMemoCount = todoCount,
+            pendingDraftCount = pendingCount
+        )
+    }
+
+    suspend fun executePowerFocusAiActions(actions: List<PowerFocusAiAction>) {
+        for (act in actions) {
+            when (act) {
+                is PowerFocusAiAction.AddLedgerEntry -> {
+                    val saved = withContext(Dispatchers.IO) {
+                        val accId = ledgerStore.accounts().firstOrNull()?.id ?: "acc_wechat"
+                        ledgerStore.addEntry(
+                            LedgerEntry(
+                                type = act.type,
+                                amountCents = act.amountCents,
+                                category = act.category,
+                                accountId = accId,
+                                merchant = act.merchant,
+                                note = act.note
+                            )
+                        )
+                    }
+                    showNotice("AI 已记账：${act.type.label} ¥${PowerFocusAiRouter.formatYuan(act.amountCents)}") {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { ledgerStore.deleteEntry(saved.id) }
+                        }
+                    }
+                }
+                is PowerFocusAiAction.StartFocus -> {
+                    focusLaunchRequest = FocusLaunchTarget(
+                        title = act.title,
+                        mode = act.mode,
+                        customMinutes = act.minutes
+                    )
+                    page = Page.FOCUS.name
+                }
+                is PowerFocusAiAction.BackfillFocus -> {
+                    val now = System.currentTimeMillis()
+                    val rec = FocusSessionRecord(
+                        startedAtMillis = now - act.minutes * 60_000L,
+                        endedAtMillis = now,
+                        durationMinutes = act.minutes,
+                        mode = FocusTimerMode.MANUAL,
+                        title = act.title,
+                        completed = true,
+                        reflection = act.reflection
+                    )
+                    withContext(Dispatchers.IO) {
+                        focusStore.recordSession(rec, zone)
+                        FocusTimelineBridge.syncSessionsToStore(store, listOf(rec), zone)
+                    }
+                    reload()
+                    WidgetRefresher.refreshAllDebounced(appContext)
+                    showNotice("已补录「${act.title}」${act.minutes} 分钟并同步至时间轴")
+                }
+                is PowerFocusAiAction.CreateMemo -> {
+                    val memoRec = TemporalRecord(
+                        eventSeq = 0L,
+                        revision = 1L,
+                        kind = TemporalKind.MEMO,
+                        title = act.title,
+                        notes = act.notes,
+                        trackingEnabled = true,
+                        source = "ai_memo",
+                        zoneId = zone.id,
+                        createdAtMillis = System.currentTimeMillis(),
+                        updatedAtMillis = System.currentTimeMillis()
+                    )
+                    withContext(Dispatchers.IO) {
+                        val batchId = store.beginMigration("ai_memo")
+                        try {
+                            store.importStructured(memoRec, "ai_memo_${System.nanoTime()}", batchId, "ai_memo")
+                        } finally {
+                            store.finishMigration(batchId)
+                        }
+                    }
+                    reload()
+                    showNotice("已添加备忘：${act.title}")
+                }
+                is PowerFocusAiAction.SetMonitorPreset -> {
+                    withContext(Dispatchers.IO) { monitorStore.applyPreset(act.preset) }
+                    showNotice("应用监控已切换为「${act.preset.label}」")
+                }
+                PowerFocusAiAction.OpenCourseImport -> {
+                    courseImportOpen = true
+                }
+                is PowerFocusAiAction.Navigate -> {
+                    page = act.module.name
+                }
+            }
+        }
+    }
+
     fun submitAiChatInput(input: String) {
         val text = input.trim()
         val pickedImages = attachedImages.toList()
@@ -660,8 +802,24 @@ fun PowerCalApp(
             try {
                 if (mode == null) {
                     val settingsForChat = AiSettingsStore.load(appContext)
+                    val fullSnapshot = buildFullAiSnapshot()
                     if (!settingsForChat.configured) {
-                        appendChat("assistant", "AI 请求未完成：请先在设置页配置并启用 AI。")
+                        val localRes = PowerFocusAiRouter.tryHandleLocal(text, fullSnapshot)
+                        if (localRes != null) {
+                            appendChat("assistant", localRes.reply)
+                            if (localRes.actions.isNotEmpty()) {
+                                executePowerFocusAiActions(localRes.actions)
+                            }
+                        } else {
+                            appendChat(
+                                "assistant",
+                                "当前未配置云端 AI API Key，但我已内置全板块本地指令，你可以直接对我说：\n" +
+                                    "- **总结今日状态** / **本月花了多少** / **今天专注了多久** / **监控状态**\n" +
+                                    "- **午饭花了 28.5 元**（快捷记账） / **帮我专注高数 25 分钟**（启动专注）\n" +
+                                    "- **开启考前冲刺**（切换监控） / **备忘：明天带伞** / **导入课表**\n\n" +
+                                    "如需自由对话、识图或自然语言创建日程草稿，可在「设置 → AI 助手与云端模型」配置 API Key。"
+                            )
+                        }
                         return@launch
                     }
                     val imageUris = if (pickedImages.isNotEmpty() && visionDirectMode) {
@@ -700,18 +858,7 @@ fun PowerCalApp(
                         )
                     } else currentHistory
 
-                    val snapshot = if (settingsForChat.shareContext) {
-                        withContext(Dispatchers.IO) {
-                            val chain = focusStore.activeChain()
-                            LocalContextSnapshot(
-                                upcomingEvents = records.take(25),
-                                activeChain = chain,
-                                activeNodes = chain?.let { focusStore.nodesForChain(it.id) }.orEmpty(),
-                                checkIns = focusStore.listCheckIns(),
-                                todayFocusMinutes = focusStore.todayFocusMinutes()
-                            )
-                        }
-                    } else null
+                    val snapshot = if (settingsForChat.shareContext) fullSnapshot else null
 
                     var finalRaw: String? = null
                     var streamError: String? = null
@@ -738,7 +885,8 @@ fun PowerCalApp(
                         appendChat("assistant", "AI 请求未完成：" + streamError.orEmpty())
                     } else {
                         val raw = finalRaw.orEmpty()
-                        val parsed = AiChatActionParser.parse(raw)
+                        val actionParsed = PowerFocusAiRouter.parseActions(raw)
+                        val parsed = AiChatActionParser.parse(actionParsed.cleanText)
                         val currentUserSource = AiChatActionParser.authoritativeCurrentUserSource(
                             parsed, effectiveHistory.last().content
                         )
@@ -751,12 +899,15 @@ fun PowerCalApp(
                         val task = route.task
                         appendChat(
                             "assistant",
-                            parsed.text.ifBlank { raw.ifBlank { "（模型未返回内容）" } },
+                            parsed.text.ifBlank { actionParsed.cleanText.ifBlank { "（模型未返回内容）" } },
                             proposalSource = currentUserSource.takeIf {
-                                route.intent != ChatProposalIntent.EXPLICIT
+                                route.intent != ChatProposalIntent.EXPLICIT && actionParsed.actions.isEmpty()
                             }
                         )
-                        if (route.intent == ChatProposalIntent.EXPLICIT && task == null) {
+                        if (actionParsed.actions.isNotEmpty()) {
+                            executePowerFocusAiActions(actionParsed.actions)
+                        }
+                        if (route.intent == ChatProposalIntent.EXPLICIT && task == null && actionParsed.actions.isEmpty()) {
                             appendChat("assistant", "无法安全关联到一项完整的待处理日程请求。" +
                                 "为避免把“确认”误当成事件内容，请重新说明要创建或修改的事项、日期和时间。")
                         } else if (task != null) {
@@ -1591,7 +1742,15 @@ fun PowerCalApp(
                 onShowUndoNotice = { text, undo -> showNotice(text, undo) },
                 onDataChanged = { WidgetRefresher.refreshAllDebounced(appContext) },
                 onOpenStats = { page = Page.STATS.name },
-                onOpenMonitor = { page = Page.MONITOR.name }
+                onOpenMonitor = { page = Page.MONITOR.name },
+                onSessionRecorded = { session ->
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            FocusTimelineBridge.syncSessionsToStore(store, listOf(session), zone)
+                        }
+                        reload()
+                    }
+                }
             )
         } else if (presentedPage == Page.LEDGER.name) {
             BookkeepingScreen(
@@ -1633,21 +1792,13 @@ fun PowerCalApp(
                     }
                 }
             )
-        } else if (presentedPage == Page.MONTH.name) {
-            MonthScreen(records, Instant.ofEpochMilli(anchorMillis).atZone(zone).toLocalDate(), zone, aiLocked,
-                onBack = { page = Page.TIMELINE.name },
-                onDate = { date -> anchorMillis = date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(); page = Page.TIMELINE.name },
-                onOpen = { record, occurrenceKey ->
-                    if (aiLocked) monthInspection = record else scope.launch {
-                        openFormalEditor(record, occurrenceKey)
-                    }
-                },
-                onCreate = { date ->
-                    openNewEvent(TemporalKind.ACTIVITY, EditorSelection.OnDate(date))
-                })
         } else {
-            val nextUpcoming = remember(records, nowMillis) {
-                records
+            val liveFocusRecord = FocusTimelineBridge.liveTimelineRecord(zone)
+            val timelineRecords = remember(records, liveFocusRecord) {
+                if (liveFocusRecord != null) records + liveFocusRecord else records
+            }
+            val nextUpcoming = remember(timelineRecords, nowMillis) {
+                timelineRecords
                     .filter { "single" !in it.completedKeys && it.kind != TemporalKind.MEMO }
                     .mapNotNull { rec ->
                         val anchor = rec.anchorMillis() ?: return@mapNotNull null
@@ -1736,7 +1887,7 @@ fun PowerCalApp(
                     }
                 }
             SkinnableTimelineScreen(
-                records = records,
+                records = timelineRecords,
                 camera = camera,
                 nowMillis = nowMillis,
                 zone = zone,

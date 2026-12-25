@@ -14,14 +14,13 @@ import org.json.JSONObject
  * FocusReminder while keeping the bottom thumb bar uncluttered.
  */
 enum class NavModuleId(val label: String, val shortDesc: String, val protected: Boolean = false) {
-    TIMELINE("时间轴", "中央时间尺、并排日程与左侧课表专栏", protected = true),
-    MONTH("日历", "月历视图与每日安排列表"),
+    TIMELINE("时间轴", "中央时间尺：左闹钟/DDL，右事件（含课表与专注）", protected = true),
     FOCUS("专注", "专注链、每日打卡、5分钟侦查与手动补录"),
     LEDGER("记账", "多账户流水、预算报表、账单导入与支付通知草稿"),
     STATS("统计", "专注、记账、日程与监控的跨模块折叠统计"),
     MONITOR("监控", "应用停留阈值提醒、课表联动上课监控与专注防沉迷"),
     MEMO("备忘", "PowerCal 统一待办中心与无日期备忘"),
-    AI("AI 助手", "流式多模态对话、多图视觉/OCR 与提案中心"),
+    AI("AI 助手", "全板块 AI 助手：日程、专注、记账、监控、统计与问答"),
     TOOLS("设置", "皮肤、课表导入、记账监听、备份与自动更新", protected = true)
 }
 
@@ -71,7 +70,6 @@ object NavigationLayoutPrefs {
 
     fun defaultSlots(): List<NavModuleSlot> = listOf(
         NavModuleSlot(NavModuleId.TIMELINE, NavVisibility.BAR),
-        NavModuleSlot(NavModuleId.MONTH, NavVisibility.BAR),
         NavModuleSlot(NavModuleId.FOCUS, NavVisibility.BAR),
         NavModuleSlot(NavModuleId.LEDGER, NavVisibility.BAR),
         NavModuleSlot(NavModuleId.AI, NavVisibility.BAR),
