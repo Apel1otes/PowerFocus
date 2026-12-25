@@ -43,6 +43,129 @@ class AutoUpdateTest {
             "https://api.github.com/repos/my-org/PowerFocus-Fork/releases/latest",
             UpdateConfig.resolveLatestReleaseUrl("my-org/PowerFocus-Fork")
         )
+        assertEquals(
+            "https://api.github.com/repos/Apel1otes/PowerFocus/releases/latest",
+            UpdateConfig.resolveLatestReleaseUrl("https://github.com/Apel1otes/PowerFocus")
+        )
+        assertEquals("Apel1otes/PowerFocus", UpdateConfig.resolveGitHubOwnerRepo("Apel1otes/PowerFocus"))
+        assertEquals(
+            "Apel1otes/PowerFocus",
+            UpdateConfig.resolveGitHubOwnerRepo("https://api.github.com/repos/Apel1otes/PowerFocus/releases/latest")
+        )
+        assertNull(UpdateConfig.resolveGitHubOwnerRepo("http://127.0.0.1:8080/releases/latest"))
+    }
+
+    @Test
+    fun api403RateLimitAutomaticallyFallsBackToRateLimitFreeGitHubWebReleases() {
+        val server = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+        val port = server.localPort
+        val running = AtomicBoolean(true)
+        val serverThread = thread(isDaemon = true) {
+            while (running.get()) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                try {
+                    socket.use { s ->
+                        val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+                        val requestLine = reader.readLine().orEmpty()
+                        while (true) {
+                            val h = reader.readLine() ?: break
+                            if (h.isEmpty()) break
+                        }
+                        val out = s.getOutputStream()
+                        when {
+                            requestLine.contains("/api-rate-limited") -> {
+                                val body = """{"message":"API rate limit exceeded"}""".toByteArray(Charsets.UTF_8)
+                                val header = "HTTP/1.1 403 Forbidden\r\nX-RateLimit-Remaining: 0\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.US_ASCII))
+                                out.write(body)
+                            }
+                            requestLine.contains("/Apel1otes/PowerFocus/releases/latest") -> {
+                                val header = "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:$port/Apel1otes/PowerFocus/releases/tag/v1.3.2\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.US_ASCII))
+                            }
+                            requestLine.contains("/Apel1otes/PowerFocus/releases/expanded_assets/v1.3.2") -> {
+                                val html = """
+                                    <ul>
+                                      <li><a href="/Apel1otes/PowerFocus/releases/download/v1.3.2/PowerFocus-v1.3.2-debug.apk">debug</a></li>
+                                      <li><a href="/Apel1otes/PowerFocus/releases/download/v1.3.2/PowerFocus-v1.3.2-release.apk">release</a></li>
+                                    </ul>
+                                """.trimIndent().toByteArray(Charsets.UTF_8)
+                                val header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\nConnection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.US_ASCII))
+                                out.write(html)
+                            }
+                            requestLine.contains("/Apel1otes/PowerFocus/releases/tag/v1.3.2") -> {
+                                val html = """
+                                    <html><body>
+                                      <div class="markdown-body my-3">
+                                        <div class="markdown-heading"><h2>PowerFocus v1.3.2</h2></div>
+                                        <p>versionCode: 1302</p>
+                                        <ul><li>修复 GitHub API 403 限流自动回退</li></ul>
+                                      </div>
+                                    </body></html>
+                                """.trimIndent().toByteArray(Charsets.UTF_8)
+                                val header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\nConnection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.US_ASCII))
+                                out.write(html)
+                            }
+                            requestLine.contains("/empty-org/empty-repo/releases/latest") -> {
+                                val header = "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:$port/empty-org/empty-repo/releases\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.US_ASCII))
+                            }
+                            else -> {
+                                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                            }
+                        }
+                        out.flush()
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        try {
+            val rateLimitedCfg = UpdateConfig(repoSpec = "http://127.0.0.1:$port/api-rate-limited")
+
+            // 1. Primary returns 403 -> seamlessly resolves v1.3.2 (vc 1302) release APK via web fallback
+            val res = GitHubReleaseUpdateClient.checkLatestOfficialRelease(
+                config = rateLimitedCfg,
+                currentVersionCode = 1301,
+                webBaseUrl = "http://127.0.0.1:$port",
+                webFallbackOwnerRepo = "Apel1otes/PowerFocus"
+            )
+            assertTrue("Expected UpdateAvailable on 403 fallback, got $res", res is UpdateCheckResult.UpdateAvailable)
+            val rel = (res as UpdateCheckResult.UpdateAvailable).release
+            assertEquals("v1.3.2", rel.tagName)
+            assertEquals("1.3.2", rel.versionName)
+            assertEquals(1302, rel.versionCode)
+            assertEquals("PowerFocus-v1.3.2-release.apk", rel.apkFileName)
+            assertTrue(rel.apkDownloadUrl.endsWith("/Apel1otes/PowerFocus/releases/download/v1.3.2/PowerFocus-v1.3.2-release.apk"))
+            assertTrue(rel.releaseNotes.contains("修复 GitHub API 403 限流自动回退"))
+
+            // 2. Already on v1.3.2 -> UpToDate via web fallback
+            val upToDate = GitHubReleaseUpdateClient.checkLatestOfficialRelease(
+                config = rateLimitedCfg,
+                currentVersionCode = 1302,
+                webBaseUrl = "http://127.0.0.1:$port",
+                webFallbackOwnerRepo = "Apel1otes/PowerFocus"
+            )
+            assertTrue(upToDate is UpdateCheckResult.UpToDate)
+            assertEquals(1302, (upToDate as UpdateCheckResult.UpToDate).latestVersionCode)
+
+            // 3. Repo with no official release redirects /releases/latest -> /releases => UpToDate(null)
+            val noRelease = GitHubReleaseUpdateClient.checkLatestOfficialRelease(
+                config = rateLimitedCfg,
+                currentVersionCode = 1301,
+                webBaseUrl = "http://127.0.0.1:$port",
+                webFallbackOwnerRepo = "empty-org/empty-repo"
+            )
+            assertTrue(noRelease is UpdateCheckResult.UpToDate)
+            assertNull((noRelease as UpdateCheckResult.UpToDate).latestVersionCode)
+        } finally {
+            running.set(false)
+            runCatching { server.close() }
+            serverThread.join(1000)
+        }
     }
 
     @Test

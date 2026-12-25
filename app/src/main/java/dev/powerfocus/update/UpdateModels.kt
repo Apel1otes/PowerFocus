@@ -25,6 +25,14 @@ data class UpdateConfig(
 
         fun resolveLatestReleaseUrl(repoSpec: String): String {
             val clean = sanitizeRepoSpec(repoSpec)
+            // Normalize pasted GitHub web repo URLs (e.g. https://github.com/owner/repo) to the Releases API URL
+            val webRepo = Regex(
+                """^https?://(?:www\.)?github\.com/([^/\s]+/[^/\s]+)(?:/releases(?:/latest)?)?$""",
+                RegexOption.IGNORE_CASE
+            ).find(clean)
+            if (webRepo != null) {
+                return "https://api.github.com/repos/${webRepo.groupValues[1]}/releases/latest"
+            }
             if (clean.startsWith("https://") || clean.startsWith("http://")) {
                 return clean
             }
@@ -33,6 +41,32 @@ data class UpdateConfig(
                 .removePrefix("www.github.com/")
                 .trim('/')
             return "https://api.github.com/repos/$normalized/releases/latest"
+        }
+
+        /**
+         * Extracts `owner/repo` when [repoSpec] points to GitHub (either `owner/repo`,
+         * `github.com/owner/repo`, or `https://api.github.com/repos/owner/repo/releases/latest`),
+         * enabling rate-limit-free fallback to `https://github.com/<owner>/<repo>/releases/latest`.
+         */
+        fun resolveGitHubOwnerRepo(repoSpec: String): String? {
+            val clean = sanitizeRepoSpec(repoSpec)
+            val apiMatch = Regex(
+                """^https?://api\.github\.com/repos/([^/\s]+/[^/\s]+)(?:/.*)?$""",
+                RegexOption.IGNORE_CASE
+            ).find(clean)
+            if (apiMatch != null) return apiMatch.groupValues[1]
+
+            val webMatch = Regex(
+                """^(?:https?://)?(?:www\.)?github\.com/([^/\s]+/[^/\s]+)(?:/.*)?$""",
+                RegexOption.IGNORE_CASE
+            ).find(clean)
+            if (webMatch != null) return webMatch.groupValues[1]
+
+            if (!clean.startsWith("https://") && !clean.startsWith("http://")) {
+                val plain = clean.trim('/')
+                if (Regex("""^[^/\s]+/[^/\s]+$""").matches(plain)) return plain
+            }
+            return null
         }
     }
 }

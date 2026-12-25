@@ -223,7 +223,11 @@ private fun AutoUpdateSettingsCard(onNotice: (String) -> Unit) {
                                 onNotice(msg)
                             }
                             is UpdateCheckResult.OfflineOrFailed -> {
-                                val msg = "检查失败（离线或网络受限）：${result.message}"
+                                val msg = if (result.isNetworkError) {
+                                    "更新检查失败：${result.message}"
+                                } else {
+                                    "检查未完成：${result.message}"
+                                }
                                 statusText = msg
                                 UpdatePrefs.recordCheckStatus(appContext, msg)
                                 onNotice(msg)
