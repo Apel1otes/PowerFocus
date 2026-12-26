@@ -139,6 +139,32 @@ class FocusStore(
         )
     }
 
+    fun renameChain(chainId: String, newTitle: String) {
+        val clean = newTitle.trim()
+        if (clean.isEmpty()) return
+        writableDatabase.update(
+            "focus_chains",
+            ContentValues().apply {
+                put("title", clean)
+                put("updated_ms", System.currentTimeMillis())
+            },
+            "id=?",
+            arrayOf(chainId)
+        )
+    }
+
+    fun deleteChain(chainId: String) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("focus_nodes", "chain_id=?", arrayOf(chainId))
+            db.delete("focus_chains", "id=?", arrayOf(chainId))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun nodesForChain(chainId: String): List<FocusNode> = readableDatabase.rawQuery(
         """SELECT id,chain_id,parent_id,depth,title,steps_json,completed,elapsed_minutes,
                   linked_event_seq,linked_event_title,order_index,created_ms

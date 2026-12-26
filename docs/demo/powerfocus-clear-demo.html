@@ -636,13 +636,29 @@ html.dark .device {
   z-index: 40;
 }
 .tabbar {
+  position: relative;
   height: 62px;
   border-radius: 31px;
   padding: 4px;
   display: grid;
   align-items: center;
 }
+.tab-slider {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 27px;
+  background: var(--glass-select);
+  border: 0.8px solid var(--glass-rim-hi);
+  box-shadow: 0 2px 8px rgba(20, 24, 48, 0.08);
+  transition: transform 0.34s cubic-bezier(0.22, 1.24, 0.36, 1), width 0.25s ease;
+  pointer-events: none;
+  z-index: 1;
+}
 .tab-btn {
+  position: relative;
+  z-index: 2;
   height: 54px;
   border-radius: 27px;
   display: flex;
@@ -653,13 +669,14 @@ html.dark .device {
   color: var(--label-2);
   font-size: 11px;
   font-weight: 600;
-  transition: background .18s, color .18s;
+  transition: color .18s, transform .14s;
 }
-.tab-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab-btn:active { transform: scale(0.94); }
+.tab-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform .28s cubic-bezier(0.22, 1.4, 0.36, 1); }
 .tab-btn.active {
-  background: var(--glass-select);
   color: var(--accent);
 }
+.tab-btn.active svg { transform: scale(1.1); }
 
 /* ---------- Shared Clear Grouped Cards & Controls ---------- */
 .card {
@@ -1631,6 +1648,16 @@ function renderBottomNav() {
   const barSlots = state.navSlots.filter(s => s.vis === "BAR");
   bar.style.gridTemplateColumns = `repeat(${barSlots.length}, minmax(0, 1fr))`;
   bar.innerHTML = "";
+  const activeIdx = barSlots.findIndex(s => s.id === state.activeTab);
+  const slider = document.createElement("div");
+  slider.className = "tab-slider";
+  if (activeIdx >= 0) {
+    slider.style.width = `calc((100% - 8px) / ${barSlots.length})`;
+    slider.style.transform = `translateX(${activeIdx * 100}%)`;
+  } else {
+    slider.style.opacity = "0";
+  }
+  bar.appendChild(slider);
   barSlots.forEach(slot => {
     const btn = document.createElement("button");
     btn.type = "button";

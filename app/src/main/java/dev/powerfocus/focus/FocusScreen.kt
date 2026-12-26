@@ -14,9 +14,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import dev.powerfulcalendar.ui.v2.ClearGlassSurface
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -119,6 +122,8 @@ fun FocusScreen(
     var collapsedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedNodeId by rememberSaveable { mutableStateOf<String?>(null) }
     var scoutMinutes by rememberSaveable { mutableIntStateOf(ergo.defaultScoutMinutes) }
+    var focusPresetMins by rememberSaveable { mutableIntStateOf(25) } // 5, 25, 50, 0 (stopwatch)
+    var focusTopicInput by rememberSaveable { mutableStateOf("") }
     var nudgeDismissedTopic by rememberSaveable { mutableStateOf<String?>(null) }
 
     var timer by remember { mutableStateOf(ActiveTimerState()) }
@@ -126,6 +131,8 @@ fun FocusScreen(
 
     // Dialog states
     var createChainOpen by remember { mutableStateOf(false) }
+    var renameChainOpen by remember { mutableStateOf(false) }
+    var deleteChainOpen by remember { mutableStateOf(false) }
     var archivedDialogOpen by remember { mutableStateOf(false) }
     var manualBackfillOpen by remember { mutableStateOf(false) }
     var addNodeParent by remember { mutableStateOf<FocusNode?>(null) }
@@ -340,73 +347,307 @@ fun FocusScreen(
             }
         }
 
-        // Compact 2-column stat pills (今日专注 / 最长连胜) with tinted icon circles & tabular figures
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // 1:1 Clear Demo Hero Focus Clock Card (Topic Input + 4 Duration Chips + 54sp Clock + Sync Hint + Controls)
+        ClearCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            shape = RoundedCornerShape(22.dp)
         ) {
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                val effectiveTopic = when {
+                    timer.active -> timer.boundTitle
+                    focusTopicInput.isNotBlank() -> focusTopicInput
+                    selectedNode != null -> selectedNode.title
+                    else -> ""
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Bolt, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
-                    }
-                    Column {
-                        Text("今日专注", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (timer.active) {
                         Text(
-                            "${todayMinutes} 分钟",
+                            text = timer.boundTitle,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        BasicTextField(
+                            value = focusTopicInput,
+                            onValueChange = { focusTopicInput = it },
+                            singleLine = true,
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { inner ->
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    if (focusTopicInput.isEmpty()) {
+                                        Text(
+                                            text = selectedNode?.title ?: "输入专注主题（如：高等数学 · 级数收敛证明）",
+                                            fontSize = 13.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                    inner()
+                                }
+                            }
                         )
                     }
                 }
-            }
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-            ) {
+
+                Spacer(Modifier.height(10.dp))
+
+                // 4 Duration Chips matching Demo: 5分侦查 / 25分番茄 / 50分深度 / 正计时
                 Row(
-                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFE8970C).copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.LocalFireDepartment, null, tint = Color(0xFFE8970C), modifier = Modifier.size(15.dp))
-                    }
-                    Column {
-                        Text("最长连胜", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            "${bestStreak} 天",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    val presets = listOf(
+                        5 to "5分侦查",
+                        25 to "25分番茄",
+                        50 to "50分深度",
+                        0 to "正计时"
+                    )
+                    presets.forEach { (mins, label) ->
+                        val active = if (timer.active) {
+                            when (timer.mode) {
+                                FocusTimerMode.STOPWATCH -> mins == 0
+                                FocusTimerMode.POMODORO -> mins == 25
+                                FocusTimerMode.DEEP -> mins == 50
+                                FocusTimerMode.SCOUT -> (timer.targetSeconds / 60) == mins
+                                FocusTimerMode.MANUAL -> false
+                            }
+                        } else {
+                            focusPresetMins == mins
+                        }
+                        val bg by animateColorAsState(
+                            targetValue = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+                            animationSpec = tween(180),
+                            label = "focus_preset_bg"
                         )
+                        val fg by animateColorAsState(
+                            targetValue = if (active) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = tween(180),
+                            label = "focus_preset_fg"
+                        )
+                        Surface(
+                            onClick = {
+                                if (!timer.active) {
+                                    pulse()
+                                    focusPresetMins = mins
+                                    if (mins == 5) {
+                                        scoutMinutes = 5
+                                        ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = 5))
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = bg,
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    label,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = fg,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 54sp Bold Tabular Clock Digits matching Demo
+                val displaySeconds = if (timer.active) {
+                    if (timer.mode.isCountUp) timer.elapsedSeconds
+                    else (timer.targetSeconds - timer.elapsedSeconds).coerceAtLeast(0)
+                } else {
+                    focusPresetMins * 60
+                }
+                val mm = displaySeconds / 60
+                val ss = displaySeconds % 60
+                Text(
+                    text = String.format("%02d:%02d", mm, ss),
+                    fontSize = 54.sp,
+                    lineHeight = 60.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1.5).sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
+                )
+
+                Text(
+                    text = if (timer.active) {
+                        if (timer.paused) "已暂停 · 专注时段已同步至时间轴右侧"
+                        else "专注中 · 已实时同步至时间轴右侧"
+                    } else {
+                        "启动或完成后，专注时段将自动作为「事件」显示在时间轴右侧"
+                    },
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                // Primary Action Row matching Demo
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!timer.active) {
+                        val ctaInteraction = remember { MutableInteractionSource() }
+                        val ctaPressed by ctaInteraction.collectIsPressedAsState()
+                        val ctaScale by animateFloatAsState(
+                            targetValue = if (ctaPressed) 0.97f else 1f,
+                            animationSpec = spring(stiffness = 500f),
+                            label = "focus_hero_cta_scale"
+                        )
+                        val primaryLabel = when (focusPresetMins) {
+                            0 -> "开始正计时"
+                            else -> "专注 $focusPresetMins 分钟"
+                        }
+                        Button(
+                            onClick = {
+                                val title = effectiveTopic.ifBlank {
+                                    when (focusPresetMins) {
+                                        0 -> "自由正计时"
+                                        25 -> "25 分钟番茄"
+                                        else -> "专注 $focusPresetMins 分钟"
+                                    }
+                                }
+                                val target = when (focusPresetMins) {
+                                    0 -> FocusLaunchTarget(
+                                        title = title,
+                                        nodeId = selectedNode?.id,
+                                        linkedEventSeq = selectedNode?.linkedEventSeq,
+                                        mode = FocusTimerMode.STOPWATCH
+                                    )
+                                    25 -> FocusLaunchTarget(
+                                        title = title,
+                                        nodeId = selectedNode?.id,
+                                        linkedEventSeq = selectedNode?.linkedEventSeq,
+                                        mode = FocusTimerMode.POMODORO
+                                    )
+                                    else -> FocusLaunchTarget(
+                                        title = title,
+                                        nodeId = selectedNode?.id,
+                                        linkedEventSeq = selectedNode?.linkedEventSeq,
+                                        mode = FocusTimerMode.SCOUT,
+                                        customMinutes = focusPresetMins
+                                    )
+                                }
+                                startTimer(target)
+                            },
+                            interactionSource = ctaInteraction,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier
+                                .widthIn(min = 168.dp)
+                                .height(42.dp)
+                                .graphicsLayer { scaleX = ctaScale; scaleY = ctaScale }
+                        ) {
+                            Text(primaryLabel, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                pulse()
+                                timer = timer.copy(running = !timer.running, paused = timer.running)
+                            },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Text(if (timer.paused) "继续" else "暂停", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                pulse(heavy = true)
+                                val mins = (timer.elapsedSeconds / 60).coerceAtLeast(1)
+                                pendingCompletion = PendingCompletion(
+                                    title = timer.boundTitle,
+                                    mode = timer.mode,
+                                    startedAtMillis = timer.startedAtMillis,
+                                    elapsedMinutes = mins,
+                                    nodeId = timer.boundNodeId,
+                                    checkInId = timer.boundCheckInId,
+                                    linkedEventSeq = timer.boundEventSeq
+                                )
+                                timer = ActiveTimerState()
+                            },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Text("结束并记录", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                pulse()
+                                timer = ActiveTimerState()
+                                onShowUndoNotice("已结束本次计时（未记入时长）", null)
+                            },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Text("取消", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
+        }
+
+        // Compact 1-line summary meta (今日已专注 / 最长连胜)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "今日已专注 ${todayMinutes} 分钟",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+            )
+            Text(
+                "最长连胜 ${bestStreak} 天",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFE8970C),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+            )
         }
 
         // Consecutive same-topic gentle switch nudge (2+ sessions & >= 45m on same subject)
@@ -443,45 +684,6 @@ fun FocusScreen(
             }
         }
 
-        // Active Timer Cockpit (when running or paused)
-        AnimatedVisibility(visible = timer.active) {
-            ActiveTimerCard(
-                timer = timer,
-                boundNode = activeTimerNode,
-                onTogglePause = {
-                    pulse()
-                    timer = timer.copy(running = !timer.running, paused = timer.running)
-                },
-                onFinishEarly = {
-                    pulse(heavy = true)
-                    val mins = (timer.elapsedSeconds / 60).coerceAtLeast(1)
-                    pendingCompletion = PendingCompletion(
-                        title = timer.boundTitle,
-                        mode = timer.mode,
-                        startedAtMillis = timer.startedAtMillis,
-                        elapsedMinutes = mins,
-                        nodeId = timer.boundNodeId,
-                        checkInId = timer.boundCheckInId,
-                        linkedEventSeq = timer.boundEventSeq
-                    )
-                    timer = ActiveTimerState()
-                },
-                onCancel = {
-                    pulse()
-                    timer = ActiveTimerState()
-                    onShowUndoNotice("已结束本次计时（未记入时长）", null)
-                },
-                onToggleStep = { nodeId, stepId ->
-                    pulse()
-                    scope.launch {
-                        withContext(Dispatchers.IO) { store.toggleStep(nodeId, stepId) }
-                        reload()
-                    }
-                },
-                onAddStep = { node -> addStepNode = node }
-            )
-        }
-
         // Clear Apple-style segmented switcher
         ClearSegmentedBar(
             items = FocusSubTab.entries,
@@ -501,6 +703,8 @@ fun FocusScreen(
                         selectedNodeId = selectedNodeId,
                         collapsedIds = collapsedIds,
                         onCreateChain = { createChainOpen = true },
+                        onEditChain = { renameChainOpen = true },
+                        onDeleteChain = { deleteChainOpen = true },
                         onArchiveChain = { status ->
                             val current = activeChain ?: return@FocusChainPane
                             pulse(heavy = true)
@@ -639,144 +843,6 @@ fun FocusScreen(
                 }
             }
         }
-
-        // Slim Floating Liquid Glass Quick Start Dock
-        if (!timer.active) {
-            var dockMode by rememberSaveable { mutableStateOf("SCOUT") } // SCOUT | POMODORO | STOPWATCH
-            val ctaInteraction = remember { MutableInteractionSource() }
-            val ctaPressed by ctaInteraction.collectIsPressedAsState()
-            val ctaScale by animateFloatAsState(
-                targetValue = if (ctaPressed) 0.97f else 1f,
-                animationSpec = spring(stiffness = 500f),
-                label = "focus_cta_scale"
-            )
-            ClearGlassSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 10.dp),
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 6.dp
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    if (selectedNode != null) {
-                        Text(
-                            text = "已选目标：${selectedNode.title}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val options = listOf(
-                            Triple("3分", 3, "SCOUT"),
-                            Triple("5分", 5, "SCOUT"),
-                            Triple("10分", 10, "SCOUT"),
-                            Triple("15分", 15, "SCOUT"),
-                            Triple("25分番茄", 25, "POMODORO"),
-                            Triple("正计时", 0, "STOPWATCH")
-                        )
-                        options.forEach { (label, mins, mode) ->
-                            val active = when (mode) {
-                                "SCOUT" -> dockMode == "SCOUT" && scoutMinutes == mins
-                                else -> dockMode == mode
-                            }
-                            val bg by animateColorAsState(
-                                targetValue = if (active) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                                animationSpec = tween(180),
-                                label = "dock_chip_bg"
-                            )
-                            val fg by animateColorAsState(
-                                targetValue = if (active) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                animationSpec = tween(180),
-                                label = "dock_chip_fg"
-                            )
-                            Surface(
-                                onClick = {
-                                    pulse()
-                                    dockMode = mode
-                                    if (mode == "SCOUT") {
-                                        scoutMinutes = mins
-                                        ErgonomicsPrefs.save(context, ergo.copy(defaultScoutMinutes = mins))
-                                    }
-                                },
-                                modifier = Modifier.height(34.dp),
-                                shape = RoundedCornerShape(17.dp),
-                                color = bg
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 13.dp)
-                                ) {
-                                    Text(
-                                        label,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = fg,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    val ctaText = when (dockMode) {
-                        "POMODORO" -> "开始专注 · 25 分钟番茄"
-                        "STOPWATCH" -> "开始自由正计时"
-                        else -> "开始专注 · ${scoutMinutes} 分钟"
-                    }
-                    Button(
-                        onClick = {
-                            val target = when (dockMode) {
-                                "POMODORO" -> FocusLaunchTarget(
-                                    title = selectedNode?.title ?: "25 分钟番茄",
-                                    nodeId = selectedNode?.id,
-                                    linkedEventSeq = selectedNode?.linkedEventSeq,
-                                    mode = FocusTimerMode.POMODORO
-                                )
-                                "STOPWATCH" -> FocusLaunchTarget(
-                                    title = selectedNode?.title ?: "自由正计时",
-                                    nodeId = selectedNode?.id,
-                                    linkedEventSeq = selectedNode?.linkedEventSeq,
-                                    mode = FocusTimerMode.STOPWATCH
-                                )
-                                else -> FocusLaunchTarget(
-                                    title = selectedNode?.title ?: "专注 ${scoutMinutes} 分钟",
-                                    nodeId = selectedNode?.id,
-                                    linkedEventSeq = selectedNode?.linkedEventSeq,
-                                    mode = FocusTimerMode.SCOUT,
-                                    customMinutes = scoutMinutes
-                                )
-                            }
-                            startTimer(target)
-                        },
-                        interactionSource = ctaInteraction,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .graphicsLayer { scaleX = ctaScale; scaleY = ctaScale },
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(ctaText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
     }
 
     // --- Dialogs --------------------------------------------------------------------------------
@@ -794,7 +860,72 @@ fun FocusScreen(
                     selectedNodeId = null
                     reload()
                     onDataChanged()
+                    onShowUndoNotice("已创建专注链「$text」", null)
                 }
+            }
+        )
+    }
+
+    if (renameChainOpen && activeChain != null) {
+        val current = activeChain!!
+        var editTitle by remember(current.id) { mutableStateOf(current.title) }
+        AlertDialog(
+            onDismissRequest = { renameChainOpen = false },
+            title = { Text("编辑专注链") },
+            text = {
+                OutlinedTextField(
+                    value = editTitle,
+                    onValueChange = { editTitle = it },
+                    label = { Text("专注链名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = editTitle.isNotBlank(),
+                    onClick = {
+                        val trimmed = editTitle.trim()
+                        renameChainOpen = false
+                        scope.launch {
+                            withContext(Dispatchers.IO) { store.renameChain(current.id, trimmed) }
+                            reload()
+                            onDataChanged()
+                            onShowUndoNotice("已更新专注链「$trimmed」", null)
+                        }
+                    }
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameChainOpen = false }) { Text("取消") }
+            }
+        )
+    }
+
+    if (deleteChainOpen && activeChain != null) {
+        val current = activeChain!!
+        AlertDialog(
+            onDismissRequest = { deleteChainOpen = false },
+            title = { Text("删除专注链？") },
+            text = { Text("将永久删除「${current.title}」及其下全部任务节点与步骤，历史专注记录会保留。") },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    onClick = {
+                        deleteChainOpen = false
+                        pulse(heavy = true)
+                        scope.launch {
+                            withContext(Dispatchers.IO) { store.deleteChain(current.id) }
+                            selectedNodeId = null
+                            reload()
+                            onDataChanged()
+                            onShowUndoNotice("已删除专注链「${current.title}」", null)
+                        }
+                    }
+                ) { Text("删除") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteChainOpen = false }) { Text("取消") }
             }
         )
     }
@@ -1296,6 +1427,8 @@ private fun FocusChainPane(
     selectedNodeId: String?,
     collapsedIds: Set<String>,
     onCreateChain: () -> Unit,
+    onEditChain: () -> Unit,
+    onDeleteChain: () -> Unit,
     onArchiveChain: (ChainStatus) -> Unit,
     onAddRootNode: () -> Unit,
     onSelectNode: (String) -> Unit,
@@ -1370,26 +1503,69 @@ private fun FocusChainPane(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 12.dp)
+        contentPadding = PaddingValues(bottom = 88.dp)
     ) {
         item(key = "chain_header") {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+            ClearCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
             ) {
-                Row(
-                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("当前专注链", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        Text(chain.title, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "当前专注链",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                chain.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(onClick = onEditChain, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.Edit, contentDescription = "编辑专注链", modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = onDeleteChain, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                Icons.Default.DeleteOutline,
+                                contentDescription = "删除专注链",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
-                    TextButton(onClick = onAddRootNode) { Text("+ 主节点") }
-                    TextButton(onClick = { onArchiveChain(ChainStatus.COMPLETED) }) { Text("结链") }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalButton(
+                            onClick = onAddRootNode,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) { Text("+ 主节点", fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = onCreateChain,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) { Text("+ 新建链", fontSize = 12.sp) }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(
+                            onClick = { onArchiveChain(ChainStatus.COMPLETED) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) { Text("结链", fontSize = 12.sp) }
+                    }
                 }
             }
         }

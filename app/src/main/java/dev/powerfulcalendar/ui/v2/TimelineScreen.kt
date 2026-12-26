@@ -633,10 +633,10 @@ fun TimelineScreen(
                         if (point) pointHeight.toPx() else visualCardHeight.toPx()
                     }
                     val showTitleInsideBox = !point && (visualCardHeight >= 40.dp || isFocusCard)
-                    // Point events and short activities use the outside title pipeline (up to 2 lines, >= 8 CJK chars).
-                    // Taller activities render their 2-line title directly inside the bordered box so names stay visible
-                    // even for back-to-back events without colliding with adjacent boxes.
-                    if (point || (activitySpan != null && !showTitleInsideBox)) {
+                    // Point events (ALARM & DEADLINE) render their time + 2-line title cleanly INSIDE
+                    // their dedicated capsule / pointed-flag shapes (1:1 with Clear Demo).
+                    // Only ultra-short right-wing activities use the outside title pipeline.
+                    if (!point && activitySpan != null && !showTitleInsideBox) {
                         val baseStyle = LocalTextStyle.current.copy(
                             fontSize = 12.5.sp, lineHeight = 15.sp, color = kindColor(item.record.kind)
                         )
@@ -828,15 +828,21 @@ fun TimelineScreen(
                                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
                                                     if (categoryTag != null) {
-                                                        Text(
-                                                            categoryTag,
-                                                            fontSize = 9.sp,
-                                                            lineHeight = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = accentColor,
-                                                            maxLines = 1,
-                                                            softWrap = false
-                                                        )
+                                                        Surface(
+                                                            shape = RoundedCornerShape(4.dp),
+                                                            color = accentColor.copy(alpha = 0.14f)
+                                                        ) {
+                                                            Text(
+                                                                categoryTag,
+                                                                fontSize = 9.sp,
+                                                                lineHeight = 11.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = accentColor,
+                                                                maxLines = 1,
+                                                                softWrap = false,
+                                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                            )
+                                                        }
                                                     }
                                                     if (cardHeight >= 56.dp) {
                                                         Text(
@@ -1092,34 +1098,65 @@ fun TimelineScreen(
 @Composable
 private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone: ZoneId) {
     val color = kindColor(record.kind)
-    val boxFill = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
-    val boxBorder = BorderStroke(1.2.dp, color.copy(alpha = 0.78f))
+    val timeLabel = remember(occurrenceMillis, zone) {
+        Instant.ofEpochMilli(occurrenceMillis).atZone(zone).format(CLOCK_FORMAT)
+    }
+    val boxFill = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+    val boxBorder = BorderStroke(1.2.dp, color.copy(alpha = 0.72f))
     Column(Modifier.fillMaxSize()) {
         if (record.kind == TemporalKind.DEADLINE) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(38.dp)
+                        .height(52.dp)
                         .testTag("timeline-shape-deadline-${record.eventSeq}"),
                     shape = DeadlineFlagShape,
                     color = color.copy(alpha = 0.11f),
                     border = boxBorder
                 ) {
-                    Box(Modifier.fillMaxSize()) {
-                        if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
-                            SkinImage(
-                                SkinSlot.DEADLINE_MARKER,
-                                Modifier.align(Alignment.CenterEnd).padding(end = 9.dp).size(14.dp)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = 11.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "DDL · $timeLabel",
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = color,
+                                maxLines = 1,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
                             )
-                        } else {
-                            Icon(
-                                Icons.Default.Flag,
-                                contentDescription = null,
-                                tint = color.copy(alpha = 0.85f),
-                                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 9.dp).size(13.dp)
-                            )
+                            if (skinPainter(SkinSlot.DEADLINE_MARKER) != null) {
+                                SkinImage(SkinSlot.DEADLINE_MARKER, Modifier.size(12.dp))
+                            } else {
+                                Icon(
+                                    Icons.Default.Flag,
+                                    contentDescription = null,
+                                    tint = color,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
                         }
+                        Text(
+                            record.title,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("timeline-inside-title-${record.eventSeq}")
+                        )
                     }
                 }
             }
@@ -1129,27 +1166,54 @@ private fun AxisPointMarker(record: TemporalRecord, occurrenceMillis: Long, zone
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp)
+                    .height(52.dp)
                     .testTag("timeline-shape-alarm-${record.eventSeq}"),
                 shape = AlarmPillShape,
                 color = boxFill,
                 border = boxBorder
             ) {
-                Row(
-                    Modifier.fillMaxSize().padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (skinPainter(SkinSlot.ALARM_MARKER) != null) {
-                        SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(14.dp))
-                    } else {
-                        Icon(
-                            Icons.Default.Alarm,
-                            contentDescription = null,
-                            tint = color.copy(alpha = 0.85f),
-                            modifier = Modifier.size(13.dp)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "闹钟 · $timeLabel",
+                            fontSize = 9.5.sp,
+                            lineHeight = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = color,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
                         )
+                        if (skinPainter(SkinSlot.ALARM_MARKER) != null) {
+                            SkinImage(SkinSlot.ALARM_MARKER, Modifier.size(12.dp))
+                        } else {
+                            Icon(
+                                Icons.Default.Alarm,
+                                contentDescription = null,
+                                tint = color,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
                     }
+                    Text(
+                        record.title,
+                        fontSize = 11.5.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("timeline-inside-title-${record.eventSeq}")
+                    )
                 }
             }
         }

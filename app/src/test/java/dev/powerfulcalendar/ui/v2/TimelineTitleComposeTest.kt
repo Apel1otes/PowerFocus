@@ -269,14 +269,14 @@ class TimelineTitleComposeTest {
                 )
             }
         }
-        ui.onNodeWithTag(titleTag(alarms[0])).assertExists()
-        val leftTitleTop = ui.onNodeWithTag(titleTag(alarms[0]))
+        ui.onNodeWithTag("timeline-inside-title-${alarms[0].eventSeq}", useUnmergedTree = true).assertExists()
+        val leftTitleTop = ui.onNodeWithTag("timeline-inside-title-${alarms[0].eventSeq}", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
         val leftLineTop = ui.onNodeWithTag(eventTag(alarms[0]))
             .fetchSemanticsNode().boundsInRoot.top
         assertTrue("Alarm title must sit BELOW the original left-side line", leftTitleTop >= leftLineTop)
-        ui.onNodeWithTag(titleTag(alarms[1])).assertDoesNotExist()
-        ui.onNodeWithTag(titleTag(alarms[2])).assertExists()
+        ui.onNodeWithTag("timeline-inside-title-${alarms[1].eventSeq}", useUnmergedTree = true).assertExists()
+        ui.onNodeWithTag("timeline-inside-title-${alarms[2].eventSeq}", useUnmergedTree = true).assertExists()
         alarms.forEach { ui.onNodeWithTag(eventTag(it)).assertExists().assertHasClickAction() }
         ui.onNodeWithTag(eventTag(alarms[1])).performClick()
         ui.runOnIdle { assertEquals(602L, opened?.eventSeq) }
