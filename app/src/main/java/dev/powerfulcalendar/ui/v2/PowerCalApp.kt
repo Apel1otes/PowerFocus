@@ -659,12 +659,7 @@ fun PowerCalApp(
 
     // Sync existing Focus sessions onto Timeline right wing as Events on startup (idempotent)
     LaunchedEffect(Unit) {
-        val synced = withContext(Dispatchers.IO) {
-            runCatching {
-                FocusTimelineBridge.syncSessionsToStore(store, focusStore.recentSessions(80), zone)
-            }.getOrDefault(0)
-        }
-        if (synced > 0) reload()
+        // Focus records remain inside the Focus module and are not projected onto Timeline.
     }
 
     suspend fun buildFullAiSnapshot(): LocalContextSnapshot = withContext(Dispatchers.IO) {
@@ -748,7 +743,6 @@ fun PowerCalApp(
                     )
                     withContext(Dispatchers.IO) {
                         focusStore.recordSession(rec, zone)
-                        FocusTimelineBridge.syncSessionsToStore(store, listOf(rec), zone)
                     }
                     reload()
                     WidgetRefresher.refreshAllDebounced(appContext)
@@ -1749,13 +1743,8 @@ fun PowerCalApp(
                 onDataChanged = { WidgetRefresher.refreshAllDebounced(appContext) },
                 onOpenStats = { page = Page.STATS.name },
                 onOpenMonitor = { page = Page.MONITOR.name },
-                onSessionRecorded = { session ->
-                    scope.launch {
-                        withContext(Dispatchers.IO) {
-                            FocusTimelineBridge.syncSessionsToStore(store, listOf(session), zone)
-                        }
-                        reload()
-                    }
+                onSessionRecorded = { _ ->
+                    // Focus sessions are recorded in FocusStore and kept out of Timeline.
                 }
             )
         } else if (presentedPage == Page.LEDGER.name) {
@@ -1811,9 +1800,8 @@ fun PowerCalApp(
                     openNewEvent(TemporalKind.ACTIVITY, EditorSelection.OnDate(date))
                 })
         } else {
-            val liveFocusRecord = FocusTimelineBridge.liveTimelineRecord(zone)
-            val timelineRecords = remember(records, liveFocusRecord) {
-                if (liveFocusRecord != null) records + liveFocusRecord else records
+            val timelineRecords = remember(records) {
+                records.filterNot { it.source.startsWith("focus:") }
             }
             val nextUpcoming = remember(timelineRecords, nowMillis) {
                 timelineRecords
@@ -1977,8 +1965,17 @@ fun PowerCalApp(
             }
         }
         } // page content above the persistent bottom navigation
-        if (!keyboardVisible && !fullCanvasWeb) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        // Keep bottom bar composed while keyboard toggles so LiquidGlassTabBar never loses its
+        // spring slide animation state when switching between AI and Settings.
+        if (!fullCanvasWeb) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .then(
+                        if (keyboardVisible) Modifier.height(0.dp) else Modifier
+                    )
+            ) {
                 val useCustomNativeBar = PresentationSkinRegistry.navigation == null &&
                     !RuntimeSkinSurfaces.enabled("navigation")
                 if (useCustomNativeBar) {

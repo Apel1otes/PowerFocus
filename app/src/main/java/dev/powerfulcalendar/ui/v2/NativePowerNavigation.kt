@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -170,22 +171,29 @@ private fun <T> LiquidGlassTabBar(
         label = "pill_sy"
     )
 
-    val activeFill = if (isDark) Color(0x28FFFFFF) else Color(0x22767680)
-    val topRim = if (isDark) Color(0x40FFFFFF) else Color(0xCCFFFFFF)
-    val bottomRim = if (isDark) Color(0x14000000) else Color(0x14161823)
+    val activeFill = if (isDark) Color(0x2BFFFFFF) else Color(0xA3FFFFFF)
+    val topRim = if (isDark) Color(0x5CFFFFFF) else Color(0xFAFFFFFF)
+    val bottomRim = if (isDark) Color(0x1C000000) else Color(0x160F1C40)
 
+    var lastValidIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
+    if (selectedIndex >= 0) {
+        lastValidIndex = selectedIndex
+    }
+
+    // Curved-screen & gesture-bar safe margins: generous horizontal inset (18dp) + elevated bottom (14dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .displayCutoutPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp)
     ) {
         ClearGlassSurface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(62.dp),
             shape = RoundedCornerShape(31.dp),
-            shadowElevation = 8.dp
+            shadowElevation = 10.dp
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -197,7 +205,7 @@ private fun <T> LiquidGlassTabBar(
                 val maxOffsetPx = tabWidthPx * (tabs.size - 1).coerceAtLeast(0)
 
                 val animatedOffsetDp by animateDpAsState(
-                    targetValue = tabWidthDp * selectedIndex.coerceAtLeast(0),
+                    targetValue = tabWidthDp * lastValidIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
                     animationSpec = if (reduceMotion) snap()
                     else spring(dampingRatio = 0.72f, stiffness = 420f),
                     label = "tab_slide"

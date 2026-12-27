@@ -325,20 +325,32 @@ val BodyLineHeight = TextStyle(lineHeight = 22.sp)
 fun ClearGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
-    shadowElevation: Dp = 6.dp,
+    shadowElevation: Dp = 8.dp,
     content: @Composable () -> Unit
 ) {
     val palette = LocalAxisPalette.current
     val effects = LocalGlassEffects.current
     val rimBrush = rememberGlassRimBrush(palette)
+    val sheenTop = palette.glassHighlight.copy(alpha = (palette.glassHighlight.alpha * 0.36f).coerceIn(0.08f, 0.42f))
     Surface(
         modifier = modifier,
         shape = shape,
         color = if (effects.blur) palette.glassFill else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, rimBrush),
-        shadowElevation = if (effects.blur) shadowElevation else 1.dp,
-        content = content
-    )
+        border = BorderStroke(1.2.dp, rimBrush),
+        shadowElevation = if (effects.blur) shadowElevation else 1.dp
+    ) {
+        Box(
+            Modifier.background(
+                Brush.verticalGradient(
+                    colors = listOf(sheenTop, Color.Transparent),
+                    startY = 0f,
+                    endY = 96f
+                )
+            )
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -356,7 +368,7 @@ private fun rememberGlassRimBrush(palette: AxisPalette): Brush {
 @Composable
 fun clearGroupedBackground(): Color = MaterialTheme.colorScheme.surfaceContainer
 
-/** Apple Clear elevated white/dark card container (`22.dp` radius + 0.5dp hairline). */
+/** Apple Clear Liquid Glass elevated card container (`22.dp` radius + specular hairline). */
 @Composable
 fun ClearCard(
     modifier: Modifier = Modifier,
@@ -364,12 +376,19 @@ fun ClearCard(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val palette = LocalAxisPalette.current
+    val effects = LocalGlassEffects.current
+    val cardColor = if (effects.blur) {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.84f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     Surface(
         modifier = modifier,
         shape = shape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        shadowElevation = 1.dp
+        color = cardColor,
+        border = BorderStroke(0.9.dp, rememberGlassRimBrush(palette)),
+        shadowElevation = if (effects.blur) 2.dp else 1.dp
     ) {
         Column(Modifier.padding(contentPadding), content = content)
     }

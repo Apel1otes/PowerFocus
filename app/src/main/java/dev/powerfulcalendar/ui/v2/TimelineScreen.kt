@@ -578,7 +578,11 @@ fun TimelineScreen(
                         // Each wing keeps stable lane widths wide enough for >= 8 CJK chars across 2 lines
                         // and scrolls independently when overlapping lanes exceed the wing width.
                         val spacing = 4.dp
-                        val laneWidth = minOf(108.dp, sideWidth).coerceAtLeast(100.dp)
+                        val laneWidth = when (lanes) {
+                            1 -> sideWidth
+                            2 -> ((sideWidth - spacing) / 2f).coerceAtLeast(78.dp)
+                            else -> minOf(108.dp, sideWidth).coerceAtLeast(100.dp)
+                        }
                         val contentWidth = maxOf(sideWidth, (laneWidth + spacing) * lanes - spacing)
                         val wingX = if (side == AxisSide.LEFT)
                             axisCenterXDp - gutter - sideWidth

@@ -12,104 +12,112 @@
    ========================================================================== */
 :root, html.light {
   color-scheme: light;
-  --bg-outer: #E8EAEF;
+  --bg-outer: #E5E5EA;
   --bg-canvas: #FFFFFF;
-  --bg-grouped: #F4F5F8;
+  --bg-grouped: #F2F2F7;
   --bg-elevated: #FFFFFF;
-  --bg-sunken: #EFEFF4;
-  --label: #16171B;
-  --label-2: #6C6D74;
-  --label-3: #9FA1A9;
-  --label-4: #C9CACF;
-  --sep: rgba(22, 24, 35, 0.09);
-  --sep-strong: rgba(22, 24, 35, 0.15);
-  --fill-1: rgba(118, 118, 128, 0.12);
-  --fill-2: rgba(118, 118, 128, 0.08);
-  --fill-3: rgba(118, 118, 128, 0.05);
+  --bg-sunken: rgba(118, 118, 128, 0.12);
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.68);
+  --label-3: rgba(60, 60, 67, 0.42);
+  --label-4: rgba(60, 60, 67, 0.22);
+  --sep: rgba(60, 60, 67, 0.12);
+  --sep-strong: rgba(60, 60, 67, 0.22);
+  --fill-1: rgba(120, 120, 128, 0.18);
+  --fill-2: rgba(120, 120, 128, 0.12);
+  --fill-3: rgba(118, 118, 128, 0.08);
 
-  /* PowerCal Blue */
-  --accent: #2A62E0;
-  --accent-press: #204EC0;
-  --accent-soft: rgba(42, 98, 224, 0.12);
-  --accent-fill: #2A62E0;
+  /* Apple System Blue */
+  --accent: #007AFF;
+  --accent-press: #0062CC;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --accent-fill: #007AFF;
   --on-accent: #FFFFFF;
 
-  /* Signals */
-  --now: #D93A2E;
-  --now-soft: rgba(217, 58, 46, 0.12);
-  --danger: #CA2A20;
-  --success: #1E9E62;
-  --warning: #C77A00;
+  /* Apple System Signals */
+  --now: #FF3B30;
+  --now-soft: rgba(255, 59, 48, 0.12);
+  --danger: #FF3B30;
+  --success: #34C759;
+  --warning: #FF9500;
 
-  /* Three Timeline Primitives + Subcategories */
-  --alarm: #6E57E6;    --alarm-ink: #4731BA;    --alarm-tint: rgba(110, 87, 230, 0.11);
-  --deadline: #E8970C; --deadline-ink: #8C5500; --deadline-tint: rgba(232, 151, 12, 0.14);
-  --activity: #1F9E6E; --activity-ink: #0D6846; --activity-tint: rgba(31, 158, 110, 0.12);
-  --course: #2A62E0;   --course-ink: #1B46AA;   --course-tint: rgba(42, 98, 224, 0.11);
-  --focus: #0E8A9E;    --focus-ink: #095C6A;    --focus-tint: rgba(14, 138, 158, 0.12);
+  /* Three Timeline Primitives + Subcategories (Apple Palette) */
+  --alarm: #AF52DE;    --alarm-ink: #7A29A8;    --alarm-tint: rgba(175, 82, 222, 0.12);
+  --deadline: #FF9500; --deadline-ink: #995700; --deadline-tint: rgba(255, 149, 0, 0.14);
+  --activity: #34C759; --activity-ink: #197A32; --activity-tint: rgba(52, 199, 89, 0.13);
+  --course: #007AFF;   --course-ink: #0055B3;   --course-tint: rgba(0, 122, 255, 0.12);
+  --focus: #32ADE6;    --focus-ink: #0B6A94;    --focus-tint: rgba(50, 173, 230, 0.14);
 
-  /* Liquid Glass */
-  --glass-fill: rgba(252, 252, 255, 0.72);
-  --glass-fill-strong: rgba(252, 252, 255, 0.90);
-  --glass-blur: 22px;
-  --glass-sat: 185%;
-  --glass-rim-hi: rgba(255, 255, 255, 0.96);
-  --glass-rim-lo: rgba(255, 255, 255, 0.36);
-  --glass-hairline: rgba(18, 20, 38, 0.075);
-  --glass-shadow: 0 10px 28px rgba(20, 24, 48, 0.09), 0 2px 6px rgba(20, 24, 48, 0.05);
-  --glass-select: rgba(118, 118, 128, 0.14);
+  /* iOS 26 Enhanced Liquid Glass (Ultra-Clear) */
+  --glass-fill: rgba(255, 255, 255, 0.34);
+  --glass-fill-strong: rgba(255, 255, 255, 0.58);
+  --glass-card-fill: rgba(255, 255, 255, 0.52);
+  --glass-blur: 38px;
+  --glass-sat: 260%;
+  --glass-rim-hi: rgba(255, 255, 255, 1);
+  --glass-rim-lo: rgba(255, 255, 255, 0.50);
+  --glass-hairline: rgba(255, 255, 255, 0.68);
+  --glass-shadow: 0 14px 36px rgba(15, 28, 64, 0.11), 0 3px 10px rgba(15, 28, 64, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(255, 255, 255, 0.38);
+  --glass-select: rgba(255, 255, 255, 0.62);
 
-  --shadow-card: 0 1px 2px rgba(20, 24, 48, 0.04), 0 6px 18px rgba(20, 24, 48, 0.05);
-  --shadow-lift: 0 4px 12px rgba(20, 24, 48, 0.10), 0 20px 44px rgba(20, 24, 48, 0.16);
-  --scrim: rgba(12, 14, 24, 0.32);
+  --shadow-card: 0 4px 20px rgba(15, 28, 64, 0.06), 0 1px 3px rgba(15, 28, 64, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-lift: 0 8px 24px rgba(15, 28, 64, 0.14), 0 24px 52px rgba(15, 28, 64, 0.18);
+  --scrim: rgba(0, 0, 0, 0.28);
+  --ambient-mesh: radial-gradient(circle at 14% 12%, rgba(0, 122, 255, 0.14) 0%, transparent 46%),
+                  radial-gradient(circle at 86% 24%, rgba(175, 82, 222, 0.12) 0%, transparent 44%),
+                  radial-gradient(circle at 52% 88%, rgba(50, 173, 230, 0.14) 0%, transparent 50%);
 }
 
 html.dark {
   color-scheme: dark;
-  --bg-outer: #050507;
-  --bg-canvas: #0C0C0E;
-  --bg-grouped: #0C0C0E;
-  --bg-elevated: #1A1A1F;
-  --bg-sunken: #232329;
-  --label: #F3F3F6;
-  --label-2: #9D9EA6;
-  --label-3: #686972;
-  --label-4: #44454D;
-  --sep: rgba(255, 255, 255, 0.09);
-  --sep-strong: rgba(255, 255, 255, 0.15);
-  --fill-1: rgba(120, 120, 128, 0.28);
-  --fill-2: rgba(120, 120, 128, 0.19);
-  --fill-3: rgba(120, 120, 128, 0.11);
+  --bg-outer: #000000;
+  --bg-canvas: #000000;
+  --bg-grouped: #000000;
+  --bg-elevated: #1C1C1E;
+  --bg-sunken: #2C2C2E;
+  --label: #FFFFFF;
+  --label-2: rgba(235, 235, 245, 0.64);
+  --label-3: rgba(235, 235, 245, 0.36);
+  --label-4: rgba(235, 235, 245, 0.20);
+  --sep: rgba(84, 84, 88, 0.42);
+  --sep-strong: rgba(84, 84, 88, 0.65);
+  --fill-1: rgba(120, 120, 128, 0.36);
+  --fill-2: rgba(120, 120, 128, 0.24);
+  --fill-3: rgba(118, 118, 128, 0.16);
 
-  --accent: #5D90FF;
-  --accent-press: #7CA5FF;
-  --accent-soft: rgba(93, 144, 255, 0.18);
-  --accent-fill: #356BEA;
+  --accent: #0A84FF;
+  --accent-press: #409CFF;
+  --accent-soft: rgba(10, 132, 255, 0.20);
+  --accent-fill: #0A84FF;
   --on-accent: #FFFFFF;
 
-  --now: #FF5C4F;
-  --now-soft: rgba(255, 92, 79, 0.18);
-  --danger: #FF5A4E;
-  --success: #34C27F;
-  --warning: #F0A630;
+  --now: #FF453A;
+  --now-soft: rgba(255, 69, 58, 0.20);
+  --danger: #FF453A;
+  --success: #30D158;
+  --warning: #FF9F0A;
 
-  --alarm: #9B88FF;    --alarm-ink: #CEC4FF;    --alarm-tint: rgba(155, 136, 255, 0.20);
-  --deadline: #F4AE35; --deadline-ink: #FFD996; --deadline-tint: rgba(244, 174, 53, 0.20);
-  --activity: #35C48D; --activity-ink: #97EBC8; --activity-tint: rgba(53, 196, 141, 0.18);
-  --course: #6B9BFF;   --course-ink: #C4D8FF;   --course-tint: rgba(107, 155, 255, 0.19);
-  --focus: #3EC6DC;    --focus-ink: #A8EEF9;    --focus-tint: rgba(62, 198, 220, 0.19);
+  --alarm: #BF5AF2;    --alarm-ink: #E5B8FF;    --alarm-tint: rgba(191, 90, 242, 0.22);
+  --deadline: #FF9F0A; --deadline-ink: #FFD591; --deadline-tint: rgba(255, 159, 10, 0.22);
+  --activity: #30D158; --activity-ink: #96F2AC; --activity-tint: rgba(48, 209, 88, 0.20);
+  --course: #0A84FF;   --course-ink: #99CCFF;   --course-tint: rgba(10, 132, 255, 0.20);
+  --focus: #64D2FF;    --focus-ink: #B8ECFF;    --focus-tint: rgba(100, 210, 255, 0.20);
 
-  --glass-fill: rgba(34, 34, 40, 0.66);
-  --glass-fill-strong: rgba(36, 36, 43, 0.88);
-  --glass-rim-hi: rgba(255, 255, 255, 0.20);
-  --glass-rim-lo: rgba(255, 255, 255, 0.06);
-  --glass-hairline: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.32);
-  --glass-select: rgba(255, 255, 255, 0.13);
+  --glass-fill: rgba(34, 36, 44, 0.36);
+  --glass-fill-strong: rgba(34, 36, 44, 0.58);
+  --glass-card-fill: rgba(28, 28, 34, 0.50);
+  --glass-rim-hi: rgba(255, 255, 255, 0.42);
+  --glass-rim-lo: rgba(255, 255, 255, 0.12);
+  --glass-hairline: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+  --glass-select: rgba(255, 255, 255, 0.15);
 
-  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.45), 0 22px 50px rgba(0, 0, 0, 0.62);
-  --scrim: rgba(0, 0, 0, 0.56);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.54), 0 24px 52px rgba(0, 0, 0, 0.70);
+  --scrim: rgba(0, 0, 0, 0.58);
+  --ambient-mesh: radial-gradient(circle at 16% 12%, rgba(10, 132, 255, 0.22) 0%, transparent 48%),
+                  radial-gradient(circle at 86% 24%, rgba(191, 90, 242, 0.18) 0%, transparent 46%),
+                  radial-gradient(circle at 50% 88%, rgba(100, 210, 255, 0.16) 0%, transparent 52%);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -117,7 +125,7 @@ html, body {
   min-height: 100%;
   background: var(--bg-outer);
   color: var(--label);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -154,7 +162,7 @@ button { cursor: pointer; border: 0; background: transparent; }
   position: relative;
   width: 402px;
   height: 864px;
-  background: var(--bg-canvas);
+  background: var(--ambient-mesh), var(--bg-canvas);
   border-radius: 46px;
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(15, 18, 32, 0.18), 0 0 0 8px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(18, 20, 38, 0.12);
@@ -184,29 +192,67 @@ html.dark .device {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1px;
+  padding: 1.25px;
   pointer-events: none;
   z-index: 2;
-  background: linear-gradient(150deg, var(--glass-rim-hi) 0%, var(--glass-rim-lo) 30%, transparent 54%, var(--glass-rim-lo) 82%, var(--glass-rim-hi) 100%);
+  background: linear-gradient(135deg, var(--glass-rim-hi) 0%, var(--glass-rim-lo) 28%, rgba(255,255,255,0.06) 52%, var(--glass-rim-lo) 78%, var(--glass-rim-hi) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 1px 6px auto 6px;
+  height: 44%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+html.dark .glass::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 100%);
+}
 .glass > * { position: relative; z-index: 3; }
 
-/* ---------- Status Bar & Persistent Clear Date Header ---------- */
+/* ---------- iOS Status Bar (with Dynamic Island) & Persistent Clear Date Header ---------- */
 .statusbar {
-  height: 34px;
-  padding: 4px 24px 0;
+  height: 44px;
+  padding: 10px 24px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 650;
   flex-shrink: 0;
   user-select: none;
+  position: relative;
 }
-.statusbar .sys-icons { display: flex; align-items: center; gap: 6px; color: var(--label); }
+.dynamic-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 30px;
+  border-radius: 15px;
+  background: #000000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.statusbar .sys-icons { display: flex; align-items: center; gap: 6px; color: var(--label); font-size: 12px; }
+.home-indicator {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 134px;
+  height: 5px;
+  border-radius: 2.5px;
+  background: var(--label);
+  opacity: 0.22;
+  z-index: 50;
+  pointer-events: none;
+}
 
 .top-bar {
   padding: 6px 16px 8px 20px;
@@ -542,11 +588,12 @@ html.dark .device {
   background: color-mix(in srgb, var(--ev-color, var(--activity)) 11%, var(--bg-elevated));
   border: 1px solid color-mix(in srgb, var(--ev-color, var(--activity)) 38%, transparent);
   border-left: 3.5px solid var(--ev-color, var(--activity));
-  padding: 4px 7px;
+  padding: 3px 6px;
   overflow: hidden;
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1px;
   transition: box-shadow .15s;
 }
@@ -572,8 +619,8 @@ html.dark .device {
   font-weight: 700;
 }
 .ev-block .ev-title {
-  font-size: 12px;
-  line-height: 14.5px;
+  font-size: 11px;
+  line-height: 13.5px;
   font-weight: 600;
   color: var(--label);
   display: -webkit-box;
@@ -650,8 +697,8 @@ html.dark .device {
   left: 4px;
   border-radius: 27px;
   background: var(--glass-select);
-  border: 0.8px solid var(--glass-rim-hi);
-  box-shadow: 0 2px 8px rgba(20, 24, 48, 0.08);
+  border: 1px solid var(--glass-rim-hi);
+  box-shadow: 0 4px 14px rgba(15, 28, 64, 0.10), inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
   transition: transform 0.34s cubic-bezier(0.22, 1.24, 0.36, 1), width 0.25s ease;
   pointer-events: none;
   z-index: 1;
@@ -680,14 +727,16 @@ html.dark .device {
 
 /* ---------- Shared Clear Grouped Cards & Controls ---------- */
 .card {
-  background: var(--bg-elevated);
+  background: var(--glass-card-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
   border-radius: 22px;
   padding: 16px;
   box-shadow: var(--shadow-card);
-  border: 0.5px solid var(--sep);
+  border: 1px solid var(--glass-hairline);
   margin-bottom: 12px;
 }
-.grouped-bg { background: var(--bg-grouped); }
+.grouped-bg { background: var(--ambient-mesh), var(--bg-grouped); }
 .section-label {
   font-size: 12.5px;
   font-weight: 600;
@@ -731,10 +780,12 @@ html.dark .device {
 .chip.on { background: var(--accent-fill); color: #fff; }
 
 .list-group {
-  background: var(--bg-elevated);
+  background: var(--glass-card-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
   border-radius: 22px;
   overflow: hidden;
-  border: 0.5px solid var(--sep);
+  border: 1px solid var(--glass-hairline);
   box-shadow: var(--shadow-card);
   margin-bottom: 12px;
 }
@@ -793,10 +844,109 @@ html.dark .device {
 .toggle.on { background: var(--success); }
 .toggle.on::after { left: 22px; }
 
-/* ---------- Page 2: FOCUS ---------- */
+/* ---------- Page 2: FOCUS & MIND-MAP FOCUS CHAIN ---------- */
 .focus-clock-card {
   text-align: center;
   padding: 22px 16px 18px;
+}
+.mindmap-card {
+  padding: 12px;
+  overflow: hidden;
+}
+.mindmap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mindmap-viewport {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 4px 10px;
+  border-radius: 16px;
+  background: var(--fill-3);
+  -webkit-overflow-scrolling: touch;
+}
+.mindmap-canvas {
+  position: relative;
+  min-height: 180px;
+}
+.mindmap-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.mm-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 42px;
+  padding: 5px 9px 5px 10px;
+  border-radius: 10px;
+  background: var(--glass-card-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid var(--glass-hairline);
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 3px 10px rgba(15, 28, 64, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.mm-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mm-time {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--label-2);
+  margin-top: 2px;
+}
+.mm-node.root .mm-time { color: rgba(255, 255, 255, 0.82); }
+.mm-node:active { transform: scale(0.96); }
+.mm-node.root {
+  background: var(--accent-fill);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+  border-left-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 5px 16px rgba(0, 122, 255, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.mm-node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-soft), 0 5px 14px rgba(0, 122, 255, 0.16);
+}
+.mm-node.done {
+  border-left-color: var(--success);
+  color: var(--label-2);
+}
+.mm-node.done .mm-title { text-decoration: line-through; }
+.mm-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--fill-3);
 }
 .focus-task-input {
   width: 100%;
@@ -815,6 +965,145 @@ html.dark .device {
   font-weight: 750;
   letter-spacing: -1.5px;
   margin: 8px 0 14px;
+}
+
+/* Fullscreen Focus Mode (Portrait & Landscape StandBy Rotation) */
+.focus-fs-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 20% 20%, rgba(0, 122, 255, 0.28) 0%, transparent 52%),
+              radial-gradient(circle at 80% 78%, rgba(175, 82, 222, 0.24) 0%, transparent 52%),
+              #0B0D14;
+  color: #FFFFFF;
+  overflow: hidden;
+}
+.focus-fs-overlay.open { display: flex; }
+.focus-fs-stage {
+  width: 100%;
+  height: 100%;
+  padding: 54px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform .36s cubic-bezier(0.22, 1, 0.36, 1), width .36s, height .36s;
+}
+.focus-fs-overlay.landscape .focus-fs-stage {
+  width: 864px;
+  height: 402px;
+  padding: 22px 44px 20px;
+  transform: rotate(90deg);
+  flex-shrink: 0;
+}
+@media (orientation: landscape) and (max-width: 960px) {
+  .focus-fs-stage { padding: 18px 36px; }
+  .focus-fs-digits { font-size: 108px; line-height: 112px; }
+}
+.focus-fs-chain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 96%;
+}
+.focus-fs-node {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: center;
+}
+.focus-fs-node.active {
+  background: rgba(10, 132, 255, 0.30);
+  border: 1.5px solid #409CFF;
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25), 0 6px 20px rgba(10, 132, 255, 0.36);
+}
+.focus-fs-arrow {
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 13px;
+  font-weight: 700;
+  user-select: none;
+}
+.focus-fs-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.focus-fs-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.focus-fs-pill[hidden] { display: none !important; }
+.focus-fs-pill:active { transform: scale(0.96); }
+.focus-fs-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+.focus-fs-task {
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.96);
+  max-width: 92%;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+}
+.focus-fs-digits {
+  font-size: 84px;
+  line-height: 90px;
+  font-weight: 750;
+  letter-spacing: -3px;
+  color: #FFFFFF;
+  text-shadow: 0 8px 32px rgba(0, 122, 255, 0.35);
+}
+.focus-fs-overlay.landscape .focus-fs-digits {
+  font-size: 118px;
+  line-height: 120px;
+  letter-spacing: -4px;
+}
+.focus-fs-sub {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+.focus-fs-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 /* ---------- Page 3: BOOKKEEPING ---------- */
@@ -1149,9 +1438,12 @@ html.dark .device {
 <div class="stage">
   <!-- Desktop Reference Guide -->
   <aside class="demo-aside">
-    <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
       <h2>PowerFocus · Clear UI</h2>
-      <button class="pill-btn sm tonal" onclick="toggleTheme()" id="asideThemeBtn">深色模式</button>
+      <div style="display:flex;gap:6px;">
+        <button class="pill-btn sm soft" onclick="toggleFocusOrientation()" id="asideOrientBtn" title="模拟真机横放手机重力感应">模拟横屏</button>
+        <button class="pill-btn sm tonal" onclick="toggleTheme()" id="asideThemeBtn">深色模式</button>
+      </div>
     </div>
     <p>基于 <strong>Powerful-Calendar Clear</strong>（Apple 极简 × Liquid Glass）视觉语言重构的单文件交互原型，融合两仓库全部核心能力。</p>
     <div class="spec-list">
@@ -1166,6 +1458,7 @@ html.dark .device {
   <main class="device" id="appDevice">
     <div class="statusbar tnum">
       <span>12:00</span>
+      <div class="dynamic-island" aria-hidden="true"></div>
       <div class="sys-icons">
         <span>5G</span>
         <span>100%</span>
@@ -1248,7 +1541,6 @@ html.dark .device {
               <button class="chip" data-mins="0" onclick="selectFocusMins(0)">正计时</button>
             </div>
             <div class="focus-digits tnum" id="focusClockDigits">25:00</div>
-            <p style="font-size:12.5px;color:var(--label-2);margin-bottom:14px;" id="focusSyncHint">启动或完成后，专注时段将自动作为「事件」显示在时间轴右侧</p>
             <div style="display:flex;justify-content:center;gap:10px;" id="focusControlsRow">
               <button class="pill-btn primary" style="min-width:168px;" onclick="toggleFocusTimer()" id="focusPrimaryBtn">专注 25 分钟</button>
               <button class="pill-btn soft" onclick="finishFocusNow()" id="focusFinishBtn" hidden>结束并记录</button>
@@ -1256,8 +1548,26 @@ html.dark .device {
             </div>
           </div>
 
-          <div class="section-label">当前专注链 · 期末冲刺（今日已专注 <span id="todayFocusMinsLabel" class="tnum">50</span> 分钟）</div>
-          <div class="list-group" id="focusChainList"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px;">
+            <span style="font-size:12.5px;font-weight:600;color:var(--label-2);">专注链 · <span id="focusChainNameLabel">期末冲刺</span>（今日 <span id="todayFocusMinsLabel" class="tnum">50</span>m）</span>
+            <div style="display:flex;gap:5px;">
+              <button class="pill-btn sm tonal" style="height:26px;padding:0 9px;font-size:11.5px;" onclick="createDemoFocusChain()">＋ 新建</button>
+              <button class="pill-btn sm soft" style="height:26px;padding:0 9px;font-size:11.5px;" onclick="renameDemoFocusChain()">编辑</button>
+              <button class="pill-btn sm soft" style="height:26px;padding:0 9px;font-size:11.5px;color:var(--danger);" onclick="deleteDemoFocusChain()">删除</button>
+            </div>
+          </div>
+          <div class="card mindmap-card" id="focusMindmapWrap">
+            <div class="mindmap-toolbar">
+              <div class="seg-bar" style="margin:0;width:148px;">
+                <button type="button" id="mmViewMapBtn" class="on" style="height:26px;font-size:12px;" onclick="setFocusChainView('map')">专注链</button>
+                <button type="button" id="mmViewListBtn" style="height:26px;font-size:12px;" onclick="setFocusChainView('list')">清单</button>
+              </div>
+              <span style="font-size:11.5px;color:var(--label-2);">点节点拆解 · 横滑浏览</span>
+            </div>
+            <div id="focusMindmapMount"></div>
+            <div id="focusMindmapActionBar"></div>
+          </div>
+          <div class="list-group" id="focusChainList" style="display:none;"></div>
 
           <div class="section-label">每日打卡连胜</div>
           <div class="list-group" id="checkInList"></div>
@@ -1469,6 +1779,27 @@ html.dark .device {
     <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
       <div class="sheet" role="dialog" aria-modal="true" id="modalSheet"></div>
     </div>
+
+    <!-- Fullscreen Focus Overlay (Auto-rotates with device orientation; locked while running) -->
+    <div class="focus-fs-overlay" id="focusFsOverlay" role="dialog" aria-modal="true" aria-label="全屏专注模式">
+      <div class="focus-fs-stage">
+        <div class="focus-fs-topbar">
+          <button type="button" class="focus-fs-pill" id="focusFsCollapseBtn" onclick="closeFocusFullscreen()" hidden>↓ 收起</button>
+          <span class="focus-fs-pill" id="focusFsStatusPill" style="margin:0 auto;">专注进行中</span>
+        </div>
+        <div class="focus-fs-center">
+          <div class="focus-fs-chain" id="focusFsChainMount"></div>
+          <div class="focus-fs-digits tnum" id="focusFsDigits">25:00</div>
+        </div>
+        <div class="focus-fs-controls">
+          <button type="button" class="pill-btn primary" style="min-width:120px;" id="focusFsPauseBtn" onclick="toggleFocusTimer()">暂停</button>
+          <button type="button" class="focus-fs-pill" style="height:40px;padding:0 18px;" onclick="finishFocusNow()">结束并记录</button>
+          <button type="button" class="focus-fs-pill" style="height:40px;padding:0 16px;color:#FF6961;" onclick="cancelFocusTimer()">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-indicator" aria-hidden="true"></div>
   </main>
 </div>
 
@@ -1772,8 +2103,9 @@ function renderTimeline() {
   }
 
   // Collect visible timeline items converted to continuous absolute minutes
+  // Focus sessions stay inside the Focus module and are not projected onto the Timeline.
   const allItems = [];
-  state.events.filter(e => !e.dateOnly).forEach(e => {
+  state.events.filter(e => !e.dateOnly && e.category !== "focus" && e.category !== "focus-live").forEach(e => {
     const dayOffset = isoToDayIndex(e.date) * 1440;
     const absStart = e.startMin !== undefined ? dayOffset + e.startMin : undefined;
     const absEnd = e.endMin !== undefined ? dayOffset + e.endMin : undefined;
@@ -1782,24 +2114,6 @@ function renderTimeline() {
     if (hi < topMin - 180 || lo > botMin + 180) return;
     allItems.push({ ...e, absStart, absEnd });
   });
-  if (state.focus.running || state.focus.paused) {
-    const startM = state.focus.startMinOnAxis ?? NOW_MIN;
-    const durM = Math.max(5, state.focus.selectedMins || Math.ceil(state.focus.elapsedSec / 60) || 15);
-    if (startM + durM >= topMin - 120 && startM <= botMin + 120) {
-      allItems.push({
-        id: "focus-live",
-        kind: "ACTIVITY",
-        category: "focus-live",
-        date: DEMO_DATE,
-        startMin: startM % 1440,
-        endMin: (startM + durM) % 1440,
-        absStart: startM,
-        absEnd: startM + durM,
-        title: document.getElementById("focusTaskInput").value || "进行中的专注",
-        notes: "实时投影自专注板块"
-      });
-    }
-  }
 
   // LEFT WING: ALARM (Capsule Pill below start line) + DEADLINE/DDL (Pointed Flag above end line)
   const leftRaw = [];
@@ -1814,8 +2128,10 @@ function renderTimeline() {
   const leftContainer = document.getElementById("tlLeftLanes");
   leftContainer.innerHTML = "";
   const leftWingW = document.getElementById("tlLeftWing").clientWidth || 160;
-  const leftLaneW = leftLayout.laneCount === 1 ? leftWingW - 2 : Math.max(106, Math.floor((leftWingW - 6) / Math.min(2, leftLayout.laneCount)));
-  leftContainer.style.width = Math.max(leftWingW, leftLayout.laneCount * (leftLaneW + 5)) + "px";
+  const leftLaneW = leftLayout.laneCount === 1
+    ? leftWingW - 2
+    : (leftLayout.laneCount === 2 ? Math.floor((leftWingW - 6) / 2) : Math.max(82, Math.floor((leftWingW - 6) / 2)));
+  leftContainer.style.width = Math.max(leftWingW, leftLayout.laneCount * (leftLaneW + 4)) + "px";
 
   leftLayout.items.forEach(item => {
     if (item.boxBottom < -50 || item.boxTop > H + 50) return;
@@ -1858,12 +2174,12 @@ function renderTimeline() {
     }
   });
 
-  // RIGHT WING: ACTIVITY / EVENTS (Regular events + Courses + Focus sessions)
-  // Every card renders its tag & title strictly INSIDE the bordered box (min 26px height for readability).
+  // RIGHT WING: ACTIVITY / EVENTS (Regular events + Courses)
+  // Every card keeps at least 54px height so its tag/time + full 2-line title fit with comfortable bottom margin.
   const rightRaw = [];
   allItems.filter(e => e.kind === "ACTIVITY").forEach(e => {
     const topPx = yOf(e.absStart);
-    const botPx = Math.max(topPx + 26, yOf(e.absEnd));
+    const botPx = Math.max(topPx + 54, yOf(e.absEnd));
     rightRaw.push({ ...e, boxTop: topPx, boxBottom: botPx, boxH: botPx - topPx });
   });
   const rightLayout = assignLanes(rightRaw);
@@ -1872,12 +2188,12 @@ function renderTimeline() {
   const rightWingW = document.getElementById("tlRightWing").clientWidth || 160;
   const rightLaneW = rightLayout.laneCount === 1
     ? rightWingW - 2
-    : Math.max(106, Math.floor((rightWingW - 5) / Math.min(2, rightLayout.laneCount)));
-  rightContainer.style.width = Math.max(rightWingW, rightLayout.laneCount * (rightLaneW + 5)) + "px";
+    : (rightLayout.laneCount === 2 ? Math.floor((rightWingW - 6) / 2) : Math.max(82, Math.floor((rightWingW - 6) / 2)));
+  rightContainer.style.width = Math.max(rightWingW, rightLayout.laneCount * (rightLaneW + 4)) + "px";
 
   rightLayout.items.forEach(item => {
     if (item.boxBottom < -60 || item.boxTop > H + 60) return;
-    const x = item.lane * (rightLaneW + 5);
+    const x = item.lane * (rightLaneW + 4);
     const catClass = item.category === "course" ? "cat-course"
       : (item.category === "focus" || item.category === "focus-live" ? "cat-focus" : "cat-event");
     const badgeText = item.category === "course" ? "课表"
@@ -1898,7 +2214,7 @@ function renderTimeline() {
       tag.className = "ev-tag";
       tag.textContent = badgeText;
       const tm = document.createElement("span");
-      tm.textContent = `${fmtClock(item.startMin)}–${fmtClock(item.endMin)}`;
+      tm.textContent = rightLaneW < 105 ? fmtClock(item.startMin) : `${fmtClock(item.startMin)}–${fmtClock(item.endMin)}`;
       meta.append(tag, tm);
       el.appendChild(meta);
 
@@ -2254,6 +2570,142 @@ function renderCalendar() {
 
 /* ---------- FOCUS ENGINE (Live Sync to Timeline Right Wing) ---------- */
 let focusTicker = null;
+function ensureMindmapTree() {
+  if (!state.focus.chainView) state.focus.chainView = "map";
+  if (!state.focus.mindmapRoot) {
+    state.focus.mindmapRoot = {
+      id: "mm_root",
+      title: "期末冲刺",
+      mins: 50,
+      done: false,
+      children: [
+        {
+          id: "mm_1", title: "高等数学", mins: 25, done: false,
+          children: [
+            { id: "mm_1_1", title: "级数收敛证明", mins: 25, done: false, children: [] },
+            { id: "mm_1_2", title: "泰勒展开真题", mins: 0, done: false, children: [] }
+          ]
+        },
+        {
+          id: "mm_2", title: "算法实验报告", mins: 25, done: false,
+          children: [
+            { id: "mm_2_1", title: "整理复杂度对比", mins: 15, done: true, children: [] },
+            { id: "mm_2_2", title: "补齐测试截图", mins: 10, done: false, children: [] }
+          ]
+        },
+        { id: "mm_3", title: "线性代数错题", mins: 0, done: true, children: [] }
+      ]
+    };
+    state.focus.selectedMmId = "mm_1_1";
+  }
+  return state.focus.mindmapRoot;
+}
+
+function findMmNode(node, id, parent = null) {
+  if (!node) return null;
+  if (node.id === id) return { node, parent };
+  for (const ch of (node.children || [])) {
+    const found = findMmNode(ch, id, node);
+    if (found) return found;
+  }
+  return null;
+}
+
+function setFocusChainView(mode) {
+  state.focus.chainView = mode;
+  renderFocusLists();
+}
+
+function selectMmNode(id) {
+  state.focus.selectedMmId = id;
+  renderFocusLists();
+}
+
+function addMmChild(parentId) {
+  const root = ensureMindmapTree();
+  const found = findMmNode(root, parentId);
+  if (!found) return;
+  const title = prompt(`为「${found.node.title}」添加细分任务：`, "核心步骤拆解");
+  if (!title || !title.trim()) return;
+  const newNode = { id: "mm_" + Date.now(), title: title.trim(), mins: 0, done: false, children: [] };
+  found.node.children = found.node.children || [];
+  found.node.children.push(newNode);
+  state.focus.selectedMmId = newNode.id;
+  renderFocusLists();
+  showToast(`已拆解子节点「${newNode.title}」`);
+}
+
+function editMmNode(id) {
+  const found = findMmNode(ensureMindmapTree(), id);
+  if (!found) return;
+  const next = prompt("编辑节点名称：", found.node.title);
+  if (!next || !next.trim()) return;
+  found.node.title = next.trim();
+  if (id === state.focus.mindmapRoot.id) {
+    const lbl = document.getElementById("focusChainNameLabel");
+    if (lbl) lbl.textContent = found.node.title;
+  }
+  renderFocusLists();
+  showToast(`已更新节点「${found.node.title}」`);
+}
+
+function toggleMmDone(id) {
+  const found = findMmNode(ensureMindmapTree(), id);
+  if (!found) return;
+  found.node.done = !found.node.done;
+  renderFocusLists();
+}
+
+function deleteMmNode(id) {
+  const root = ensureMindmapTree();
+  if (id === root.id) { deleteDemoFocusChain(); return; }
+  const found = findMmNode(root, id);
+  if (!found || !found.parent) return;
+  found.parent.children = found.parent.children.filter(c => c.id !== id);
+  state.focus.selectedMmId = found.parent.id;
+  renderFocusLists();
+  showToast(`已删除分支「${found.node.title}」`);
+}
+
+function startFocusFromMmNode(id) {
+  const found = findMmNode(ensureMindmapTree(), id);
+  if (!found) return;
+  document.getElementById("focusTaskInput").value = found.node.title;
+  if (!state.focus.running) toggleFocusTimer();
+  showToast(`已绑定节点「${found.node.title}」开始专注`);
+}
+
+function createDemoFocusChain() {
+  const name = prompt("新建专注链主题：", "毕业论文冲刺");
+  if (!name || !name.trim()) return;
+  state.focus.mindmapRoot = {
+    id: "mm_root_" + Date.now(),
+    title: name.trim(),
+    mins: 0,
+    done: false,
+    children: [
+      { id: "mm_init_" + Date.now(), title: "拆解第一个子目标", mins: 0, done: false, children: [] }
+    ]
+  };
+  state.focus.selectedMmId = state.focus.mindmapRoot.id;
+  renderFocusLists();
+  showToast(`已新建专注链「${name.trim()}」`);
+}
+function renameDemoFocusChain() {
+  const root = state.focus.mindmapRoot;
+  if (!root) { createDemoFocusChain(); return; }
+  editMmNode(root.id);
+}
+function deleteDemoFocusChain() {
+  const root = state.focus.mindmapRoot;
+  if (!root) return;
+  if (!confirm(`确定删除专注链「${root.title}」及其全部思维导图分支吗？`)) return;
+  state.focus.mindmapRoot = null;
+  state.focus.selectedMmId = null;
+  renderFocusLists();
+  showToast(`已删除专注链「${root.title}」`);
+}
+
 function selectFocusMins(mins) {
   if (state.focus.running || state.focus.paused) {
     showToast("计时进行中已锁定时长，请先结束或取消当前专注");
@@ -2267,6 +2719,72 @@ function selectFocusMins(mins) {
   document.getElementById("focusPrimaryBtn").textContent = mins === 0 ? "开始正计时" : `专注 ${mins} 分钟`;
 }
 
+function findMmPath(node, predicate, acc = []) {
+  if (!node) return null;
+  const next = [...acc, node];
+  if (predicate(node)) return next;
+  for (const ch of (node.children || [])) {
+    const res = findMmPath(ch, predicate, next);
+    if (res) return res;
+  }
+  return null;
+}
+
+function renderFocusFullscreenChain() {
+  const mount = document.getElementById("focusFsChainMount");
+  if (!mount) return;
+  const rawTask = document.getElementById("focusTaskInput").value.trim() || "自由专注";
+  const root = state.focus.mindmapRoot === undefined ? ensureMindmapTree() : state.focus.mindmapRoot;
+  let path = null;
+  if (root) {
+    // 1. Match by currently selected/bound node if its title matches or is contained in rawTask
+    if (state.focus.selectedMmId) {
+      const selPath = findMmPath(root, n => n.id === state.focus.selectedMmId);
+      if (selPath && (rawTask.includes(selPath[selPath.length - 1].title) || selPath[selPath.length - 1].title.includes(rawTask))) {
+        path = selPath;
+      }
+    }
+    // 2. Fallback: find any node in the focus chain whose title matches rawTask
+    if (!path) {
+      path = findMmPath(root, n => rawTask === n.title || rawTask.includes(n.title));
+    }
+  }
+  if (path && path.length > 0) {
+    const activeNode = path[path.length - 1];
+    const parts = path.map((n, idx) => {
+      const isLast = idx === path.length - 1;
+      return `<div class="focus-fs-node${isLast ? " active" : ""}">${escapeHtml(n.title)}</div>`;
+    });
+    mount.innerHTML = parts.join(`<span class="focus-fs-arrow">→</span>`);
+  } else {
+    mount.innerHTML = `<div class="focus-fs-node active">${escapeHtml(rawTask)}</div>`;
+  }
+}
+
+function openFocusFullscreen() {
+  const ov = document.getElementById("focusFsOverlay");
+  if (!ov) return;
+  renderFocusFullscreenChain();
+  document.getElementById("focusFsDigits").textContent = document.getElementById("focusClockDigits").textContent;
+  ov.classList.add("open");
+  syncFocusButtons();
+}
+function closeFocusFullscreen() {
+  if (state.focus.running) {
+    showToast("专注进行中不可收起，请先暂停或结束");
+    return;
+  }
+  const ov = document.getElementById("focusFsOverlay");
+  if (ov) ov.classList.remove("open");
+}
+function toggleFocusOrientation() {
+  const ov = document.getElementById("focusFsOverlay");
+  const asideBtn = document.getElementById("asideOrientBtn");
+  if (!ov) return;
+  const isLand = ov.classList.toggle("landscape");
+  if (asideBtn) asideBtn.textContent = isLand ? "恢复竖屏" : "模拟横屏";
+}
+
 function toggleFocusTimer() {
   const f = state.focus;
   if (!f.running && !f.paused) {
@@ -2276,7 +2794,8 @@ function toggleFocusTimer() {
     f.remainingSec = f.selectedMins * 60;
     f.startMinOnAxis = NOW_MIN;
     startFocusInterval();
-    showToast("专注已启动 · 已实时投影至时间轴右侧");
+    openFocusFullscreen();
+    showToast("专注已启动 · 已进入全屏沉浸模式");
   } else if (f.running) {
     f.running = false;
     f.paused = true;
@@ -2300,12 +2819,18 @@ function startFocusInterval() {
       f.remainingSec = Math.max(0, f.remainingSec - 1);
       const m = String(Math.floor(f.remainingSec / 60)).padStart(2, "0");
       const s = String(f.remainingSec % 60).padStart(2, "0");
-      document.getElementById("focusClockDigits").textContent = `${m}:${s}`;
+      const txt = `${m}:${s}`;
+      document.getElementById("focusClockDigits").textContent = txt;
+      const fsDigits = document.getElementById("focusFsDigits");
+      if (fsDigits) fsDigits.textContent = txt;
       if (f.remainingSec === 0) finishFocusNow();
     } else {
       const m = String(Math.floor(f.elapsedSec / 60)).padStart(2, "0");
       const s = String(f.elapsedSec % 60).padStart(2, "0");
-      document.getElementById("focusClockDigits").textContent = `${m}:${s}`;
+      const txt = `${m}:${s}`;
+      document.getElementById("focusClockDigits").textContent = txt;
+      const fsDigits = document.getElementById("focusFsDigits");
+      if (fsDigits) fsDigits.textContent = txt;
     }
   }, 1000);
 }
@@ -2315,14 +2840,29 @@ function syncFocusButtons() {
   const pBtn = document.getElementById("focusPrimaryBtn");
   const finBtn = document.getElementById("focusFinishBtn");
   const canBtn = document.getElementById("focusCancelBtn");
+  const fsPause = document.getElementById("focusFsPauseBtn");
+  const fsStatus = document.getElementById("focusFsStatusPill");
+  const fsCollapse = document.getElementById("focusFsCollapseBtn");
   if (!f.running && !f.paused) {
     pBtn.textContent = f.selectedMins === 0 ? "开始正计时" : `专注 ${f.selectedMins} 分钟`;
     finBtn.hidden = true;
     canBtn.hidden = true;
+    if (fsCollapse) {
+      fsCollapse.hidden = true;
+      fsCollapse.style.display = "none";
+    }
+    closeFocusFullscreen();
   } else {
     pBtn.textContent = f.running ? "暂停" : "继续专注";
     finBtn.hidden = false;
     canBtn.hidden = false;
+    if (fsPause) fsPause.textContent = f.running ? "暂停" : "继续";
+    if (fsStatus) fsStatus.textContent = f.running ? "专注进行中" : "已暂停";
+    // Locked while running; only visible & collapsible when paused
+    if (fsCollapse) {
+      fsCollapse.hidden = f.running;
+      fsCollapse.style.display = f.running ? "none" : "inline-flex";
+    }
   }
 }
 
@@ -2330,26 +2870,13 @@ function finishFocusNow() {
   clearInterval(focusTicker);
   const f = state.focus;
   const recordedMins = Math.max(1, f.selectedMins > 0 ? (f.elapsedSec >= 30 ? Math.ceil(f.elapsedSec / 60) : f.selectedMins) : Math.max(5, Math.ceil(f.elapsedSec / 60)));
-  const title = document.getElementById("focusTaskInput").value.trim() || "自由专注";
-  const startM = f.startMinOnAxis ?? NOW_MIN;
   f.running = false;
   f.paused = false;
   f.todayMinutes += recordedMins;
-  state.events.push({
-    id: "focus_" + Date.now(),
-    kind: "ACTIVITY",
-    category: "focus",
-    date: DEMO_DATE,
-    startMin: startM,
-    endMin: startM + recordedMins,
-    title: "专注 · " + title,
-    notes: `来自专注板块（${recordedMins} 分钟）`
-  });
   selectFocusMins(f.selectedMins);
   syncFocusButtons();
   renderFocusLists();
-  renderTimeline();
-  showToast(`已保存 ${recordedMins} 分钟专注并写入时间轴右侧`);
+  showToast(`已完成 ${recordedMins} 分钟专注并计入今日专注记录`);
 }
 
 function cancelFocusTimer() {
@@ -2396,16 +2923,129 @@ function submitBackfill() {
 
 function renderFocusLists() {
   document.getElementById("todayFocusMinsLabel").textContent = state.focus.todayMinutes;
+  const root = state.focus.mindmapRoot === undefined ? ensureMindmapTree() : state.focus.mindmapRoot;
+  const nameLbl = document.getElementById("focusChainNameLabel");
+  if (nameLbl) nameLbl.textContent = root ? root.title : "未创建";
+
+  const viewMode = state.focus.chainView || "map";
+  const mapBtn = document.getElementById("mmViewMapBtn");
+  const listBtn = document.getElementById("mmViewListBtn");
+  if (mapBtn) mapBtn.classList.toggle("on", viewMode === "map");
+  if (listBtn) listBtn.classList.toggle("on", viewMode === "list");
+
+  const mmMount = document.getElementById("focusMindmapMount");
+  const mmBar = document.getElementById("focusMindmapActionBar");
   const chainBox = document.getElementById("focusChainList");
-  chainBox.innerHTML = state.focus.chainNodes.map(n => `
-    <div class="list-row">
-      <button class="pill-btn sm ${n.done ? 'soft' : 'tonal'}" onclick="toggleChainNode('${n.id}')">${n.done ? '✓ 已完成' : '开始'}</button>
-      <div class="grow">
-        <div class="r-title" style="${n.done ? 'text-decoration:line-through;color:var(--label-3)' : ''}">${escapeHtml(n.title)}</div>
-        <div class="r-sub tnum">累计投入 ${n.mins} 分钟</div>
-      </div>
-    </div>
-  `).join("");
+
+  if (!root) {
+    if (mmMount) {
+      mmMount.innerHTML = `<div style="text-align:center;padding:24px 12px;color:var(--label-2);font-size:13px;">
+        暂无活跃专注链<br><button class="pill-btn sm primary" style="margin-top:10px;" onclick="createDemoFocusChain()">＋ 创建专注链</button>
+      </div>`;
+    }
+    if (mmBar) mmBar.innerHTML = "";
+    if (chainBox) { chainBox.style.display = "none"; chainBox.innerHTML = ""; }
+  } else if (viewMode === "map") {
+    if (chainBox) chainBox.style.display = "none";
+    // Compute clean horizontal mind-map tree coordinates (simplified 2-line boxes: full title + duration)
+    const ROW_H = 54;
+    const COL_W = 166;
+    const positions = [];
+    const edges = [];
+    let leafCursor = 0;
+
+    function layout(node, depth) {
+      const ch = node.children || [];
+      let y;
+      if (ch.length === 0) {
+        y = leafCursor * ROW_H + 10;
+        leafCursor++;
+      } else {
+        const childYs = ch.map(c => layout(c, depth + 1));
+        y = (childYs[0] + childYs[childYs.length - 1]) / 2;
+      }
+      const x = depth * COL_W + 8;
+      const w = Math.min(158, Math.max(104, node.title.length * 13 + 26));
+      const pos = { node, depth, x, y, w };
+      positions.push(pos);
+      if (ch.length > 0) {
+        ch.forEach(c => {
+          const cp = positions.find(p => p.node.id === c.id);
+          if (cp) edges.push({ from: pos, to: cp });
+        });
+      }
+      return y;
+    }
+    layout(root, 0);
+
+    const maxX = Math.max(...positions.map(p => p.x + p.w)) + 20;
+    const maxY = Math.max(180, leafCursor * ROW_H + 18);
+
+    const svgPaths = edges.map(e => {
+      const x1 = e.from.x + e.from.w;
+      const y1 = e.from.y + 21;
+      const x2 = e.to.x;
+      const y2 = e.to.y + 21;
+      const cx = (x1 + x2) / 2;
+      const stroke = e.to.node.done ? "var(--success)" : "var(--accent)";
+      return `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-opacity="0.48" stroke-width="2" stroke-linecap="round"/>`;
+    }).join("");
+
+    const nodesHtml = positions.map(p => {
+      const isRoot = p.depth === 0;
+      const isSel = state.focus.selectedMmId === p.node.id;
+      const cls = `mm-node${isRoot ? " root" : ""}${isSel ? " selected" : ""}${p.node.done ? " done" : ""}`;
+      const timeTxt = p.node.mins > 0 ? `已专注 ${p.node.mins} 分钟` : (p.node.done ? "已完成" : "0 分钟");
+      return `<div class="${cls}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;" onclick="selectMmNode('${p.node.id}')">
+        <span class="mm-title" style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.node.title)}</span>
+        <span class="mm-time tnum">${timeTxt}</span>
+      </div>`;
+    }).join("");
+
+    if (mmMount) {
+      mmMount.innerHTML = `<div class="mindmap-viewport">
+        <div class="mindmap-canvas" style="width:${maxX}px;height:${maxY}px;">
+          <svg class="mindmap-svg" width="${maxX}" height="${maxY}">${svgPaths}</svg>
+          ${nodesHtml}
+        </div>
+      </div>`;
+    }
+
+    const sel = findMmNode(root, state.focus.selectedMmId)?.node || root;
+    if (mmBar) {
+      mmBar.innerHTML = `<div class="mm-action-bar">
+        <span style="font-size:12px;font-weight:650;color:var(--label);margin-right:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;">已选：${escapeHtml(sel.title)}</span>
+        <button class="pill-btn sm primary" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="startFocusFromMmNode('${sel.id}')">▶ 专注</button>
+        <button class="pill-btn sm tonal" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="addMmChild('${sel.id}')">＋ 拆分支</button>
+        <button class="pill-btn sm soft" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="toggleMmDone('${sel.id}')">${sel.done ? '取消完成' : '✓ 完成'}</button>
+        <button class="pill-btn sm soft" style="height:28px;padding:0 9px;font-size:11.5px;" onclick="editMmNode('${sel.id}')">编辑</button>
+        ${sel.id !== root.id ? `<button class="pill-btn sm soft" style="height:28px;padding:0 9px;font-size:11.5px;color:var(--danger);" onclick="deleteMmNode('${sel.id}')">删除</button>` : ""}
+      </div>`;
+    }
+  } else {
+    // List view fallback of the same tree
+    if (mmMount) mmMount.innerHTML = "";
+    if (mmBar) mmBar.innerHTML = "";
+    const flat = [];
+    (function walk(n, d) {
+      flat.push({ n, d });
+      (n.children || []).forEach(c => walk(c, d + 1));
+    })(root, 0);
+    if (chainBox) {
+      chainBox.style.display = "block";
+      chainBox.innerHTML = flat.map(({ n, d }) => `
+        <div class="list-row" style="padding-left:${16 + d * 16}px;">
+          <button class="pill-btn sm ${n.done ? 'soft' : 'tonal'}" onclick="startFocusFromMmNode('${n.id}')">${n.done ? '✓' : '▶'}</button>
+          <div class="grow">
+            <div class="r-title" style="${n.done ? 'text-decoration:line-through;color:var(--label-3)' : ''}">${escapeHtml(n.title)}</div>
+            <div class="r-sub tnum">第 ${d + 1} 层 · 累计 ${n.mins} 分钟</div>
+          </div>
+          <button class="pill-btn sm soft" style="height:26px;padding:0 8px;font-size:11.5px;" onclick="addMmChild('${n.id}')">＋拆</button>
+        </div>
+      `).join("");
+    }
+  }
+
   const ciBox = document.getElementById("checkInList");
   ciBox.innerHTML = state.focus.checkIns.map(c => `
     <div class="list-row">

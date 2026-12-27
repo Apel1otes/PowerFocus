@@ -127,6 +127,8 @@ fun FocusScreen(
     var nudgeDismissedTopic by rememberSaveable { mutableStateOf<String?>(null) }
 
     var timer by remember { mutableStateOf(ActiveTimerState()) }
+    var fullscreenCollapsed by rememberSaveable { mutableStateOf(false) }
+    var chainViewMode by rememberSaveable { mutableStateOf("MAP") } // MAP | LIST
     var pendingCompletion by remember { mutableStateOf<PendingCompletion?>(null) }
 
     // Dialog states
@@ -177,6 +179,7 @@ fun FocusScreen(
             else -> target.mode.defaultMinutes
         }
         pulse(heavy = true)
+        fullscreenCollapsed = false
         timer = ActiveTimerState(
             running = true,
             paused = false,
@@ -505,20 +508,7 @@ fun FocusScreen(
                     letterSpacing = (-1.5).sp,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
-                )
-
-                Text(
-                    text = if (timer.active) {
-                        if (timer.paused) "已暂停 · 专注时段已同步至时间轴右侧"
-                        else "专注中 · 已实时同步至时间轴右侧"
-                    } else {
-                        "启动或完成后，专注时段将自动作为「事件」显示在时间轴右侧"
-                    },
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(top = 10.dp, bottom = 12.dp)
                 )
 
                 // Primary Action Row matching Demo
@@ -583,12 +573,23 @@ fun FocusScreen(
                         Button(
                             onClick = {
                                 pulse()
-                                timer = timer.copy(running = !timer.running, paused = timer.running)
+                                val nextRunning = !timer.running
+                                timer = timer.copy(running = nextRunning, paused = !nextRunning)
+                                if (nextRunning) fullscreenCollapsed = false
                             },
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.height(40.dp)
                         ) {
                             Text(if (timer.paused) "继续" else "暂停", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (timer.paused) {
+                            FilledTonalButton(
+                                onClick = { fullscreenCollapsed = false },
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Text("全屏", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                         FilledTonalButton(
                             onClick = {
@@ -699,7 +700,10 @@ fun FocusScreen(
                 FocusSubTab.CHAIN.name -> {
                     FocusChainPane(
                         chain = activeChain,
+                        allNodes = nodes,
                         rows = treeRows,
+                        chainViewMode = chainViewMode,
+                        onChainViewModeChange = { chainViewMode = it },
                         selectedNodeId = selectedNodeId,
                         collapsedIds = collapsedIds,
                         onCreateChain = { createChainOpen = true },
@@ -843,6 +847,43 @@ fun FocusScreen(
                 }
             }
         }
+    }
+
+    // --- Immersive Fullscreen Focus Mode (auto-rotates with sensor, locked while running) ------
+    if (timer.active && !fullscreenCollapsed) {
+        FullscreenFocusDialog(
+            timer = timer,
+            activeChain = activeChain,
+            nodes = nodes,
+            onCollapseWhenPaused = {
+                if (timer.paused) fullscreenCollapsed = true
+            },
+            onTogglePause = {
+                pulse()
+                timer = timer.copy(running = !timer.running, paused = timer.running)
+            },
+            onFinishNow = {
+                pulse(heavy = true)
+                val mins = (timer.elapsedSeconds / 60).coerceAtLeast(1)
+                pendingCompletion = PendingCompletion(
+                    title = timer.boundTitle,
+                    mode = timer.mode,
+                    startedAtMillis = timer.startedAtMillis,
+                    elapsedMinutes = mins,
+                    nodeId = timer.boundNodeId,
+                    checkInId = timer.boundCheckInId,
+                    linkedEventSeq = timer.boundEventSeq
+                )
+                timer = ActiveTimerState()
+                fullscreenCollapsed = false
+            },
+            onCancel = {
+                pulse()
+                timer = ActiveTimerState()
+                fullscreenCollapsed = false
+                onShowUndoNotice("已结束本次计时（未记入时长）", null)
+            }
+        )
     }
 
     // --- Dialogs --------------------------------------------------------------------------------
@@ -1423,7 +1464,10 @@ private fun ActiveTimerCard(
 @Composable
 private fun FocusChainPane(
     chain: FocusChain?,
+    allNodes: List<FocusNode>,
     rows: List<TreeDisplayRow>,
+    chainViewMode: String,
+    onChainViewModeChange: (String) -> Unit,
     selectedNodeId: String?,
     collapsedIds: Set<String>,
     onCreateChain: () -> Unit,
@@ -1546,31 +1590,76 @@ private fun FocusChainPane(
                     }
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Surface(
+                            onClick = { onChainViewModeChange("MAP") },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (chainViewMode == "MAP") MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                                Text(
+                                    "专注链",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (chainViewMode == "MAP") MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Surface(
+                            onClick = { onChainViewModeChange("LIST") },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (chainViewMode == "LIST") MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                                Text(
+                                    "清单",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (chainViewMode == "LIST") MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
                         FilledTonalButton(
                             onClick = onAddRootNode,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp)
-                        ) { Text("+ 主节点", fontSize = 12.sp) }
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) { Text("+ 主节点", fontSize = 11.5.sp) }
                         OutlinedButton(
                             onClick = onCreateChain,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp)
-                        ) { Text("+ 新建链", fontSize = 12.sp) }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(
-                            onClick = { onArchiveChain(ChainStatus.COMPLETED) },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp)
-                        ) { Text("结链", fontSize = 12.sp) }
+                            modifier = Modifier.height(28.dp)
+                        ) { Text("+ 新建链", fontSize = 11.5.sp) }
                     }
                 }
             }
         }
 
-        if (rows.isEmpty()) {
+        if (chainViewMode == "MAP") {
+            item(key = "chain_graph") {
+                FocusChainGraphCard(
+                    chain = chain,
+                    allNodes = allNodes,
+                    selectedNodeId = selectedNodeId,
+                    onSelectNode = { id ->
+                        if (id != null) onSelectNode(id) else if (selectedNodeId != null) onSelectNode(selectedNodeId)
+                    },
+                    onStartFocus = onQuickScout,
+                    onAddRootNode = onAddRootNode,
+                    onAddChild = onAddChild,
+                    onToggleDone = onToggleNodeDone,
+                    onDeleteNode = onDeleteNode
+                )
+            }
+        } else if (rows.isEmpty()) {
             item(key = "chain_empty") {
                 OutlinedButton(
                     onClick = onAddRootNode,
