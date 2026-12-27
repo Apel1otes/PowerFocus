@@ -60,13 +60,15 @@ internal fun SkinAppShell(
         )
     }
     val renderer = PresentationSkinRegistry.chrome
+    // Keep a single native() call site so entering/leaving Settings (forceNative = true)
+    // does not destroy and recreate the composition subtree (which broke tab-bar & page animations).
+    val useNative = forceNative || (web == null && renderer == null && !RuntimeSkinSurfaces.enabled("chrome"))
     Box(Modifier.fillMaxSize()) {
-    if (forceNative) native()
+    if (useNative) native()
     else if (web != null) {
         WebSkinRoot(web, Modifier.fillMaxSize(), content,
             onSkinFailure = onWebSkinFailure)
-    } else if (renderer == null && !RuntimeSkinSurfaces.enabled("chrome")) native()
-    else {
+    } else {
         val context = ChromeVisualContext(
         type = ChromeType.ROOT, message = null, modifier = Modifier,
         body = content, native = native
